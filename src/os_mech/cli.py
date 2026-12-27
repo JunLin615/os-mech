@@ -19,6 +19,13 @@ class _Parser(argparse.ArgumentParser):
         raise _UsageError(message)
 
 
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise _UsageError(f"Supply {option_string} only once")
+        setattr(namespace, self.dest, values)
+
+
 def _read(path: str) -> dict:
     data = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
     document = loads(data.decode("utf-8-sig"))
@@ -41,11 +48,17 @@ def _run(argv: list[str] | None) -> dict:
     parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("capabilities", help="List operations, units and versions")
-    run = actions.add_parser("run", help="Build a design and optionally check or export it")
+    run = actions.add_parser(
+        "run", help="Build a design and optionally check or export it", allow_abbrev=False
+    )
     run.add_argument("design", help="Design JSON file, or - for stdin")
-    run.add_argument("--requirements", help="Separate requirements JSON file, or - for stdin")
+    run.add_argument(
+        "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
+    )
     run.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
-    run.add_argument("--step", type=Path, help="Write the built solid to a new STEP file")
+    run.add_argument(
+        "--step", action=_Once, type=Path, help="Write the built solid to a new STEP file"
+    )
     args = parser.parse_args(argv)
     if args.action == "capabilities":
         return capabilities()

@@ -54,6 +54,8 @@ def test_stdin_and_override():
         ["run", PLATE, "--requirements", "-"],
         ["run", "-", "--requirements", "-"],
         ["run", PLATE, "--set", "bore=NaN"],
+        ["run", PLATE, "--requirements", "-", f"--requirements={SHAFT}"],
+        ["run", PLATE, "--req", SHAFT],
         ["run", PLATE, "--unsupported"],
     ],
 )
@@ -65,3 +67,10 @@ def test_unbuildable_feature_returns_a_diagnostic():
     result = call("run", PLATE, "--set", "bore=100", code=3)
     assert result["status"] == "unknown"
     assert result["error"]["feature"] == "bored"
+
+
+def test_repeated_output_rejected_before_writing(tmp_path):
+    first, second = tmp_path / "first.step", tmp_path / "second.step"
+    error = call("run", PLATE, "--step", first, f"--step={second}", code=2)
+    assert error["status"] == "error"
+    assert not first.exists() and not second.exists()
