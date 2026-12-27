@@ -1,0 +1,21 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {
+    "bore": 11
+  },
+  "features": [
+    {"id": "blank", "op": "box", "origin": [-32, -20, 0], "size": [64, 40, 6]},
+    {"id": "tool", "op": "cylinder", "origin": [0, 0, -1], "radius": "$bore", "height": 8},
+    {"id": "bored", "op": "cut", "left": "blank", "right": "tool"},
+    {"id": "drill1", "op": "cylinder", "origin": [-26, -14, -1], "radius": 1.7, "height": 8},
+    {"id": "mount1", "op": "cut", "left": "bored", "right": "drill1"},
+    {"id": "drill2", "op": "cylinder", "origin": [26, -14, -1], "radius": 1.7, "height": 8},
+    {"id": "mount2", "op": "cut", "left": "mount1", "right": "drill2"},
+    {"id": "drill3", "op": "cylinder", "origin": [26, 14, -1], "radius": 1.7, "height": 8},
+    {"id": "mount3", "op": "cut", "left": "mount2", "right": "drill3"},
+    {"id": "drill4", "op": "cylinder", "origin": [-26, 14, -1], "radius": 1.7, "height": 8},
+    {"id": "mount4", "op": "cut", "left": "mount3", "right": "drill4"}
+  ],
+  "result": "mount4"
+}

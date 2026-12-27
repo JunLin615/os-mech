@@ -1,0 +1,117 @@
+"""Build a single solid and check it against separate, fixed requirements."""
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from importlib.metadata import version
+from typing import Any
+
+from . import model
+
+# Conservative reporting guard near contact, not a bound on OCCT error.
+CONTACT_GUARD_MM = 1e-6
+
+
+def _identity(data: dict) -> str:
+    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return "sha256:" + hashlib.sha256(encoded.encode("ascii")).hexdigest()
+
+
+def _versions() -> dict[str, str]:
+    return {"os-mech": version("os-mech"), "cadquery-ocp-novtk": version("cadquery-ocp-novtk")}
+
+
+def capabilities() -> dict:
+    """Describe this installation without loading the native CAD backend."""
+    return {
+        "versions": _versions(),
+        "design": "os-mech/design/1",
+        "requirements": "os-mech/requirements/1",
+        "report": "os-mech/report/1",
+        "units": "mm",
+        "operations": {op: list(fields) for op, fields in model.OPERATIONS.items()},
+        "checks": ["clearance"],
+        "contact_guard_mm": CONTACT_GUARD_MM,
+        "exports": ["step"],
+        "scope": "single solid, nominal static geometry",
+    }
+
+
+def _verdict(measurement: dict, minimum: float) -> str:
+    if measurement["interference_mm3"] > 0:
+        return "interference"
+    if max(minimum, measurement["gap_mm"]) <= CONTACT_GUARD_MM:
+        return "unresolved_contact"
+    # Limit float comparison slack both relatively and absolutely. No allowance at zero.
+    if minimum - measurement["gap_mm"] > min(1e-9, minimum * 1e-12):
+        return "insufficient_gap"
+    return "clear"
+
+
+def _check(shape: Any, check: dict) -> dict:
+    from . import _kernel
+
+    minimum = check["minimum_mm"]
+    record = {"id": check["id"], "kind": check["kind"], "minimum_mm": minimum}
+    try:
+        obstacle = _kernel.build(check["against"])
+        measurement = _kernel.measure(shape, obstacle)
+    except _kernel.KernelError as exc:
+        return {
+            **record,
+            "status": "unknown",
+            "error": {"code": exc.code, "feature": exc.feature, "message": str(exc)},
+        }
+    reason = _verdict(measurement, minimum)
+    return {
+        **record,
+        **measurement,
+        "reason": reason,
+        "status": {"clear": "pass", "unresolved_contact": "unknown"}.get(reason, "fail"),
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class Part:
+    """A built solid. Use build() to construct one from a design."""
+
+    _shape: Any = field(repr=False)
+    _design: dict = field(repr=False)
+    volume_mm3: float
+
+    def step_bytes(self) -> bytes:
+        """Return STEP exchange data for this solid, independent of any acceptance policy."""
+        from . import _kernel
+
+        return _kernel.step_bytes(self._shape)
+
+    def report(self, requirements: dict | None = None) -> dict:
+        """Measure all requested checks, keeping failures and unresolved checks distinct."""
+        checks = []
+        criteria_id = None
+        if requirements is not None:
+            criteria = model.resolve_requirements(requirements)
+            criteria_id = _identity(criteria)
+            checks = [_check(self._shape, c) for c in criteria["checks"]]
+        statuses = {c["status"] for c in checks}
+        status = next((s for s in ("fail", "unknown", "pass") if s in statuses), "not_run")
+        return {
+            "schema": "os-mech/report/1",
+            "versions": _versions(),
+            "status": status,
+            "design_id": _identity(self._design),
+            "requirements_id": criteria_id,
+            "result": self._design["result"],
+            "parameters": self._design["parameters"].copy(),
+            "volume_mm3": self.volume_mm3,
+            "checks": checks,
+        }
+
+
+def build(design: dict, *, overrides: dict | None = None) -> Part:
+    """Resolve a candidate without mutating its source, then evaluate its feature sequence."""
+    resolved = model.resolve(design, overrides)
+    from . import _kernel
+
+    shape = _kernel.build(resolved)
+    return Part(shape, resolved, _kernel.volume(shape))

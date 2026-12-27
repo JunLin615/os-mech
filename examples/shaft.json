@@ -1,0 +1,25 @@
+{
+  "schema": "os-mech/requirements/1",
+  "units": "mm",
+  "checks": [
+    {
+      "id": "shaft",
+      "kind": "clearance",
+      "minimum_mm": 0.5,
+      "against": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [
+          {
+            "id": "swept",
+            "op": "cylinder",
+            "origin": [0, 0, -2],
+            "radius": 10.5,
+            "height": 10
+          }
+        ],
+        "result": "swept"
+      }
+    }
+  ]
+}

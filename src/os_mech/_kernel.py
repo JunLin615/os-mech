@@ -1,0 +1,161 @@
+"""Private Open CASCADE boundary. Lengths are in mm, volumes in mm³."""
+
+import math
+from collections.abc import Iterator
+from contextlib import contextmanager
+from io import BytesIO
+
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.BRepGProp import BRepGProp
+from OCP.BRepPrimAPI import (
+    BRepPrimAPI_MakeBox,
+    BRepPrimAPI_MakeCylinder,
+    BRepPrimAPI_MakePrism,
+    BRepPrimAPI_MakeRevol,
+)
+from OCP.collections import List_TopoDS_Shape
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
+from OCP.GProp import GProp_GProps
+from OCP.IFSelect import IFSelect_RetDone
+from OCP.Message import Message_Messenger
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_SOLID
+from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
+
+from .errors import KernelError
+
+_BOOLEAN = {"cut": BRepAlgoAPI_Cut, "fuse": BRepAlgoAPI_Fuse, "common": BRepAlgoAPI_Common}
+
+
+@contextmanager
+def _occt_errors(code: str, feature: str | None = None) -> Iterator[None]:
+    # OCP binds native failures as separate exception classes without a shared base.
+    try:
+        yield
+    except KernelError as exc:
+        if feature is not None:
+            exc.feature = feature
+        raise
+    except Exception as exc:
+        raise KernelError(code, f"Open CASCADE failed ({type(exc).__name__})", feature) from exc
+
+
+def volume(shape: TopoDS_Shape) -> float:
+    """Volume of a closed, positively oriented solid, without tessellation."""
+    with _occt_errors("volume_failed"):
+        props = GProp_GProps()
+        BRepGProp.VolumeProperties_s(shape, props, Eps=1e-9, OnlyClosed=True)
+        value = props.Mass()
+        if not math.isfinite(value) or value <= 0:
+            raise KernelError("invalid_volume", "Expected a finite positive solid volume")
+        return value
+
+
+def _solids(shape: TopoDS_Shape) -> Iterator[TopoDS_Shape]:
+    # Boolean operations wrap their results in compounds, including an empty
+    # compound for a disjoint intersection. Reject stray faces or edges.
+    if shape.IsNull():
+        raise KernelError("invalid_solid", "Open CASCADE returned a null shape")
+    if shape.ShapeType() == TopAbs_COMPOUND:
+        children = TopoDS_Iterator(shape)
+        while children.More():
+            yield from _solids(children.Value())
+            children.Next()
+    elif shape.ShapeType() == TopAbs_SOLID and BRepCheck_Analyzer(shape).IsValid():
+        yield shape
+    else:
+        raise KernelError("invalid_solid", "Expected a valid solid")
+
+
+def _boolean(op: str, left: TopoDS_Shape, right: TopoDS_Shape) -> TopoDS_Shape:
+    # A feature may feed multiple later operations. Keep its topology untouched.
+    args, tools = List_TopoDS_Shape(), List_TopoDS_Shape()
+    args.Append(left)
+    tools.Append(right)
+    builder = _BOOLEAN[op]()
+    builder.SetNonDestructive(True)
+    builder.SetArguments(args)
+    builder.SetTools(tools)
+    builder.Build()
+    if not builder.IsDone():
+        raise KernelError("boolean_failed", f"Could not compute {op}")
+    return builder.Shape()
+
+
+def _sweep(feature: dict) -> TopoDS_Shape:
+    revolve = feature["op"] == "revolve"
+    polygon = BRepBuilderAPI_MakePolygon()
+    for i, (u, v) in enumerate(feature["profile"]):
+        polygon.Add(gp_Pnt(u, 0, v) if revolve else gp_Pnt(u, v, feature["z"]))
+        if i and not polygon.Added():
+            raise KernelError("invalid_profile", "Profile edge collapsed")
+    polygon.Close()
+    if not polygon.IsDone() or not polygon.Added():
+        raise KernelError("invalid_profile", "Could not close profile")
+    face = BRepBuilderAPI_MakeFace(polygon.Wire(), True)
+    if not face.IsDone() or not BRepCheck_Analyzer(face.Face()).IsValid():
+        raise KernelError("invalid_profile", "Expected a simple planar profile")
+    if revolve:
+        return BRepPrimAPI_MakeRevol(face.Face(), gp_Ax1()).Shape()
+    return BRepPrimAPI_MakePrism(face.Face(), gp_Vec(0, 0, feature["height"])).Shape()
+
+
+def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
+    op = feature["op"]
+    if op == "box":
+        return BRepPrimAPI_MakeBox(gp_Pnt(*feature["origin"]), *feature["size"]).Shape()
+    if op == "cylinder":
+        axis = gp_Ax2(gp_Pnt(*feature["origin"]), gp_Dir(0, 0, 1))
+        return BRepPrimAPI_MakeCylinder(axis, feature["radius"], feature["height"]).Shape()
+    if op in ("extrude", "revolve"):
+        return _sweep(feature)
+    return _boolean(op, shapes[feature["left"]], shapes[feature["right"]])
+
+
+def build(design: dict) -> TopoDS_Shape:
+    """Build a resolved design and validate every intermediate feature."""
+    shapes = {}
+    for feature in design["features"]:
+        name = feature["id"]
+        with _occt_errors("build_failed", name):
+            solids = list(_solids(_feature(feature, shapes)))
+            if len(solids) != 1:
+                raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
+            volume(solids[0])
+            shapes[name] = solids[0]
+    return shapes[design["result"]]
+
+
+def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
+    """Compute interference and closest points without applying a clearance policy."""
+    with _occt_errors("measurement_failed"):
+        # Intersection can have several components even for two connected parts.
+        overlap = math.fsum(volume(s) for s in _solids(_boolean("common", a, b)))
+        if overlap > 0:
+            return {"interference_mm3": overlap, "gap_mm": 0.0, "nearest_mm": None}
+        distance = BRepExtrema_DistShapeShape(a, b)
+        if not distance.IsDone() or not distance.NbSolution() or distance.InnerSolution():
+            raise KernelError("measurement_failed", "Could not establish surface distance")
+        gap = distance.Value()
+        points = [list(distance.PointOnShape1(1).Coord()), list(distance.PointOnShape2(1).Coord())]
+        if gap < 0 or not all(map(math.isfinite, (gap, *points[0], *points[1]))):
+            raise KernelError("measurement_failed", "Invalid surface distance or closest points")
+        return {"interference_mm3": 0.0, "gap_mm": gap, "nearest_mm": points}
+
+
+def step_bytes(shape: TopoDS_Shape) -> bytes:
+    """Write STEP in memory without sending transfer statistics to stdout."""
+    with _occt_errors("step_failed"):
+        writer = STEPControl_Writer()
+        messenger = Message_Messenger()
+        messenger.ChangePrinters().Clear()
+        writer.WS().TransferWriter().FinderProcess().SetMessenger(messenger)
+        if writer.Transfer(shape, STEPControl_AsIs) != IFSelect_RetDone:
+            raise KernelError("step_failed", "Could not transfer solid to STEP")
+        stream = BytesIO()
+        if writer.WriteStream(stream) != IFSelect_RetDone or not stream.getvalue():
+            raise KernelError("step_failed", "Could not write STEP data")
+        return stream.getvalue()
