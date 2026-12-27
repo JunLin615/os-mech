@@ -1,2 +1,83 @@
-# os-mech
-OS Mech | Headless, programmable mechanical CAD for AI agents. Build solids, measure clearances and verify designs with Open CASCADE.
+# OS Mech
+
+**Headless mechanical CAD for AI agents.** Build a part from a program, change its dimensions,
+measure the result against a separate set of requirements and export a STEP solid.
+
+[中文技术方案](docs/plan.zh-CN.md) · [Agent protocol](docs/protocol.md) · [Contributing](CONTRIBUTING.md) · [Flight checks](docs/flight.md)
+
+OS Mech runs locally with Python and Open CASCADE. It has no graphical session, browser,
+model service, renderer or OS Optics dependency. Programs can generate their own feature
+sequences using the Python API or send JSON to the CLI.
+
+## Try a design change
+
+From this checkout, install [uv](https://docs.astral.sh/uv/) and use a CPython version
+with a [matching native wheel](https://pypi.org/project/cadquery-ocp-novtk/8.0.1.2.0/#files).
+The commands below use Python 3.14.
+
+```sh
+uv sync --frozen --python 3.14
+uv run --no-sync os-mech capabilities
+uv run --no-sync os-mech run examples/plate.json --requirements examples/shaft.json --step plate.step
+```
+
+A [plate](examples/plate.json) has four mounting holes and a central bore. The
+[shaft](examples/shaft.json) has a radius of 10.5 mm and needs another 0.5 mm of radial
+clearance. The example checks this one requirement. The CLI writes one JSON object to
+stdout. Choose a new STEP filename for each export.
+
+Vary the **radius** of the bore, leaving the shaft and the acceptance threshold unchanged.
+
+```sh
+uv run --no-sync os-mech run examples/plate.json --requirements examples/shaft.json --set bore=10.8
+```
+
+| Bore radius | Gap | Interference | Decision | Exit |
+| ---: | ---: | ---: | --- | ---: |
+| 10 mm | 0 mm | 193.208 mm³ | `fail` · interference | 1 |
+| 10.8 mm | 0.3 mm | 0 mm³ | `fail` · insufficient gap | 1 |
+| 11 mm (default) | 0.5 mm | 0 mm³ | `pass` | 0 |
+
+The second command intentionally exits with status 1. Checking interference alone would
+miss the shortfall. Try a [stepped sleeve](examples/sleeve.json) built by revolving a
+profile around the same axis.
+
+```sh
+uv run --no-sync os-mech run examples/sleeve.json --requirements examples/shaft.json
+```
+
+## Run a search in Python
+
+```python
+from pathlib import Path
+
+from os_mech import build, loads
+
+design = loads(Path("examples/plate.json").read_text(encoding="utf-8"))
+requirements = loads(Path("examples/shaft.json").read_text(encoding="utf-8"))
+
+for radius in (10, 10.8, 11):
+    part = build(design, overrides={"bore": radius})
+    report = part.report(requirements)
+    check = report["checks"][0]
+    print(radius, report["status"], check.get("reason", check.get("error")))
+```
+
+Each report identifies the resolved design and requirements separately. Keep the original
+requirements under the evaluator's control. A passing gap check alone cannot establish
+that a mounting interface stayed in place or a part is ready to manufacture.
+
+## Scope
+
+This first implementation supports boxes, cylinders, polygon extrusions, full revolutions
+and three Boolean operations. Each feature produces one solid in millimetres. It checks
+static nominal clearances and exports STEP. Without requirements a successful build reports
+`not_run` for verification. Unresolved measurements report `unknown`.
+
+Work planes, persistent face references, assemblies, motion, tolerance analysis and
+exchange with external viewers are [planned work](docs/plan.zh-CN.md). Use OS Mech with
+trusted local inputs. There is no sandbox for native operations.
+
+## License
+
+[MIT](LICENSE) for OS Mech. Native dependencies retain their own licenses.

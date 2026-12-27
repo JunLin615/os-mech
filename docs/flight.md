@@ -39,12 +39,20 @@ trailer. It needs package access or a warm uv cache and leaves no release artifa
 Have a reviewer derive the expected values from the [plate](../examples/plate.json) and
 [shaft requirements](../examples/shaft.json) before reading the engine output. Keep the
 shaft and its 0.5 mm minimum fixed. For these coaxial cylinders the radial gap equals
-the bore radius minus the 10.5 mm shaft radius.
+the bore radius minus the 10.5 mm shaft radius, clamped to zero. For overlap, use
+the area of the interfering annulus times the 6 mm plate thickness.
 
 | Bore radius | Gap | Interference | Expected status and exit |
 | --- | --- | --- | --- |
 | 11 mm | 0.5 mm | 0 mm³ | `pass`, 0 |
 | 10.8 mm | 0.3 mm | 0 mm³ | `fail`, 1 |
+| 10 mm | 0 mm | 61.5π mm³ | `fail`, 1 |
+
+Run the [sleeve](../examples/sleeve.json) against the same shaft. Its narrowest
+radius is 11 mm, so expect a 0.5 mm gap. Verify the stepped profile separately
+by summing three annular volumes. If upgrading the kernel or format, replay a
+known earlier design, with its original requirements, on both revisions. Compare
+solids, measurements, names and check outcomes. Keep old evidence intact.
 
 If exchange matters, export the nominal design to a new filename with `--step plate.step`.
 Reopen it in another STEP reader. Check one solid and compare its volume in mm³ against

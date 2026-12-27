@@ -9,6 +9,7 @@ htmlcov/
 dist/
 build/
 out/
+/plate.step
 .env
 .env.*
 AGENTS.local.md

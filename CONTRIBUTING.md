@@ -60,7 +60,8 @@ Fix defects that prevent the requested outcome. Record unrelated findings separa
 
 Developers can make implementation and technical schema decisions within their assignment.
 An owner-authorized developer with merge rights can merge their focused PR once Git can
-combine the branches. Resolve real conflicts. A moving base alone requires no update or
+combine the branches. Respect any narrower delegation to a coordinator. Resolve real
+conflicts. A moving base alone requires no update or
 rerun. CI and independent review are optional unless requested. External contributions
 receive maintainer review. Release versions, tags and publication need separate authorization.
 
