@@ -1,0 +1,57 @@
+# Flight checks
+
+Use a flight to inspect a specific revision after a set of changes, when investigating
+platform differences or before a release decision. Day-to-day work can use
+[focused checks](../CONTRIBUTING.md#choose-the-checks). A flight is advisory and manual.
+
+## Pick the revision
+
+Record the target commit SHA, the question under investigation and the expected results.
+Once [CI](../.github/workflows/ci.yml) is on the default branch, use **Actions → CI →
+Run workflow** with the selected branch and `flight`, or run this for `main`.
+
+```sh
+gh workflow run ci.yml --ref main -f suite=flight
+```
+
+Compare the run's **head SHA** with the recorded commit before interpreting the result.
+If the branch moved, keep the evidence with the revision that actually ran.
+
+| Job | Checks |
+| --- | --- |
+| Linux, Python 3.14 | Frozen development environment, pytest, Ruff lint and formatting. This job also runs alone for `focus`. |
+| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs pytest with frozen dependencies, builds its own wheel and tests the installed CLI in a fresh environment. |
+
+The sample covers both ends of the supported Python range. A passing run says nothing
+about untested combinations. For a local wheel check, from a checkout with uv installed run
+
+```sh
+uv run --no-project --python 3.14 python .github/scripts/smoke_wheel.py
+```
+
+The [script](../.github/scripts/smoke_wheel.py) builds into a temporary directory, installs
+the wheel with its declared runtime dependencies and runs the installed `os-mech` outside
+the checkout. It checks JSON output, two clearance decisions and the STEP header and
+trailer. It needs package access or a warm uv cache and leaves no release artifacts.
+
+## Check the result independently
+
+Have a reviewer derive the expected values from the [plate](../examples/plate.json) and
+[shaft requirements](../examples/shaft.json) before reading the engine output. Keep the
+shaft and its 0.5 mm minimum fixed. For these coaxial cylinders the radial gap equals
+the bore radius minus the 10.5 mm shaft radius.
+
+| Bore radius | Gap | Interference | Expected status and exit |
+| --- | --- | --- | --- |
+| 11 mm | 0.5 mm | 0 mm³ | `pass`, 0 |
+| 10.8 mm | 0.3 mm | 0 mm³ | `fail`, 1 |
+
+If exchange matters, export the nominal design to a new filename with `--step plate.step`.
+Reopen it in another STEP reader. Check one solid and compare its volume in mm³ against
+`6 × (64 × 40 − π × (11² + 4 × 1.7²))`. A file header alone cannot establish geometry.
+For a change in another operation, add a small independent case for that operation.
+
+Record the SHA, run URL, platform outcomes, independent measurements, tolerances and any
+remaining uncertainty. Include the smallest reproducer for a discrepancy and assign
+follow-up to the affected owner. Preserve failed and inconclusive results with the run.
+If a fix changes the SHA, identify the new revision when reporting the recheck.

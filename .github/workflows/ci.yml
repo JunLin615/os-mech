@@ -1,0 +1,67 @@
+name: CI
+run-name: ${{ inputs.suite }} on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Run Linux checks alone or add cross-platform wheel tests
+        type: choice
+        required: true
+        default: focus
+        options: [focus, flight]
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.4"
+
+jobs:
+  focus:
+    name: Linux / Python 3.14
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: uv sync --frozen --python 3.14
+      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync ruff check src tests .github/scripts
+      - run: uv run --no-sync ruff format --check src tests .github/scripts
+
+  flight:
+    if: inputs.suite == 'flight'
+    name: Wheel / ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: windows-latest, python: "3.14"}
+          - {os: macos-latest, python: "3.13"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run --no-sync pytest -q
+      - name: Build and exercise the installed wheel outside the checkout
+        run: uv run --no-sync python .github/scripts/smoke_wheel.py
