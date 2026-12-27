@@ -1,0 +1,16 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {"outer": 16, "seat": 11.5},
+  "features": [
+    {
+      "id": "sleeve",
+      "op": "revolve",
+      "profile": [
+        [11, 0], ["$outer", 0], ["$outer", 12], [14, 12],
+        [14, 8], ["$seat", 8], ["$seat", 2], [11, 2]
+      ]
+    }
+  ],
+  "result": "sleeve"
+}
