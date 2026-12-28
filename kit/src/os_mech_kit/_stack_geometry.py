@@ -54,6 +54,34 @@ def _placements(instances, pose, key):
     return steps
 
 
+def _placement_error(instances, frames, pose, key, local, scale):
+    """Reserve roundoff for the entire path from a measured part to the root.
+
+    A small final origin can hide large, cancelling translations. Carry a
+    bound on the distance to the measured stations through each parent and
+    account for the joint before the resulting origin is rounded.
+    """
+    reach = scale + math.hypot(*local.origin)
+    errors = []
+    while key is not None:
+        node = instances[key]
+        reach += math.hypot(*node["frame"]["origin"])
+        if key in pose:
+            joint = node["joint"]
+            if joint["type"] == "prismatic":
+                reach += abs(pose[key])
+            else:
+                pivot = math.hypot(*joint["pivot"])
+                # The turn acts on the point relative to the pivot. Bound
+                # angular error by arc length, capped at the diameter.
+                radius = reach + pivot
+                errors.append(radius * min(2.0, math.radians(math.ulp(pose[key]))))
+                reach = radius + pivot
+        errors.append(128 * math.ulp(max(reach, math.hypot(*frames[key].origin))))
+        key = node.get("parent")
+    return math.fsum(errors)
+
+
 def _direct_axis(instances, pose, screw, key, local):
     """Certify an exact axial map without multiplying a rotation by its inverse.
 
@@ -225,11 +253,12 @@ class Stack:
             self.tip_bound = max(tip_axis.station(point) for point in box.values())
         else:
             self.tip_bound = _mm(self.tip_bound)
-        # Oblique projections can lose precision even if the installed
-        # coordinates are small because large placement offsets cancel.
-        for key in self.axes:
-            scale = max(scale, *map(abs, frames[key].origin), *map(abs, self.local[key].origin))
-        self.probe_error = 256 * math.ulp(scale)
+        # Only the screw and receiver placement paths contribute to the
+        # projection. Keep this uncertainty separate from seat tolerances.
+        self.probe_error = sum(
+            _placement_error(instances, frames, self.pose, key, self.local[key], scale)
+            for key in self.axes
+        )
         self.projection_error = 0.0 if all(self.axes.values()) else self.probe_error
 
     def matches_end(self, key, sample, station):

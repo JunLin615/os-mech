@@ -295,6 +295,106 @@ def test_oblique_origins_cannot_gain_precision_from_a_cardinal_product(args, ove
         assert result[check]["projection_error_mm"] > 0
 
 
+def _offset_fixture(args, box, target, offset):
+    """Mount one occurrence on two nested fixtures with opposite tilts."""
+    assembly = args["assembly"]
+    assembly["parts"]["fixture"] = box([2, 2, 2], [-1, 49, -1])
+    base = Frame(origin=(-0.8 * offset, 0, 0.6 * offset), x=(0.8, 0, -0.6), z=(0.6, 0, 0.8))
+    arm = Frame(origin=(offset, 0, 0), x=(0.8, 0, 0.6), z=(-0.6, 0, 0.8))
+    nodes = assembly["instances"]
+    nodes.extend(
+        [
+            dict(id="base", part="fixture", frame=base.to_dict()),
+            dict(id="arm", part="fixture", parent="base", frame=arm.to_dict()),
+        ]
+    )
+    next(n for n in nodes if n["id"] == target)["parent"] = "arm"
+    return nodes
+
+
+@pytest.mark.parametrize(("target", "offset"), [("post", 27309), ("cap", -27309)])
+def test_hidden_ancestor_displacement_exceeds_the_apparent_margin(args, box, target, offset):
+    nodes = _offset_fixture(args, box, target, offset)
+    # Both world origins round to zero. In decimal the receiver is 2e-12 mm
+    # farther from the head, more than the apparent 1e-12 mm of spare length.
+    z = Decimal(str(nodes[-2]["frame"]["origin"][2])) - Decimal("0.6") * offset
+    assert abs(z) == Decimal("2e-12")
+    args["minimum_engagement_mm"] = 7.799999999999
+    result = kit.tapped_joint(**args)
+    assert result["status"] == result["engagement"]["status"] == "unknown"
+    assert result["engagement"]["projection_error_mm"] >= abs(z)
+
+
+def test_decimal_cancellation_is_not_a_proven_violation(args, box):
+    nodes = _offset_fixture(args, box, "post", 20_002)
+    # The exact decimal displacement is zero. The composed binary64 origin
+    # can retain a small positive Z, which would make the clearance fail.
+    nodes[-2]["frame"]["origin"] = [-16_001.6, 0, 12_001.2]
+    args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    result = kit.tapped_joint(**args)
+    assert (
+        result["status"]
+        == result["bottom"]["status"]
+        == result["engagement"]["status"]
+        == "unknown"
+    )
+
+
+@pytest.mark.parametrize(("target", "offset"), [("cap", 27309), ("post", -27309)])
+def test_hidden_fixture_offsets_under_a_rotated_world(args, box, target, offset):
+    nodes = _offset_fixture(args, box, target, offset)
+    for node in nodes:
+        node.setdefault("parent", "world")
+    world = Frame.axis_angle((1, 2, 3), 28, origin=(21, 51, 2))
+    nodes.append(dict(id="world", part="fixture", frame=world.to_dict()))
+    args["minimum_bottom_clearance_mm"] = 0.999999999999
+    result = kit.tapped_joint(**args)
+    assert result["status"] == result["bottom"]["status"] == "unknown"
+    assert result["bottom"]["projection_error_mm"] >= abs(result["bottom"]["margin_mm"])
+
+
+def test_only_participating_frames_affect_the_projection(args, box):
+    nodes = _offset_fixture(args, box, "post", 27309)
+    args.update(minimum_bottom_clearance_mm=0.99999, minimum_engagement_mm=7.79999)
+    loose = kit.tapped_joint(**args)
+    assert loose["status"] == "pass"
+    nodes.append(dict(id="remote", part="fixture", frame=_pose(x=100_000_000)))
+    args.update(minimum_bottom_clearance_mm=1.00001, minimum_engagement_mm=7.80001)
+    strict = kit.tapped_joint(**args)
+    for check in ("bottom", "engagement"):
+        assert strict[check]["status"] == "fail"
+        assert strict[check]["projection_error_mm"] == loose[check]["projection_error_mm"]
+    # Moving all parts with the same fixture cancels its complete path.
+    for node in nodes[:4]:
+        node["parent"] = "arm"
+    args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    common = kit.tapped_joint(**args)
+    assert common["status"] == "pass"
+    assert common["engagement"]["projection_error_mm"] == 0
+
+
+@pytest.mark.parametrize("kind", ["prismatic", "revolute"])
+def test_joint_motion_can_hide_a_large_offset_in_the_installed_pose(args, kind):
+    post = args["assembly"]["instances"][-1]
+    if kind == "prismatic":
+        value = 27309
+        frame = Frame(origin=(-0.8 * value, 0, 0.6 * value))
+        joint = dict(type=kind, axis=[0.8, 0, -0.6], limits=[0, 30_000], value=0)
+    else:
+        # A tiny turn about a remote pivot cancels a sub-millimetre offset.
+        # Neither the installed nor the declared part origin exposes the pivot.
+        value, axis, pivot = 1e-6, [0, 1, 0], [0, 0, 100_000]
+        undo = Frame.axis_angle(axis, -value)
+        origin = tuple(p - q for p, q in zip(pivot, undo.direction(pivot), strict=True))
+        frame = Frame(origin, undo.x, undo.z)
+        joint = dict(type=kind, axis=axis, pivot=pivot, limits=[0, 90], value=0)
+    post.update(frame=frame.to_dict(), joint=joint)
+    args.update(positions={"post": value}, minimum_engagement_mm=7.799999999999)
+    result = kit.tapped_joint(**args)
+    assert result["status"] == result["engagement"]["status"] == "unknown"
+    assert result["engagement"]["projection_error_mm"] > 1e-12
+
+
 def test_blind_length_and_exact_bottoming(args):
     args["minimum_bottom_clearance_mm"] = 0
     for length, gap in ((12, 1), (13, 0), (16, -3)):
