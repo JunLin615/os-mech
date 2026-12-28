@@ -10,6 +10,7 @@ from .engine import Part, build, capabilities
 from .errors import KernelError
 from .frames import Frame
 from .isolation import IsolatedWorker, WorkerError
+from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
 from .parameters import resolve_parameters
 from .planning import check_tool, plan_assembly
@@ -63,5 +64,7 @@ __all__ = [
     "resolve_parameters",
     "revision",
     "section",
+    "solve_linkage",
     "solve_sketch",
+    "trace_linkage",
 ]

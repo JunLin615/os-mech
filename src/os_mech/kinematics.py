@@ -198,10 +198,10 @@ class Mechanism:
                 result[name] = _coordinate(value, self._joints[name]["limits"], location)
         return result
 
-    def _world(self, pose: dict) -> dict[str, Frame]:
+    def _world(self, pose: dict, *, order=None) -> dict[str, Frame]:
         world, residuals = {}, {}
         identity = Frame.identity()
-        for name in self._order:
+        for name in self._order if order is None else order:
             parent = self._nodes[name].get("parent")
             try:
                 world[name], residuals[name] = _compose(
@@ -249,7 +249,11 @@ class Mechanism:
         from ._placement import place
 
         part = self._parts[self._instance(instance_id)["part"]]
-        return place(part._shape, self.frames(positions)[instance_id].to_dict())
+        # A narrow-phase measurement may query two occurrences in a large scene.
+        # Compose only their ancestors, keeping the same rounding residuals.
+        chain = reversed(self._chain(instance_id))
+        frame = self._world(self.positions(positions), order=chain)[instance_id]
+        return place(part._shape, frame.to_dict())
 
     def _ball(self, part: str) -> tuple[tuple, float]:
         """Enclose the local solid in a ball from its exact-geometry bounding box."""

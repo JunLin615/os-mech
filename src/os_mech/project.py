@@ -214,7 +214,7 @@ def explain(document: dict) -> dict:
         globals_ = {("sketch", k): _refs(v, {}) for k, v in document.get("sketches", {}).items()}
     assembly = concrete["schema"] == ASSEMBLY
     if assembly:
-        Assembly(concrete)
+        scene = Assembly(concrete)
         pieces = raw["parts"].items()
     else:
         model.resolve(concrete)
@@ -222,16 +222,32 @@ def explain(document: dict) -> dict:
     features = [row for key, part in pieces for row in _lineage(part, globals_, key, assembly)]
     instances = {}
     if assembly:
-        for node in raw["instances"]:
-            instances[node["id"]] = sorted(_refs(node, {}))
+        by_id = {node["id"]: node for node in raw["instances"]}
+        for name in scene._order:
+            node = by_id[name]
+            inputs = _refs(node, {})
+            if "parent" in node:
+                inputs.update(instances[node["parent"]])
+            instances[name] = sorted(inputs)
     for row in features:
         row["parameters"] = sorted(
             set(row["parameters"]).union(*(graph[p] for p in row["parameters"] if p in graph))
         )
     for key, refs in instances.items():
         instances[key] = sorted(set(refs).union(*(graph[p] for p in refs if p in graph)))
+    definitions = concrete["parts"] if assembly else {"part": concrete}
+    locals_ = {}
+    for key, part in definitions.items():
+        if not part.get("parameters"):
+            continue
+        locals_[key] = {
+            "parameters": resolve_parameters(part["parameters"]),
+            "upstream": dependencies(part["parameters"]),
+            "features": _lineage(part, None, key, False),
+        }
     return {
         "schema": "os-mech/influence/1",
+        "locals": locals_,
         "status": "ok",
         "document_id": engine._identity(document),
         "parameters": values,

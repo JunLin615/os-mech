@@ -104,3 +104,56 @@ def test_single_project_and_invalid_calls():
         compile_project(p)
     with pytest.raises(ModelError):
         evaluate(scene()["model"], overrides={"r": 1})
+
+
+def test_parent_parameters_drive_descendants_and_local_dependencies_remain_visible():
+    p = scene()
+    p["model"]["instances"][0]["parent"] = "v"
+    report = explain(p)
+    assert report["placements"]["u"] == ["pitch", "r"]
+    concrete = compile_project(p)["document"]
+    local = explain(concrete)["locals"]["pin"]
+    assert local["upstream"]["od"] == ["r"]
+    assert local["features"][0]["parameters"] == ["od", "r"]
+
+
+def test_solved_sketch_is_rebuilt_and_unresolved_sketch_blocks_project():
+    def rule(k, *points, **extra):
+        return dict(id=k, kind=k, refs=list(points), **extra)
+
+    sketch = dict(
+        schema="os-mech/sketch/1",
+        units="mm",
+        points={"a": [0, 0], "b": [4, 0], "c": [0, 3]},
+        constraints=[
+            rule("fixed", "a"),
+            rule("horizontal", "a", "b"),
+            rule("vertical", "a", "c"),
+            rule("distance_x", "a", "b", value={"$": "length"}),
+            rule("distance_y", "a", "c", value=3),
+        ],
+        profile=["a", "b", "c"],
+    )
+    data = dict(
+        schema="os-mech/project/1",
+        units="mm",
+        parameters={"length": 4},
+        sketches={"plate": sketch},
+        model=dict(
+            schema="os-mech/design/1",
+            units="mm",
+            result="shape",
+            features=[dict(id="shape", op="extrude", profile={"$profile": "plate"}, z=0, height=4)],
+        ),
+    )
+    assert evaluate(data, overrides={"length": 8})["volume_mm3"] == pytest.approx(48)
+    assert explain(data)["features"][0]["parameters"] == ["length"]
+    sketch["constraints"].pop()
+    assert attempt(data)["error"]["code"] == "unresolved_sketch"
+
+
+@pytest.mark.parametrize("value", [float("nan"), object(), 10**400])
+def test_non_json_or_non_finite_source_is_rejected_before_identity(value):
+    p = scene()
+    p["model"]["parts"]["bar"]["features"][0]["origin"][0] = value
+    assert attempt(p)["status"] == "error"
