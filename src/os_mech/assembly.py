@@ -36,6 +36,12 @@ class Assembly(Mechanism):
             self, segments, instances=instances, positions=positions, accelerate=accelerate
         )
 
+    def check_contacts(self, contacts, *, positions=None) -> dict:
+        """Require positive contact, including optional local support stations."""
+        from .contacts import check_contacts
+
+        return check_contacts(self, contacts, positions=positions)
+
     def check_gauges(self, gauges, *, positions=None, accelerate=True) -> dict:
         """Check temporary gauge solids against one pose without changing the assembly."""
         from .gauges import check_gauges

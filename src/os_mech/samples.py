@@ -144,6 +144,24 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "check_contacts":
+        return dict(
+            assembly=_document("group-motion/assembly.json"),
+            contacts=[
+                dict(
+                    left="base",
+                    right="lid",
+                    reason="plate support",
+                    patches=[
+                        dict(
+                            normal=[0, 0, 1],
+                            depth_mm=0.25,
+                            stations_mm=[[1, 1, 2], [7, 1, 2], [1, 7, 2]],
+                        )
+                    ],
+                )
+            ],
+        )
     if op == "check_gauges":
         return dict(assembly=_document("barrel.json"), **_document("gauges.json"))
     if op == "axial_profile":

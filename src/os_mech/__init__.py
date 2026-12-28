@@ -8,6 +8,7 @@ from .audit import audit
 from .axial import axial_profile
 from .batch import evaluate_batch
 from .cache import FeatureCache
+from .contacts import check_contacts
 from .diagnosis import diagnose, sensitivity
 from .engine import Part, build, capabilities
 from .errors import KernelError
@@ -70,6 +71,7 @@ __all__ = [
     "capabilities",
     "catalog",
     "change_impact",
+    "check_contacts",
     "check_gauges",
     "check_group_motion",
     "check_paths",
