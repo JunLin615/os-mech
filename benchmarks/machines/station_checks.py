@@ -2,7 +2,7 @@
 
 from math import isclose
 
-from handoff import require
+from handoff import _contacts, require
 
 from os_mech import run_stations
 
@@ -31,6 +31,69 @@ def _intervals(start, end, parts, checks):
     }
 
 
+def _measurements(request, station):
+    checks = station["checks"]
+    if request["id"] == "stale":
+        require(
+            station["reason"] == "configuration_mismatch" and not checks and station["mismatch"],
+            "Stale configuration reached the checks",
+        )
+        return
+    requested = request["checks"]
+    require(
+        sorted(item["kind"] for item in checks) == sorted(requested),
+        f"Missing checks at {request['id']}",
+    )
+    for item in checks:
+        kind, sub = item["kind"], item["report"]
+        source = requested[kind]
+        require(
+            item["source"] == "station"
+            and sub["status"] == item["status"] == station["status"]
+            and sub["pose_id"] == station["pose_id"]
+            and sub["assembly_id"] == station["assembly_id"]
+            and sub["positions"] == station["positions"],
+            f"Stale {kind} report at {request['id']}",
+        )
+        if kind == "contacts":
+            require(sub["complete"] and sub["status"] == "pass", "Incomplete contact check")
+            _contacts(source, sub)
+            continue
+        require(
+            [row["id"] for row in sub["checks"]] == [rule["id"] for rule in source["checks"]],
+            f"Incomplete {kind} measurements at {request['id']}",
+        )
+        for rule, row in zip(source["checks"], sub["checks"], strict=True):
+            require(all(row[k] == v for k, v in rule.items()), f"Changed {kind} criterion")
+            if kind == "requirements":
+                require(
+                    row["status"] == "pass"
+                    and row["interference_mm3"] == 0
+                    and row["gap_mm"] >= rule["minimum_mm"],
+                    "Interlock clearance lost",
+                )
+            elif kind == "intervals":
+                require(
+                    row["complete"]
+                    and sub["complete"]
+                    and [s["segment"] for s in row["samples"]]
+                    == [s["id"] for s in source["segments"]],
+                    "Missing material samples",
+                )
+                for sample in row["samples"]:
+                    value = sample["value"]
+                    ok = value >= rule["minimum"] and value <= rule.get("maximum", value)
+                    require(
+                        sample["status"]
+                        == row["status"]
+                        == sub["status"]
+                        == ("pass" if ok else "fail"),
+                        "Unexpected material measurement",
+                    )
+            else:
+                raise ValueError(f"Unchecked station family {kind}")
+
+
 def _execute(doc, configs, rows, expected):
     report = run_stations(
         doc,
@@ -42,6 +105,12 @@ def _execute(doc, configs, rows, expected):
         },
     )
     require(report["continuous_transition_checked"] is False, "Discrete stations imply no path")
+    require(
+        [row["id"] for row in report["stations"]] == [request["id"] for request in rows],
+        "Station inventory differs",
+    )
+    for request, station in zip(rows, report["stations"], strict=True):
+        _measurements(request, station)
     outcomes = {row["id"]: row for row in report["stations"]}
     states = {k: v["status"] for k, v in outcomes.items()}
     require(states == expected, f"Station outcomes changed {states}")

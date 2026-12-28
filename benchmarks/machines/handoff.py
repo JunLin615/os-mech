@@ -183,6 +183,30 @@ def _contacts(contacts, support):
         )
 
 
+def _static_contacts(static, support):
+    # Each required contact lies within the padding of the broad-phase boxes.
+    # A second direct measurement must never hide a skipped static screen.
+    count = static["narrow_count"]
+    require(
+        len(support["pairs"]) <= count <= static["pair_count"]
+        and count + static["culled_count"] == static["pair_count"],
+        "Static narrow and culled counts disagree",
+    )
+    expected = [
+        row["measurement"]
+        for row in support["pairs"]
+        if row["measurement"]["reason"] == "nominal_contact_allowed"
+    ]
+
+    def key(row):
+        return row["left"], row["right"]
+
+    require(
+        sorted(static["witnesses"], key=key) == sorted(expected, key=key),
+        "Static contact witnesses differ from the required pair measurements",
+    )
+
+
 def _audit(scene, reference):
     contacts = [
         dict(left=a, right=b, reason="independent nominal pair", required=True, maximum_gap_mm=2e-6)
@@ -217,6 +241,7 @@ def _audit(scene, reference):
     require(report["status"] == "pass", f"Unresolved nominal audit {report['findings'][:4]}")
     require(static["pair_count"] == math.comb(len(reference["bom"]), 2), "Some pairs were omitted")
     _contacts(contacts, support)
+    _static_contacts(static, support)
     actual = report["checks"][: len(nearby)]
     for expected, row in zip(nearby, actual, strict=True):
         pair = expected["pair"]
