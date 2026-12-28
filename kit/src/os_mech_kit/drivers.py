@@ -228,6 +228,13 @@ def _engagement(part, tool, frame, tip, cap, driver, insertion, minimum, match):
         reasons.append("insufficient_engagement")
     if insertion >= socket["depth_mm"]:
         reasons.append("bottomed")
+    # The nominal input can round away when the placed tip is transformed
+    # back from world coordinates. A measured zero cannot prove engagement.
+    if not reasons and (
+        record["engaged_length_mm"] <= 0
+        or record["engaged_length_mm"] + 8 * math.ulp(head) < minimum
+    ):
+        return {**record, "status": "unknown", "reason": "unresolved_engagement"}
     return {**record, "status": "fail" if reasons else "pass", "reasons": reasons}
 
 

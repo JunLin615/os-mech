@@ -144,6 +144,17 @@ def test_a_solid_head_is_never_silently_replaced():
     assert r["endpoint"]["interference_mm3"] == pytest.approx(expected)
 
 
+@pytest.mark.parametrize(("depth", "world_z"), [(1e-18, 0), (1e-9, 1e8)])
+def test_positive_request_cannot_override_zero_measured_engagement(depth, world_z):
+    args = kit.example("driver_access")["args"]
+    args.update(insertion_mm=depth, minimum_engagement_mm=depth)
+    args["assembly"]["instances"][0]["frame"] = Frame([0, 0, world_z]).to_dict()
+    result = kit.driver_access(**args)
+    assert result["status"] == "unknown"
+    assert result["engagement"]["engaged_length_mm"] == 0
+    assert result["engagement"]["reason"] == "unresolved_engagement"
+
+
 def test_exact_bottoming_fails_even_without_positive_overlap():
     args = kit.example("driver_access")["args"]
     args.update(insertion_mm=1.5, minimum_mm=0, refine=0)
