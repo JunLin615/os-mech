@@ -59,8 +59,13 @@ For a pair of aligned boxes, balls or straight round bars, `native_gap_mm`
 checks the opening again using the original dimensions and the declared
 pose. This retains a small diagonal displacement at a corner even when
 its effect on the centre distance is below one floating-point step.
-For other shapes, `envelope_gap_mm` can expose separation of enclosing
-volumes. Overlapping envelopes alone cannot establish contact or interference.
+For other shapes the recheck retains the actual vertex, edge or face
+on each original shell. `envelope_gap_mm` can expose separation of
+their enclosing volumes even with a distant protrusion on the same part.
+`witness_gap_mm` checks the selected points against the original round
+rims, cylinders and spheres or checks the point separation directly.
+An inconsistent witness leaves the opening unresolved. Overlapping
+envelopes alone cannot establish contact or interference.
 `proximity.relative_check` also accounts for the required opening when it
 is close to its limit. A conflicting or unresolved recheck keeps the pair
 from passing, including when the request has no patches. Use the pair or

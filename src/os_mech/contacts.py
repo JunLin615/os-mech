@@ -299,7 +299,8 @@ def _relative_opening(scene, pose, pair, measurement, limit):
         gap = max(
             gap, Fraction(support["anchor_distance_mm"]) + Fraction(support["placement_error_mm"])
         )
-    gap = max(gap, Fraction(support.get("native_gap_mm", support.get("envelope_gap_mm", 0.0))))
+    for name in ("native_gap_mm", "envelope_gap_mm", "witness_gap_mm"):
+        gap = max(gap, Fraction(support.get(name, 0.0)))
     if gap > (limit or NOMINAL_RESIDUAL_MM):
         return {**support, "status": "unknown", "reason": "insufficient_precision"}
     return {**support, "reason": "within_gap_limit"}

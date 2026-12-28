@@ -217,6 +217,11 @@ def _candidates(distance, left, right):
 
 def support_anchor(shape, point):
     """Locate a nearby native boundary point for choosing a coordinate origin."""
+    return support_feature(shape, point)[0]
+
+
+def support_feature(shape, point):
+    """Keep the actual vertex, edge or face selected for the native witness."""
     with _occt_errors("contact_recheck_failed"):
         vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
         best = None
@@ -227,9 +232,10 @@ def support_anchor(shape, point):
             candidate = query.Value(), query.PointOnShape2(1).Coord()
             if best is None or candidate < best:
                 best = candidate
+                feature = query.SupportOnShape2(1)
         if best is None or not all(map(math.isfinite, best[1])):
             raise KernelError("distance_failed", "No finite local contact origin")
-        return best[1]
+        return best[1], feature
 
 
 def _interior(a, b, candidates):

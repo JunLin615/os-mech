@@ -655,6 +655,11 @@ def test_original_support_faces_retain_the_seated_motion(kind, radius, offset, b
         ("sphere", 32768, 5 * 2**-14, 0.0625),
         ("cylinder", 32768, 5 * 2**-14, 0.0625),
         ("drilled", 32768, 5 * 2**-14, 0.0625),
+        ("tube", 16, 5 * 2**-25, 0.0625),
+        ("tube", 32768, 5 * 2**-14, 0),
+        ("tab", 32768, 5 * 2**-14, 0),
+        ("tube_tab", 32768, 5 * 2**-14, 0.0625),
+        ("tube_tab", 32768, 5 * 2**-14, 0),
         ("cylinder", 32768, 5 * 2**-14, 0),
     ],
 )
@@ -668,10 +673,21 @@ def test_diagonal_stop_checks_the_opening_before_rounding(kind, radius, offset, 
     if kind == "drilled":
         hole = dict(id="drill", op="cylinder", origin=[-3, -2, -2], height=4, radius=1)
         pad = design(stock, hole, dict(id="cut", op="cut", left="stock", right="drill"))
+    if kind.endswith("tab"):
+        # This lug masks the diagonal separation of the whole boxes but
+        # changes neither the stop corner nor the nearest round rim.
+        corner = [-5, -1, -1] if sign > 0 else [3, -1, -1]
+        tab = dict(id="tab", op="box", origin=corner, size=[2, 2, 2])
+        pad = design(stock, tab, dict(id="pad", op="fuse", left="stock", right="tab"))
     if kind == "box":
         body = design(dict(id="b", op=kind, origin=[0, 0, -1], size=[5, 4, 2]))
-    elif kind == "cylinder":
-        body = design(dict(id="b", op=kind, radius=radius, origin=[sign * radius, 0, -1], height=2))
+    elif kind not in ("sphere", "drilled"):
+        x = sign * radius
+        roller = dict(id="b", op="cylinder", radius=radius, origin=[x, 0, -1], height=2)
+        body = design(roller)
+        if kind.startswith("tube"):
+            hole = dict(id="hole", op="cylinder", radius=radius / 2, origin=[x, 0, -2], height=4)
+            body = design(roller, hole, dict(id="tube", op="cut", left="b", right="hole"))
     else:
         body = design(dict(id="b", op="sphere", radius=radius, center=[radius, 0, 0]))
     a = dict(id="a", part="pad")

@@ -83,13 +83,13 @@ def _support_error(measurement):
 
 def _anchor(shape, local, point):
     """Choose a translation near a witness, without moving either contact surface."""
-    from ._contact import support_anchor
+    from ._contact import support_feature
 
     # The rounded world witness only selects an origin on the original
     # shell. A shoulder or the floor of a bore need not be a box extremum.
     here = local.local(tuple(map(Fraction, point)))
-    anchor = support_anchor(shape, tuple(map(float, here)))
-    return tuple(map(Fraction, anchor))
+    anchor, feature = support_feature(shape, tuple(map(float, here)))
+    return tuple(map(Fraction, anchor)), feature
 
 
 def _relative_pair(scene, pose, pair, measurement):
@@ -119,7 +119,7 @@ def _relative_pair(scene, pose, pair, measurement):
     witnesses = dict(zip(pair, measurement["nearest_mm"], strict=True))
     a, b = (scene._nodes[name]["part"] for name in (first, second))
     shapes = scene._parts[a]._shape, scene._parts[b]._shape
-    anchor, other = (
+    (anchor, left_feature), (other, right_feature) = (
         _anchor(shape, local[key], witnesses[key])
         for shape, key in zip(shapes, (first, second), strict=True)
     )
@@ -160,7 +160,14 @@ def _relative_pair(scene, pose, pair, measurement):
     )
     residual = _support_error(measured)
     faces = measured.get("contact_evidence", {}).get("faces")
-    info.update(opening_guard((scene._parts[a], scene._parts[b]), (local[first], local[second])))
+    info.update(
+        opening_guard(
+            (scene._parts[a], scene._parts[b]),
+            (local[first], local[second]),
+            (left_feature, right_feature),
+            (anchor, other),
+        )
+    )
     residual = max(residual, -info.get("native_gap_mm", 0.0))
     if faces:
         if len(supports) != sum(faces.values()):

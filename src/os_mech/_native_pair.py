@@ -4,8 +4,10 @@ import math
 from fractions import Fraction
 from itertools import product
 
-from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
+from OCP.TopoDS import TopoDS
 
 from ._interval_precision import _dot, _root, _subtract
 from ._kernel import _occt_errors
@@ -83,14 +85,68 @@ def _kind(part):
     return result["op"] if result else None
 
 
-def _envelope(part, frame, reference):
-    """Superset only. Overlapping enclosing boxes say nothing about penetration."""
+def _carrier(shape, feature):
+    """Find a round support at the selected feature, even on a cut or fused part."""
+    from ._contact import _members
+
+    kind = feature.ShapeType()
+    if kind == TopAbs_EDGE:
+        curve = BRepAdaptor_Curve(TopoDS.Edge(feature))
+        if curve.GetType() == GeomAbs_Circle:
+            # A disk contains the full trimmed rim, including both seam endpoints.
+            return curve.Circle(), "disk"
+    for face in (feature,) if kind == TopAbs_FACE else _faces(shape):
+        surface = BRepAdaptor_Surface(TopoDS.Face(face), False)
+        if surface.GetType() not in (GeomAbs_Cylinder, GeomAbs_Sphere):
+            continue
+        if kind != TopAbs_FACE and not _members(face, kind).Contains(feature):
+            continue
+        if surface.GetType() == GeomAbs_Sphere:
+            return surface.Sphere(), "ball"
+        return surface.Cylinder(), "bar"
+
+
+def _envelope(feature, frame, reference, carrier):
+    """A superset of the selected feature, independent of any distant lugs."""
     from ._surfaces import bounds
 
-    box = bounds(part._shape)
+    box = bounds(feature)
     corners = product(*zip(box["min"], box["max"], strict=True))
     placed = [reference.local(frame.point(tuple(map(Fraction, p)))) for p in corners]
-    return [(min(row), max(row)) for row in zip(*placed, strict=True)], None, 0
+    limits = [(min(row), max(row)) for row in zip(*placed, strict=True)]
+    if carrier:
+        support, kind = carrier
+        centre = reference.local(frame.point(_vector(support.Location())))
+        radius = Fraction(support.Radius())
+        if kind != "ball":
+            direction = frame.direction(_vector(support.Axis().Direction()))
+            axis = _aligned_axis(tuple(_dot(row, direction) for row in reference.inverse))
+            if axis is not None:
+                line = [(x, x) for x in centre]
+                if kind == "bar":
+                    line[axis] = limits[axis]
+                return line, axis, radius
+        if kind != "bar":
+            return [(x, x) for x in centre], None, radius
+    return limits, None, 0
+
+
+def _witness_distance(carrier, frame, opposite, point):
+    """Check the original opposite anchor against the unrounded curved support."""
+    support, kind = carrier
+    delta = _subtract(frame.local(opposite.point(point)), _vector(support.Location()))
+    norm = _dot(delta, delta)
+    axial = 0
+    if kind != "ball":
+        axis = _vector(support.Axis().Direction())
+        axial = _dot(delta, axis) ** 2 / _dot(axis, axis)
+    radial, rounding = _root(norm - axial)
+    # An anchor inside a bore is separated from its wall as well.
+    radial = abs(radial - Fraction(support.Radius())) + rounding
+    if kind == "disk":
+        distance, rounding = _root(radial**2 + axial)
+        return distance + rounding
+    return radial
 
 
 def _primitive(part, frame, reference):
@@ -146,7 +202,7 @@ def _length_upper(components):
     return distance + rounding
 
 
-def opening_guard(parts, frames):
+def opening_guard(parts, frames, features, anchors):
     """Recompute separation of aligned primitives or their enclosing volumes.
 
     Keep rational components until *after* subtracting the radii. A corner
@@ -160,18 +216,27 @@ def opening_guard(parts, frames):
             return {"cylinder": 1, "sphere": 2}.get(_kind(part), 0)
 
         reference = frames[0] if rank(parts[0]) <= rank(parts[1]) else frames[1]
-        items, exact = [], True
-        for part, frame in zip(parts, frames, strict=True):
-            item = _primitive(part, frame, reference)
-            if item is None:
-                item = _envelope(part, frame, reference)
-                exact = False
-            items.append(item)
+        items = [_primitive(p, f, reference) for p, f in zip(parts, frames, strict=True)]
+        exact = None not in items and len({x[1] for x in items if x[1] is not None}) < 2
+        witness = 0
+        if not exact:
+            curved = False
+            for i in range(2):
+                carrier = _carrier(parts[i]._shape, features[i])
+                if items[i] is None:
+                    items[i] = _envelope(features[i], frames[i], reference, carrier)
+                if carrier:
+                    curved = True
+                    distance = _witness_distance(carrier, frames[i], frames[1 - i], anchors[1 - i])
+                    witness = max(witness, distance)
+            if not curved:
+                delta = _subtract(frames[0].local(frames[1].point(anchors[1])), anchors[0])
+                witness = _length_upper([abs(d) for d in delta])
         a, b = items
     components = [max(x - v, u - y) for (x, y), (u, v) in zip(a[0], b[0], strict=True)]
     axes = {item[1] for item in (a, b) if item[1] is not None}
     if len(axes) == 2:
-        return {}
+        return {"witness_gap_mm": _up(witness)} if witness else {}
     if axes:
         axial = components.pop(axes.pop())
         radial = _length_upper(components) - sum(r for _, i, r in (a, b) if i is not None)
@@ -180,4 +245,7 @@ def opening_guard(parts, frames):
     gap = distance - sum(r for _, i, r in (a, b) if i is None)
     if exact:
         return {"native_gap_mm": _up(gap) if gap >= 0 else -_up(-gap)}
-    return {"envelope_gap_mm": _up(gap)} if gap > 0 else {}
+    record = {"envelope_gap_mm": _up(gap)} if gap > 0 else {}
+    if witness:
+        record["witness_gap_mm"] = _up(witness)
+    return record
