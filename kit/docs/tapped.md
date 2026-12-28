@@ -54,6 +54,12 @@ face may stand above the final shoulder. The measured bore entry controls engage
 Each pair must contact at this pose. Four directed lines on each bearing radius
 measure signed local gaps. Check `seats[].samples`, `layers` and the raw
 `intervals` report for entry, exit, per-instance issues and segment identities.
+Stations use distances along the measurement line relative to the installed
+under-head plane. A fixture moving every part together leaves the relative
+stations unchanged. Two separate placements can report the same rounded
+world origin yet leave a small seat gap. A seat can remain unknown even when
+the thread engagement and bottom clearance both pass.
+
 The lines are finite samples. Separate solid containment checks require annular
 stock on **both** sides of each seat. `seat_width_mm` is the full radial width,
 default 0.1. Witness depth on either side is the smaller of 0.1 mm and a
