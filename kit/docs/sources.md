@@ -1,6 +1,8 @@
 # Catalog provenance and limits
 
-Revision 1 uses a few public examples checked on 2026-12-28. The catalog, material and
+Thread, hardware and material revision 1 uses public examples checked on 2026-12-28.
+Process revision 2 checks directed tangency and cutter travel to the probed floor.
+The catalog, material and
 process IDs are content digests for reproducibility. Preserve the cited source and
 product revision when choosing engineering inputs. No inference about supplier
 approval, compliance, fit class or allowable loads follows from these nominal models.

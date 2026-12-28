@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from ._base import digest, packet
 
-REVISIONS = {"threads": "1", "hardware": "1", "materials": "1", "processes": "1"}
+REVISIONS = {"threads": "1", "hardware": "1", "materials": "1", "processes": "2"}
 
 INCH_MM = 25.4
 INCH_SOURCE = "https://www.nist.gov/pml/owm/si-units-length"
@@ -150,20 +150,21 @@ PROCESS_SOURCES = {
 }
 
 
+_CATALOG = {
+    "revisions": REVISIONS,
+    "threads": THREADS,
+    "aliases": ALIASES,
+    "hardware": HARDWARE,
+    "materials": MATERIALS,
+    "processes": PROCESS_SOURCES,
+    "pilot_source": PILOTS,
+    "inch_to_mm": INCH_MM,
+    "inch_source": INCH_SOURCE,
+    "M6_seat": M6_SEAT,
+}
+CATALOG_ID = digest(_CATALOG)
+
+
 def catalog():
     """Return a fresh snapshot. Source facts and user-defined limits have distinct owners."""
-    data = deepcopy(
-        {
-            "revisions": REVISIONS,
-            "threads": THREADS,
-            "aliases": ALIASES,
-            "hardware": HARDWARE,
-            "materials": MATERIALS,
-            "processes": PROCESS_SOURCES,
-            "pilot_source": PILOTS,
-            "inch_to_mm": INCH_MM,
-            "inch_source": INCH_SOURCE,
-            "M6_seat": M6_SEAT,
-        }
-    )
-    return packet("catalog", **data, catalog_id=digest(data))
+    return packet("catalog", **deepcopy(_CATALOG))

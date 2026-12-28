@@ -9,6 +9,12 @@
 Each operation name is also a function in `os_mech_kit`. Calling `run(request)` in Python
 adds the same `request_id` as the CLI.
 
+Each result includes the loaded `catalog_id`. Keep that digest with the original request
+and kit version. The digest covers the catalog data, aliases, revisions and source URLs.
+It can change when process rules change even if the hardware dimensions stay fixed.
+Thread, hardware and material records also carry `origin`. A custom record keeps
+`origin="caller"` even when its name and dimensions match a catalog item.
+
 ```json
 {"schema":"os-mech-kit/request/1","units":"mm","op":"hole_tool",
  "args":{"kind":"tap","designation":"M6","depth_mm":9,"thread_depth_mm":6,"point_angle_deg":118}}
@@ -37,8 +43,14 @@ fine = thread_pair("M6", "M6x0.75")
 assert fine["checks"][0]["differences"] == ["pitch_mm"]
 lens = thread_pair("C", "CS", spacer_mm=5)
 assert lens["status"] == "pass"
-sleeve = thread_solid("M6", 4, 0.5, sex="internal", outer_mm=10,
-                      flanks={"root_width_mm": 0.25, "mouth_width_mm": 0.65})
+sleeve = thread_solid(
+    "M6",
+    4,
+    0.5,
+    sex="internal",
+    outer_mm=10,
+    flanks={"root_width_mm": 0.25, "mouth_width_mm": 0.65},
+)
 ```
 
 `thread` takes `designation` plus optional `sex` (`external` or `internal`), `hand`
@@ -55,7 +67,10 @@ pitch, opposite sexes, matching hand and starts. Diameter and pitch use a relati
 10⁻¹² rounding allowance. A camera lens goes on the left. Its register minus the camera
 register is the nominal spacer. The register residual must be below 10⁻¹⁰ mm in magnitude.
 With neither register nor a spacer request, that check is `not_run`. Missing register
-data for a requested comparison gives `unknown`. See [camera.py](../examples/camera.py)
+data for a requested comparison gives `unknown`. An explicit `spacer_mm=0` requests a
+register comparison even if neither side has a register. With two known registers,
+omitting `spacer_mm` checks direct mounting with zero spacing.
+See [camera.py](../examples/camera.py)
 for the separate solid clearance test. A thread class or optical performance requires
 independent evidence.
 
@@ -95,8 +110,16 @@ and extend along +Z. Rotational placement follows the frame. See
 ```python
 from os_mech_kit import hardware
 
-custom = hardware({"name": "fixture ring", "source": "example 1", "kind": "washer",
-                   "bore_mm": 3.4, "outer_mm": 8, "height_mm": 1})
+custom = hardware(
+    {
+        "name": "fixture ring",
+        "source": "example 1",
+        "kind": "washer",
+        "bore_mm": 3.4,
+        "outer_mm": 8,
+        "height_mm": 1,
+    }
+)
 spring = hardware("LCM095G-03-S", installed_mm=17, detail="wire")
 ```
 
@@ -131,15 +154,35 @@ cylindrical stock. Choose lead allowance, bottom clearance and actual tooling se
 
 `cut_hole(design, id, hole, end="through")` accepts the hole tool arguments in `hole`,
 appends the cutter `id + ".tool"` and the cut `id` to a copy, and builds both revisions.
-For `end="blind"` set `minimum_floor_mm` as needed. An on-axis probe measures local stock
-from the entry plane. A blind tip must leave positive stock beyond the 10⁻⁶ mm contact guard.
-A through cutter must open the full passage. The volume comparison clips through overtravel
-to the measured thickness. A mismatch with a flat, fully surrounded opening can reveal
-edge breakout or an overlapping previous cut. Planar stock, one interval, finite precision
-and full tool engagement are assumptions. Preserve the report even when keeping a failed
-candidate for another edit.
+Inspect both `axis_status` and the end check's `footprint`. The probe measures the first
+continuous material interval from the entry plane. Its `floor_mm` is an axial reading.
+A good reading by itself cannot rule out an off-axis breakthrough.
+
+- For `end="blind"` set `minimum_floor_mm` as needed. The original stock must contain the
+  full cutter profile swept farther down the axis by at least the requested floor and
+  the 10⁻⁶ mm contact guard. This includes a conical tip and any annular recess. The
+  rule measures thickness along the axis. It does not determine the shortest 3D wall.
+- For `end="through"` the entire entry profile must fit within the first continuous stock
+  layer. A second test places a full-diameter cylinder through the finished part's
+  projected bounds. It allows nominal contact with the bore wall and fails on residual
+  material anywhere in the passage, including a boss or a second layer. The cylinder
+  uses the pilot diameter for a tap.
+
+The removal check compares measured volume with the analytic profile in the first layer.
+If additional stock is removed on a through cut, it also checks the original stock/tool
+intersection. The first-layer containment test assumes a planar, fully supported entry.
+Cuts on an edge, on a slope or across existing openings can fail that requirement even
+when a different machining setup would work. Preserve any unresolved probe or kernel
+diagnostic with the candidate.
 
 ## Through-bolt audit
+
+Both `fastener_joint` and `machining_access` return the selected `operation_id`. Supply
+a unique name to reserve that name and its `.tool` counterpart. Otherwise the kit
+allocates the first available pair using `bolt_hole` or `plunge` followed by `.2`,
+`.3` and so on. An explicit duplicate is an input error. For successive cuts, pass
+the previous joint's `assembly.parts.plate` or the previous plunge's `design` as stock.
+The new joint checks only its own hardware and the supplied obstacles.
 
 The [joint request](../examples/joint.json) drills the supplied blank, places a `screw`,
 `washer` and `nut`, and returns `assembly` and `policy`. Replay the geometric checks with
@@ -176,6 +219,8 @@ The result includes a content-based material ID. Keep it with the geometry ID.
   interval give `unknown` with an explicitly provisional calculation.
 - `thermal_gap(bore_mm, shaft_mm, bore_material, shaft_material, start_c, end_c)`
   compares radial gap at each endpoint with `minimum_radial_mm`, default zero.
+  The input dimensions establish the initial clearance independently of the temperature
+  range. An initial violation fails the check even if the predicted final gap is unknown.
   This assumes concentric free expansion under uniform temperature. For a 25.4 mm
   6061 bore and 304L shaft, 30 to 50 °C adds about 0.0018034 mm radial clearance.
 

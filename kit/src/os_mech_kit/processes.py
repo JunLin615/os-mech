@@ -11,6 +11,7 @@ from os_mech import Frame, audit, build, material_intervals, section
 from ._base import (
     array,
     choice,
+    clearance,
     digest,
     fields,
     frame_of,
@@ -61,32 +62,53 @@ def _tangent(curve, endpoint):
     x, y = curve["start_mm"]
     u, v = curve["end_mm"]
     if curve["type"] == "line":
-        return u - x, v - y
-    if curve["type"] == "circle":
-        x, y = curve[endpoint]
-        cx, cy = curve["center_mm"]
-        return y - cy, cx - x
-    return None
+        return (u - x, v - y) if (x, y) != (u, v) else None
+    if curve["type"] != "circle":
+        return None
+    # Core samples are ordered along the edge, with circular steps <= pi/2.
+    # Their chord selects the sign of the exact normal-rotated tangent,
+    # including for a major arc or a full circle with coincident endpoints.
+    samples = curve.get("samples_mm")
+    if not samples or len(samples) < 2:
+        return None
+    a, b = samples[:2] if endpoint == "start_mm" else samples[-2:]
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    x, y = curve[endpoint]
+    cx, cy = curve["center_mm"]
+    tx, ty = cy - y, x - cx
+    orientation = tx * dx + ty * dy
+    if abs(orientation) <= 1e-8 * math.hypot(tx, ty) * math.hypot(dx, dy):
+        return None
+    return (tx, ty) if orientation > 0 else (-tx, -ty)
 
 
 def _radius(loop, cutter):
     curves = loop["curves"]
-    radii = []
+    radii = [c["radius_mm"] for c in curves if c["type"] == "circle"]
+    unresolved, corners = [], []
     for a, b in pairwise([*curves, curves[0]]):
         v, w = _tangent(a, "end_mm"), _tangent(b, "start_mm")
-        if v is None or w is None:
-            return {"kind": "section_radius", "status": "unknown", "reason": "unsupported_curve"}
-        if abs(v[0] * w[1] - v[1] * w[0]) > 1e-7 * math.hypot(*v) * math.hypot(*w):
+        if v is None or w is None or math.dist(a["end_mm"], b["start_mm"]) > 1e-6:
+            unresolved.append(a["end_mm"])
+        elif v[0] * w[0] + v[1] * w[1] <= 0 or abs(v[0] * w[1] - v[1] * w[0]) > 1e-7 * math.hypot(
+            *v
+        ) * math.hypot(*w):
+            corners.append(a["end_mm"])
             radii.append(0.0)
-        if a["type"] == "circle":
-            radii.append(a["radius_mm"])
-    if not radii:
-        return {"kind": "section_radius", "status": "unknown", "reason": "missing_arc"}
+    if not radii or (unresolved and min(radii) >= cutter / 2 - 1e-9):
+        return {
+            "kind": "section_radius",
+            "status": "unknown",
+            "reason": "unresolved_tangent",
+            "unresolved_mm": unresolved,
+        }
     r = min(radii)
     return _measured(
         "section_radius",
         r - cutter / 2,
         minimum_radius_mm=r,
+        corners_mm=corners,
+        unresolved_mm=unresolved,
         cutter_radius_mm=cutter / 2,
         loop_perimeter_mm=loop["perimeter_mm"],
     )
@@ -142,19 +164,16 @@ def _milling(part, inspection, policy):
         )
     checks.extend(_radius(loop, cutter) for loop in loops)
     if probe["status"] == "ok" and floor < z < top:
-        # A corner radius alone cannot reveal a narrow neck or overhanging lip.
-        # Check a full cutter cylinder from above stock down to this section.
-        witness = tube(0, cutter / 2, z, top + 1, frame=Frame(origin=(*xy, 0)))
-        entry = audit(
-            part,
-            {
-                **_AUDIT,
-                "required": ["keepouts"],
-                "regions": [{"id": "entry", "kind": "keep_empty", "region": witness}],
-            },
-        )
-        checks.append({"kind": "section_entry", "audit": entry, "status": entry["status"]})
-    return checks, "blind floor at the probe and all closed inner contours on one XY section"
+        # Keep both stages to distinguish an obstructed approach from a
+        # narrower step below the selected section. The same nominal contact
+        # policy applies to the side walls at both locations.
+        for label, bottom in (("section_entry", z), ("floor_entry", floor)):
+            gauge = tube(0, cutter / 2, bottom, top + 1, frame=Frame(origin=(*xy, 0)))
+            measurement = clearance(part, label, gauge, nominal_contact="machined floor and walls")
+            checks.append(
+                {"kind": label, "status": measurement["status"], "measurement": measurement}
+            )
+    return checks, "axial cutter access to one probed floor and closed contours on one XY section"
 
 
 def _vertical(vector):

@@ -23,7 +23,9 @@ description: Build hardware and hole features, check nominal fits and tool acces
    homogeneous solid for `mass`. Check the temperature interval before using expansion.
 5. To compare candidates retain the same limits, frame and obstructions. Run
    `fastener_joint` for a through-bolt and `machining_access` for a straight plunge.
-   Inspect individual witnesses and coverage. A tool path includes its holder.
+   For repeated cuts keep each `operation_id` with its result. Check the whole passage
+   or protected floor in `footprint` and inspect holder access. For a milled pocket
+   inspect both `section_entry` and `floor_entry` at the requested probe position.
 6. Store complete records from `os_mech.catalog(part)` for `annotate`. Preserve the
    drawing revision and nominal limits across edits. Inspect all candidates after an
    ambiguous or split binding.

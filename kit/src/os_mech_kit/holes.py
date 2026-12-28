@@ -6,13 +6,42 @@ import math
 from copy import deepcopy
 from itertools import product
 
-from os_mech import Frame, build, material_intervals
+from os_mech import Frame, audit, build, material_intervals
 
-from ._base import choice, fields, frame_of, invalid, name, number, packet, positive, status, turn
+from ._base import (
+    choice,
+    clearance,
+    fields,
+    frame_of,
+    invalid,
+    name,
+    number,
+    packet,
+    positive,
+    status,
+    tube,
+    turn,
+)
 from ._data import M6_SEAT
 from .threads import thread
 
 KINDS = ("drill", "clearance", "tap", "counterbore", "countersink")
+
+
+def recipe_id(stock, preferred, requested):
+    """Allocate a cut/tool pair without renaming any existing feature."""
+    if requested is not None:
+        return name(requested, "operation_id")
+    features = stock.get("features") if type(stock) is dict else None
+    if type(features) not in (list, tuple):
+        return preferred  # The engine validates the original document in cut_hole.
+    used = {f["id"] for f in features if type(f) is dict and type(f.get("id")) is str}
+    index = 1
+    candidate = preferred
+    while candidate in used or candidate + ".tool" in used:
+        index += 1
+        candidate = f"{preferred}.{index}"
+    return candidate
 
 
 def _angle(value, path):
@@ -133,19 +162,120 @@ def _stock(part, pose):
     box = part.inspect()["bounds_mm"]
     inverse = pose.inverse()
     heights = [inverse.point(pt)[2] for pt in product(*zip(box["min"], box["max"], strict=True))]
-    start = pose.point((0, 0, max(max(heights), 0) + 1))
-    finish = pose.point((0, 0, min(min(heights), 0) - 1))
+    lo, hi = min(min(heights), 0) - 1, max(max(heights), 0) + 1
+    start = pose.point((0, 0, hi))
+    finish = pose.point((0, 0, lo))
     probe = material_intervals(part, start, finish)
     if probe["status"] == "unknown":
         return {"status": "unknown", "reason": "stock_probe", "probe": probe}
     for span in probe["intervals"]:
         if math.dist(span["entry_mm"], pose.origin) <= 1e-6:
-            return {"status": "pass", "probe": probe, "thickness_mm": span["thickness_mm"]}
+            return {
+                "status": "pass",
+                "probe": probe,
+                "thickness_mm": span["thickness_mm"],
+                "local_span_mm": [lo, hi],
+            }
     return {"status": "fail", "reason": "entry_off_surface", "probe": probe}
 
 
+def _stock_footprint(part, tool, end, thickness, floor):
+    """Require a continuous stock column under each radius of the tool."""
+    shape = tool["design"]["features"][0]["profile"]
+    if end == "through":
+        # The first solid layer has to contain the full entry profile. More
+        # layers can follow it, so final clearance is checked separately.
+        profile = [[0, -thickness], [tool["diameter_mm"] / 2, -thickness], *shape[2:]]
+        protected = None
+    else:
+        # Sweep the entire monotone profile into the stock by the required
+        # floor. This also protects the cone and each annular shoulder.
+        protected = max(floor, 1e-6)
+        profile = [[r, z - protected] for r, z in shape[:-2]]
+        if tool["kind"] == "countersink":
+            profile.append([shape[-2][0], -protected])
+        profile.extend(shape[-2:])
+    support = turn(profile, frame=tool["frame"], tag="support")
+    result = audit(
+        part,
+        {
+            "schema": "os-mech/audit/1",
+            "units": "mm",
+            "regions": [{"id": "stock_profile", "kind": "keep_material", "region": support}],
+        },
+    )
+    # Only the containment result is a stock requirement. In particular an
+    # unrelated sealed pocket elsewhere is outside this check's scope.
+    evidence = next(r for r in result["checks"] if r.get("id") == "stock_profile")
+    return {
+        "protected_floor_mm": protected,
+        "profile_mm": profile,
+        "requirements_id": result["requirements_id"],
+        **evidence,
+    }
+
+
+def _end_check(before, after, stock, tool, end, floor):
+    thickness = stock["thickness_mm"]
+    residual = thickness - tool["total_depth_mm"]
+    criteria = []
+    if end == "through":
+        axial = tool["depth_mm"] >= thickness - 1e-8 and tool["recess_mm"] < thickness
+        lo, hi = stock["local_span_mm"]
+        gauge = tube(0, tool["diameter_mm"] / 2, lo, hi, frame=tool["frame"], tag="passage")
+        criteria.append(
+            clearance(after, "full_passage", gauge, nominal_contact="nominal bore wall")
+        )
+    else:
+        axial = residual > 1e-6 and residual >= floor - 1e-9
+    if axial:
+        criteria.append(_stock_footprint(before, tool, end, thickness, floor))
+    return {
+        "kind": end,
+        "status": status(criteria) if axial else "fail",
+        "axis_status": "pass" if axial else "fail",
+        "floor_mm": residual,
+        "minimum_floor_mm": floor,
+        "footprint": criteria,
+    }
+
+
+def _volume_check(before, tool, end, thickness, actual):
+    expected = tool["volume_mm3"]
+    if end == "through":
+        expected += (
+            math.pi
+            * (tool["diameter_mm"] / 2) ** 2
+            * (thickness - tool["depth_mm"] - tool["tip_mm"] / 3)
+        )
+    tolerance = max(abs(expected) * 1e-8, 1e-8)
+    precision = 16 * math.ulp(before.volume_mm3)
+    kind = "flat_stock_removal"
+    details = {}
+    if end == "through" and actual > expected + tolerance:
+        # A longer cut through an additional boss or second layer can be
+        # valid. Verify its extra removal against the uncut stock/tool common.
+        row = clearance(before, "cut_overlap", tool["design"])
+        kind = "stock_removal"
+        details = {"entry_layer_mm3": expected, "requirements_id": row["requirements_id"]}
+        if "interference_mm3" not in row:
+            return {"kind": kind, "status": "unknown", "measurement": row, **details}
+        expected = row["interference_mm3"]
+        tolerance = max(abs(expected) * 1e-8, 1e-8)
+    result = "pass" if actual > 0 and abs(expected - actual) <= tolerance else "fail"
+    return {
+        "kind": kind,
+        "status": "unknown" if precision >= tolerance else result,
+        "expected_mm3": expected,
+        "actual_mm3": actual,
+        "tolerance_mm3": tolerance,
+        "precision_mm3": precision,
+        **details,
+    }
+
+
 def cut_hole(design, id, hole, *, end="through", minimum_floor_mm=0):
-    """Append a hole to a copy and compare actual removal with a local flat-stock model."""
+    """Append one cut and check its entry, full footprint and material removal."""
     name(id, "id")
     choice(end, ("through", "blind"), "end")
     floor = number(minimum_floor_mm, "minimum_floor_mm", nonnegative=True)
@@ -183,23 +313,7 @@ def cut_hole(design, id, hole, *, end="through", minimum_floor_mm=0):
     checks = [{"kind": "stock_axis", **stock}]
     if stock["status"] == "pass":
         thickness = stock["thickness_mm"]
-        residual = thickness - tool["total_depth_mm"]
-        if end == "through":
-            satisfied = tool["depth_mm"] >= thickness - 1e-8 and tool["recess_mm"] < thickness
-            expected = tool["volume_mm3"] + math.pi * (tool["diameter_mm"] / 2) ** 2 * (
-                thickness - tool["depth_mm"] - tool["tip_mm"] / 3
-            )
-        else:
-            satisfied = residual > 1e-6 and residual >= floor - 1e-9
-            expected = tool["volume_mm3"]
-        checks.append(
-            {
-                "kind": end,
-                "status": "pass" if satisfied else "fail",
-                "floor_mm": residual,
-                "minimum_floor_mm": floor,
-            }
-        )
+        checks.append(_end_check(before, after, stock, tool, end, floor))
         if tool["kind"] == "tap":
             requested = tool["thread_depth_mm"]
             checks.append(
@@ -210,26 +324,7 @@ def cut_hole(design, id, hole, *, end="through", minimum_floor_mm=0):
                     "status": "pass" if requested <= thickness + 1e-9 else "fail",
                 }
             )
-        delta = abs(expected - actual)
-        tolerance = max(1e-8 * abs(expected), 1e-8)
-        precision = 16 * math.ulp(before.volume_mm3)
-        result = (
-            "unknown"
-            if precision >= tolerance
-            else "pass"
-            if delta <= tolerance and actual > 0
-            else "fail"
-        )
-        checks.append(
-            {
-                "kind": "flat_stock_removal",
-                "status": result,
-                "expected_mm3": expected,
-                "actual_mm3": actual,
-                "tolerance_mm3": tolerance,
-                "precision_mm3": precision,
-            }
-        )
+        checks.append(_volume_check(before, tool, end, thickness, actual))
     return packet(
         "cut-hole",
         id=id,
@@ -241,5 +336,5 @@ def cut_hole(design, id, hole, *, end="through", minimum_floor_mm=0):
         volume_mm3=after.volume_mm3,
         checks=checks,
         status=status(checks),
-        scope="one local flat stock interval, on-axis floor and removed volume",
+        scope="first continuous stock layer, full passage or axial floor over the cutting profile, removed volume",
     )

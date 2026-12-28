@@ -82,7 +82,15 @@ def digest(obj):
 
 
 def packet(schema, **data):
-    result = {"schema": f"os-mech-kit/{schema}/1", "units": "mm", "kit_version": VERSION, **data}
+    from ._data import CATALOG_ID
+
+    result = {
+        "schema": f"os-mech-kit/{schema}/1",
+        "units": "mm",
+        "kit_version": VERSION,
+        "catalog_id": CATALOG_ID,
+        **data,
+    }
     # Never return infinities from calculated quantities, even to in-process callers.
     try:
         json.dumps(result, allow_nan=False)
@@ -94,6 +102,33 @@ def packet(schema, **data):
 def status(checks):
     states = {check["status"] for check in checks}
     return next((s for s in ("fail", "unknown", "pass") if s in states), "not_run")
+
+
+def clearance(part, label, region, minimum=0, *, nominal_contact=None):
+    """Measure one solid pair. Only explicitly named contact can be admissible."""
+    report = part.report(
+        {
+            "schema": "os-mech/requirements/1",
+            "units": "mm",
+            "checks": [
+                {"id": label, "kind": "clearance", "against": region, "minimum_mm": minimum}
+            ],
+        }
+    )
+    check = report["checks"][0]
+    if (
+        nominal_contact
+        and minimum == 0
+        and check.get("reason") == "unresolved_contact"
+        and check.get("interference_mm3") == 0
+    ):
+        check = {
+            **check,
+            "status": "pass",
+            "reason": "nominal_contact_allowed",
+            "allowance": nominal_contact,
+        }
+    return {"subject_id": part.design_id, "requirements_id": report["requirements_id"], **check}
 
 
 def design(*features, frame=None):

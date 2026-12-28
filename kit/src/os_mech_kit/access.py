@@ -4,23 +4,19 @@ from __future__ import annotations
 
 from os_mech import audit, build
 
-from ._base import digest, frame_of, invalid, name, number, packet, positive, status, tube
-from .holes import cut_hole
-
-
-def _clear(subject, id, envelope, minimum):
-    evidence = subject.report(
-        {
-            "schema": "os-mech/requirements/1",
-            "units": "mm",
-            "checks": [{"id": id, "kind": "clearance", "against": envelope, "minimum_mm": minimum}],
-        }
-    )
-    return {
-        "subject_id": subject.design_id,
-        "requirements_id": evidence["requirements_id"],
-        **evidence["checks"][0],
-    }
+from ._base import (
+    clearance,
+    digest,
+    frame_of,
+    invalid,
+    name,
+    number,
+    packet,
+    positive,
+    status,
+    tube,
+)
+from .holes import cut_hole, recipe_id
 
 
 def machining_access(
@@ -38,6 +34,7 @@ def machining_access(
     end="blind",
     minimum_floor_mm=0,
     allowed_removal=None,
+    operation_id=None,
 ):
     """Plunge from +Z toward -Z. The tool tip ends at -depth_mm in the supplied frame."""
     tool_r = positive(cutter_mm, "cutter_mm") / 2
@@ -54,7 +51,7 @@ def machining_access(
         invalid("fixtures", "Supply named fixture designs in world coordinates")
     cut = cut_hole(
         stock,
-        "plunge",
+        recipe_id(stock, "plunge", operation_id),
         {"kind": "drill", "depth_mm": depth, "diameter_mm": cutter_mm, "frame": pose.to_dict()},
         end=end,
         minimum_floor_mm=minimum_floor_mm,
@@ -77,6 +74,9 @@ def machining_access(
         {
             "schema": "os-mech/audit/1",
             "units": "mm",
+            # The original stock may have a cavity opened by this plunge.
+            # Here the question concerns the unobstructed external approach.
+            "screen": {"sealed": "allow"},
             "contacts": [{"left": "stock", "right": "free", "reason": "entry plane"}],
             "required": ["static_pairs"],
         },
@@ -85,7 +85,7 @@ def machining_access(
         {"kind": "removal", "status": cut["status"], "measurements": cut["checks"]},
         {"kind": "flute_reach", "margin_mm": base, "status": "pass" if base >= 0 else "fail"},
         {"kind": "approach_stock", "status": entry["status"], "audit": entry},
-        _clear(build(stock), "holder_stock", holder, minimum),
+        clearance(build(stock), "holder_stock", holder, minimum),
     ]
     if allowed_removal is not None:
         check = audit(
@@ -102,7 +102,7 @@ def machining_access(
         name(key, "fixtures")
         obstacle = build(fixture)
         for label, sweep in (("flute", cutter), ("holder", holder)):
-            checks.append({"fixture": key, **_clear(obstacle, f"{label}:{key}", sweep, minimum)})
+            checks.append({"fixture": key, **clearance(obstacle, f"{label}:{key}", sweep, minimum)})
     setup = {
         "cutter_mm": cutter_mm,
         "depth_mm": depth,
@@ -119,6 +119,7 @@ def machining_access(
         "machining-access",
         status=status(checks),
         stock_id=cut["input_id"],
+        operation_id=cut["id"],
         setup=setup,
         setup_id=digest([setup, fixtures, allowed_removal]),
         design=cut["design"],

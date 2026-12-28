@@ -25,8 +25,8 @@ clamp but its holder hits the clamp midway through travel. The clamp clears both
 
 For development without installing the kit, set `PYTHONPATH` to the absolute `kit/src`
 directory in the engine environment. Use `python -m os_mech_kit` in place of the console
-script. Run `python -B -m pytest -q kit/tests` and `ruff check kit/src kit/tests kit/examples`
-from the repository root. Work from a trusted source checkout with matching core features,
+script. From the repository root run `python -I -B -m pytest -q kit/tests`, `ruff check kit`
+and `ruff format --check kit`. Work from a trusted checkout with matching core features,
 including `audit`, `catalog`, `resolve_reference`, `helix` and `thread`.
 
 ## Work directly with OS Mech
@@ -37,9 +37,10 @@ from os_mech_kit import cut_hole, mass, thread_pair
 
 assert thread_pair("C", "CS", spacer_mm=5)["status"] == "pass"
 plate = {
-    "schema": "os-mech/design/1", "units": "mm", "result": "blank",
-    "features": [{"id": "blank", "op": "box",
-                  "origin": [-24, -17, -12], "size": [48, 34, 12]}],
+    "schema": "os-mech/design/1",
+    "units": "mm",
+    "result": "blank",
+    "features": [{"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}],
 }
 result = cut_hole(plate, "seat", {"kind": "counterbore", "designation": "M6", "depth_mm": 12})
 assert result["status"] == "pass"
