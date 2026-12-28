@@ -68,6 +68,7 @@ def _sketches(raw, values):
 def compile_project(document: dict, *, overrides=None) -> dict:
     """Expand shared expressions and solved profiles once. Preserve local parameters."""
     item = model._document(document, "", PROJECT, ("parameters", "model"), ("sketches",))
+    item = model.normalize_numbers(item)
     raw = model._object(item["model"], "model")
     if raw.get("schema") not in (DESIGN, ASSEMBLY):
         raise model.ModelError("unsupported_schema", "model.schema", "Expected part or assembly")
@@ -108,7 +109,7 @@ def materialize(document: dict, overrides=None) -> tuple[dict, dict]:
         raise model.ModelError(
             "unsupported_schema", "document.schema", "Expected a project, part or assembly"
         )
-    return deepcopy(item), {}
+    return model.normalize_numbers(item), {}
 
 
 def instantiate(document: dict, *, overrides=None):
@@ -267,7 +268,7 @@ def explain(document: dict) -> dict:
         "schema": "os-mech/influence/1",
         "locals": locals_,
         "status": "ok",
-        "document_id": engine._identity(document),
+        "document_id": context["project_id"] if context else engine._identity(concrete),
         "parameters": values,
         "upstream": graph,
         "features": features,

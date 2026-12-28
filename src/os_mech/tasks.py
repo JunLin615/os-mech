@@ -12,7 +12,6 @@ from ._structural import lookup
 from .assembly import Assembly
 from .documentation import guide_links
 from .errors import KernelError
-from .isolation import _check_json
 from .project import instantiate
 
 TASK = "os-mech/task/1"
@@ -219,6 +218,7 @@ _GUIDES = (
     "portable",
     "tasks",
     "protocol",
+    "numbers",
     "frames",
     "profiles",
     "finishing",
@@ -399,10 +399,7 @@ def _workflow(request):
 
 def run_task(request: dict) -> dict:
     """Execute one JSON task or a bounded, acyclic workflow in this process."""
-    try:
-        _check_json(request, "")
-    except RecursionError as exc:
-        raise model.ModelError("nested_document", "request", "Input hierarchy too deep") from exc
+    request = model.normalize_numbers(request)
     if model._object(request, "request").get("schema") == WORKFLOW:
         return _workflow(request)
     doc = model._document(request, "", TASK, ("op", "args"))
@@ -422,14 +419,12 @@ def isolated_task(request: dict, *, timeout_s=120.0, max_output_bytes=67108864):
         raise model.ModelError(
             "invalid_timeout", "timeout_s", "Expected at most one day and positive"
         )
+    max_output_bytes = model._scalar(max_output_bytes, "max_output_bytes")
     if type(max_output_bytes) is not int or not 1 <= max_output_bytes <= 2**30:
         raise model.ModelError(
             "invalid_limit", "max_output_bytes", "Expected 1 to 1073741824 bytes"
         )
-    try:
-        _check_json(request, "")
-    except RecursionError as exc:
-        raise model.ModelError("nested_document", "request", "Input hierarchy too deep") from exc
+    request = model.normalize_numbers(request)
     encoded = (_encoded(request) + "\n").encode("ascii")
     token = engine._identity(request)
     deadline = time.monotonic() + seconds
@@ -449,7 +444,7 @@ def isolated_task(request: dict, *, timeout_s=120.0, max_output_bytes=67108864):
         _stop(process)
     try:
         data = model.loads(line.decode("ascii"))
-        _check_json(data, "")
+        model.normalize_numbers(data)
     except (UnicodeError, RecursionError, model.ModelError) as exc:
         raise WorkerError("worker_protocol", "Malformed task reply") from exc
     if type(data) is not dict or data.get("request_id") != token:

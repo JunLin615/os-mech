@@ -6,6 +6,7 @@ import math
 from copy import deepcopy
 
 from os_mech import Frame
+from os_mech.model import normalize_numbers
 
 from ._base import (
     choice,
@@ -47,7 +48,8 @@ def _item(item):
     name(item["source"], "item.source")
     for key in keys:
         positive(item[key], "item." + key)
-    return name(item["name"], "item.name"), deepcopy(item), None
+    # Convert before arithmetic, especially unary minus on unsigned lengths.
+    return name(item["name"], "item.name"), normalize_numbers(item, "item"), None
 
 
 def _hex_prism(label, af, z, height, phase=0):

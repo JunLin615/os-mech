@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from copy import deepcopy
 
 from . import _repair_metrics as metrics
 from . import engine, model, project
@@ -95,16 +94,22 @@ class Study:
     """A single immutable baseline and a budget of unique, replayable nominal overrides."""
 
     def __init__(self, document, requirements, study, overrides, positions):
-        self.document = deepcopy(document)
-        self.requirements = deepcopy(model._object(requirements, "requirements"))
-        self.study = deepcopy(study)
+        self.document = model.normalize_numbers(document)
+        self.requirements = model.normalize_numbers(
+            model._object(requirements, "requirements"), "requirements"
+        )
+        self.study = model.normalize_numbers(study, "study")
         self.graph = project.explain(self.document)
-        self.fixed = {} if overrides is None else model._object(overrides, "overrides").copy()
-        self.parameters = resolve_parameters(document.get("parameters", {}), self.fixed)
+        self.fixed = (
+            {}
+            if overrides is None
+            else model.normalize_numbers(model._object(overrides, "overrides"), "overrides")
+        )
+        self.parameters = resolve_parameters(self.document.get("parameters", {}), self.fixed)
         if study is None:
             self.variables, self.budget = {}, 1
         else:
-            self.variables, self.budget = parse(study, self.graph, self.parameters)
+            self.variables, self.budget = parse(self.study, self.graph, self.parameters)
         self.subject = project.instantiate(self.document, overrides=self.fixed)
         pose = {} if positions is None else model._object(positions, "positions").copy()
         self.positions = (

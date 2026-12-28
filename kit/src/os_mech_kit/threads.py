@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import math
-from copy import deepcopy
 
 from os_mech import Frame, KernelError, build
+from os_mech.model import normalize_numbers
 
 from ._base import choice, design, fields, invalid, name, number, packet, positive, status
 from ._data import ALIASES, INCH_MM, INCH_SOURCE, PILOTS, REVISIONS, THREADS
@@ -35,6 +35,8 @@ def _spec(designation):
 
 def thread(designation, *, sex="external", hand="right", starts=1, turns=1):
     """Resolve a thread. Travel is axial magnitude for the given number of turns."""
+    designation = normalize_numbers(designation, "designation")
+    starts = normalize_numbers(starts, "starts")
     key, row, built_in = _spec(designation)
     choice(sex, ("internal", "external"), "sex")
     choice(hand, ("right", "left"), "hand")
@@ -51,7 +53,7 @@ def thread(designation, *, sex="external", hand="right", starts=1, turns=1):
     return packet(
         "thread",
         designation=key,
-        input=deepcopy(designation),
+        input=designation,
         revision=REVISIONS["threads"] if built_in else None,
         origin="catalog" if built_in else "caller",
         source=row["source"],

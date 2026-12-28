@@ -27,6 +27,7 @@ class FeatureCache:
     """A bounded, single-writer LRU of geometric features with atomic publication."""
 
     def __init__(self, max_features: int = 256):
+        max_features = model._scalar(max_features, "max_features")
         if type(max_features) is not int or max_features < 0:
             raise model.ModelError(
                 "invalid_number", "max_features", "Expected a nonnegative integer"

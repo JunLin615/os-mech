@@ -7,6 +7,7 @@ from copy import deepcopy
 from itertools import pairwise
 
 from os_mech import Frame, audit, build, material_intervals, section
+from os_mech.model import normalize_numbers
 
 from ._base import (
     array,
@@ -229,7 +230,7 @@ def _fdm(part, inspection, policy):
         policy, "limits", ("extrusion_mm", "perimeters", "overhang_deg"), ("mate", "minimum_gap_mm")
     )
     width = positive(policy["extrusion_mm"], "extrusion_mm")
-    n = policy["perimeters"]
+    n = normalize_numbers(policy["perimeters"], "perimeters")
     if type(n) is not int or n < 1:
         invalid("perimeters", "Expected a positive integer")
     max_angle = number(policy["overhang_deg"], "overhang_deg", nonnegative=True)

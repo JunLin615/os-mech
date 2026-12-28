@@ -10,7 +10,6 @@ from .assembly import Assembly
 from .engine import Part, _identity
 from .exchange import _part, _unstable_instance
 from .frames import _cross, _dot
-from .isolation import _check_json
 
 _SCHEMA = "os-mech/reference/1"
 _ANGLE = 1e-8
@@ -74,10 +73,7 @@ def _verify(value):
     obj = model._document(
         value, "reference", _SCHEMA, ("design_id", "scope", "kind", "signature", "reference_id")
     )
-    try:
-        _check_json(obj, "reference")
-    except RecursionError as exc:
-        raise model.ModelError("invalid_reference", "reference", "Expected finite JSON") from exc
+    obj = model.normalize_numbers(obj, "reference")
     model._name(obj["design_id"], "reference.design_id")
     if obj["kind"] not in _KINDS:
         raise model.ModelError("invalid_reference", "reference.kind", "Unknown reference kind")

@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 from itertools import pairwise
 
 from . import _advanced_fields, solids
@@ -48,14 +49,59 @@ def _pairs(pairs: list[tuple[str, object]]) -> dict:
     return result
 
 
-def _literal(value: object, path: str) -> float:
-    if type(value) in (int, float):
+def _scalar(value, path):
+    """Recognize only concrete NumPy numeric scalars, without importing NumPy."""
+    cls = type(value)
+    if cls is int or cls is float:
+        return value
+    numpy = sys.modules.get("numpy")
+    # A user-defined class can claim to be numpy.float64. Check type identity
+    # before accessing dtype or invoking any conversion method on the value.
+    if numpy is None or type(cls) is not type or vars(numpy).get(cls.__name__) is not cls:
+        return value
+    if cls is numpy.ndarray:
+        raise ModelError(
+            "invalid_type", path, "Got numpy.ndarray. Use .tolist() to supply plain Python data"
+        )
+    if issubclass(cls, numpy.generic):
+        kind = value.dtype.kind
+        if kind in ("i", "u"):  # np.timedelta64 also registers as an integer.
+            return int(value)
+        if kind == "f":
+            # longdouble.item() can itself be a longdouble. Preserve every
+            # represented bit, including when this platform has extended precision.
+            try:
+                number = float(value)
+                if math.isfinite(number) and number == value:
+                    return number
+            except ArithmeticError:
+                pass
+            raise ModelError(
+                "invalid_number",
+                path,
+                f"Expected a finite, lossless float from numpy.{cls.__name__}",
+            )
+    return value
+
+
+def finite_number(value: object, path: str) -> float:
+    """Validate a dimension or coordinate and return its exact finite binary64 value."""
+    value = _scalar(value, path)
+    if type(value) is float or type(value) is int:
         try:
-            if math.isfinite(value):
-                return float(value)
+            number = float(value)
+            if math.isfinite(number) and number == value:
+                return number
         except OverflowError:
             pass  # An arbitrary-precision Python integer may exceed the kernel's range.
-    raise ModelError("invalid_number", path, "Expected a finite number")
+    raise ModelError(
+        "invalid_number",
+        path,
+        f"Expected a finite, exactly representable number, got {type(value).__name__}",
+    )
+
+
+_literal = finite_number
 
 
 def _json_float(token: str) -> float:
@@ -80,8 +126,19 @@ def _child(path: str, key: str) -> str:
     return f"{path}.{key}" if path else key
 
 
+def _container_error(value, path, expected):
+    cls = type(value)
+    message = f"Expected {expected}, got {cls.__module__}.{cls.__name__}"
+    numpy = sys.modules.get("numpy")
+    if numpy is not None and cls is vars(numpy).get("ndarray"):
+        message += ". Use .tolist() to supply plain Python data"
+    return ModelError("invalid_type", path, message)
+
+
 def _object(value: object, path: str) -> dict:
-    if type(value) is not dict or any(type(key) is not str for key in value):
+    if type(value) is not dict:
+        raise _container_error(value, path, "an object with string keys")
+    if any(type(key) is not str for key in value):
         raise ModelError("invalid_type", path, "Expected an object with string keys")
     # A raw Python surrogate pair could silently become a different parameter
     # name when the JSON document crosses a process boundary.
@@ -94,10 +151,50 @@ def _object(value: object, path: str) -> dict:
     return value
 
 
-def _array(value: object, path: str) -> list | tuple:
-    if type(value) not in (list, tuple) or not value:
+def _array(value: object, path: str, *, allow_empty: bool = False) -> list | tuple:
+    if type(value) is not list and type(value) is not tuple:
+        raise _container_error(value, path, "a list or tuple")
+    if not allow_empty and not value:
         raise ModelError("invalid_type", path, "Expected a nonempty array")
     return value
+
+
+def normalize_numbers(value, path: str = ""):
+    """Copy a finite JSON tree, mapping NumPy scalars to their native numeric types.
+
+    Preserve integer tokens for counts, seeds and source identities. Validate
+    string keys before copying, and never consult user conversion protocols.
+    """
+    try:
+        return _plain(value, path)
+    except RecursionError as exc:
+        raise ModelError("nested_document", path, "Input hierarchy too deep or cyclic") from exc
+
+
+def _plain(value, path):
+    if type(value) is dict:
+        return {k: _plain(v, _child(path, k)) for k, v in _object(value, path).items()}
+    if type(value) is list or type(value) is tuple:
+        return [_plain(v, f"{path}[{i}]") for i, v in enumerate(value)]
+    if type(value) is str:
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ModelError("invalid_text", path, "Expected Unicode scalar values") from exc
+        return value
+    if value is None or type(value) is bool:
+        return value
+    value = _scalar(value, path)
+    if type(value) is not float and type(value) is not int:
+        raise ModelError("invalid_type", path, f"Expected a JSON value, got {type(value).__name__}")
+    # A valid integer seed may not fit in a float exactly. Only coordinates
+    # and dimensions need the additional precision check in finite_number().
+    try:
+        if math.isfinite(value):
+            return value
+    except OverflowError:
+        pass
+    raise ModelError("invalid_number", path, "Expected a finite number")
 
 
 def _required(obj: dict, key: str, path: str) -> object:

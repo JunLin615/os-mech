@@ -19,6 +19,7 @@ MAX_REFINE = 24
 
 
 def _count(value: object, path: str, minimum: int, maximum: int) -> int:
+    value = model._scalar(value, path)
     if type(value) is not int or value < minimum:
         raise model.ModelError("invalid_number", path, f"Expected an integer >= {minimum}")
     if value > maximum:

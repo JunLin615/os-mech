@@ -22,31 +22,13 @@ class WorkerError(RuntimeError):
         self.code = code
 
 
-def _check_json(value, path: str) -> None:
-    # json.dumps alone coerces non-string object keys and accepts subclasses.
-    if type(value) is dict:
-        for key, child in model._object(value, path).items():
-            _check_json(child, model._child(path, key))
-    elif type(value) in (list, tuple):
-        for index, child in enumerate(value):
-            _check_json(child, f"{path}[{index}]")
-    elif type(value) in (float, int):
-        model._literal(value, path)
-    elif type(value) is str:
-        try:
-            value.encode("utf-8")
-        except UnicodeEncodeError as exc:
-            raise model.ModelError("invalid_text", path, "Expected Unicode scalar values") from exc
-    elif value is not None and type(value) not in (bool, str):
-        raise model.ModelError("invalid_type", path, "Expected a JSON value")
-
-
 def _encode(request: dict) -> bytes:
     try:
         for key in ("design", "overrides", "requirements"):
             if request[key] is not None or key == "design":
                 path = "overrides" if key == "overrides" else ""
-                _check_json(model._object(request[key], path), path)
+                # This private request is also used to verify the worker's reply.
+                request[key] = model.normalize_numbers(model._object(request[key], path), path)
         text = json.dumps(request, allow_nan=False, ensure_ascii=True, separators=(",", ":"))
         return text.encode("ascii") + b"\n"
     except model.ModelError:
@@ -134,7 +116,7 @@ def _valid_result(report, stats, request: dict, limit: int) -> bool:
 def _decode(line: bytes, request: dict, limit: int) -> tuple[dict, dict]:
     try:
         reply = model.loads(line.decode("utf-8"))
-        _check_json(reply, "")
+        model.normalize_numbers(reply)
     except (UnicodeError, model.ModelError, RecursionError) as exc:
         raise WorkerError("worker_protocol", "Expected one strict JSON response") from exc
     if type(reply) is not dict or type(reply.get("id")) is not int or reply["id"] != request["id"]:
@@ -220,6 +202,8 @@ class IsolatedWorker:
         self._timeout = model._literal(timeout_s, "timeout_s")
         if not 0 < self._timeout <= threading.TIMEOUT_MAX:
             raise model.ModelError("invalid_number", "timeout_s", "Expected a positive timeout")
+        max_features = model._scalar(max_features, "max_features")
+        max_output_bytes = model._scalar(max_output_bytes, "max_output_bytes")
         if type(max_features) is not int or not 0 <= max_features <= sys.maxsize:
             raise model.ModelError("invalid_number", "max_features", "Expected a nonnegative count")
         if type(max_output_bytes) is not int or not 0 < max_output_bytes < sys.maxsize:

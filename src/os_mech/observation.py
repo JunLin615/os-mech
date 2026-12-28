@@ -118,6 +118,7 @@ def _verify(packet, source):
     claimed = model._required(raw, "observation_id", "packet")
     del raw["observation_id"]
     try:
+        raw = model.normalize_numbers(raw, "packet")
         actual = _identity(raw)
     except (TypeError, ValueError, OverflowError, RecursionError) as exc:
         raise model.ModelError(
@@ -155,6 +156,7 @@ def pick(
         raise model.ModelError("unknown_instance", "instance", "A single part requires null")
     if instance not in {row[0] for row in instances}:
         raise model.ModelError("unknown_instance", "instance", "Expected a current instance ID")
+    triangle = model._scalar(triangle, "triangle")
     if type(triangle) is not int or triangle < 0:
         raise model.ModelError(
             "invalid_triangle", "triangle", "Expected a zero-based triangle index"

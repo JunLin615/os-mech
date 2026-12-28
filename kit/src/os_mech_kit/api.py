@@ -7,6 +7,7 @@ from pathlib import Path
 
 from os_mech import loads
 from os_mech.documentation import guide_links
+from os_mech.model import normalize_numbers
 
 from ._base import choice, digest, fields, invalid, packet
 from ._data import ALIASES, HARDWARE, MATERIALS, REVISIONS, THREADS
@@ -117,6 +118,7 @@ def capabilities():
 
 def run(request):
     """Run one data-only request, without evaluating code, file paths or expressions."""
+    request = normalize_numbers(request)
     fields(request, "$", ("schema", "units", "op", "args"))
     if request["schema"] != _REQUEST:
         invalid("schema", f"Expected {_REQUEST}", "unsupported_schema")

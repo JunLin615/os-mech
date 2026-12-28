@@ -13,8 +13,7 @@ OPTIONS = ("parameters", "seeds", "search_branches", "tolerance", "max_iteration
 
 
 def _sequence(value: object, path: str, limit: int) -> list | tuple:
-    if type(value) not in (list, tuple):
-        raise model.ModelError("invalid_type", path, "Expected an array")
+    value = model._array(value, path, allow_empty=True)
     if len(value) > limit:
         raise model.ModelError("solver_limit", path, f"Expected at most {limit} entries")
     return value
@@ -167,7 +166,7 @@ class Problem:
         if len(self.variables) > 256:
             raise model.ModelError("solver_limit", "$", "Expected at most 256 scalar variables")
         tolerance = model._number(doc.get("tolerance", 1e-7), "tolerance", {}, positive=True)
-        limit = doc.get("max_iterations", 80)
+        limit = model._scalar(doc.get("max_iterations", 80), "max_iterations")
         if type(limit) is not int or not 1 <= limit <= 256:
             raise model.ModelError(
                 "invalid_number", "max_iterations", "Expected 1 to 256 iterations"
