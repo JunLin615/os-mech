@@ -1,0 +1,33 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {"wall": 2},
+  "features": [
+    {
+      "id": "blank",
+      "op": "extrude",
+      "profile": [[0, 0], [40, 0], [40, 20], [32, 28], [0, 28]],
+      "z": 0,
+      "height": 16
+    },
+    {
+      "id": "rounded",
+      "op": "fillet",
+      "source": "blank",
+      "edges": [[0, 0, 8], [40, 0, 8], [0, 28, 8]],
+      "radius": 4
+    },
+    {
+      "id": "cavity",
+      "op": "shell",
+      "source": "rounded",
+      "openings": [{"type": "plane", "point": [20, 14, 16], "normal": [0, 0, 1]}],
+      "thickness": "$wall"
+    }
+  ],
+  "result": "cavity",
+  "datums": {
+    "base": {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, -1]},
+    "rim": {"type": "plane", "point": [0, 0, 16], "normal": [0, 0, 1]}
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {"gauge": 2, "boss_radius": 7.2},
+  "features": [
+    {
+      "id": "rounded",
+      "op": "extrude",
+      "profile": {
+        "start": [4, 0],
+        "segments": [
+          {"line": [36, 0]},
+          {"arc": {"through": [38.4, 0.8], "to": [40, 4]}},
+          {"line": [40, 20]},
+          {"line": [32, 28]},
+          {"line": [4, 28]},
+          {"arc": {"through": [0.8, 26.4], "to": [0, 24]}},
+          {"line": [0, 4]},
+          {"arc": {"through": [0.8, 1.6], "to": [4, 0]}}
+        ]
+      },
+      "z": 0,
+      "height": "$gauge"
+    },
+    {
+      "op": "cylinder",
+      "id": "register",
+      "origin": [10, 12, -2],
+      "height": 2,
+      "radius": "$boss_radius"
+    },
+    {"op": "fuse", "id": "lid", "left": "rounded", "right": "register"}
+  ],
+  "result": "lid"
+}

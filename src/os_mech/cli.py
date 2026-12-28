@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import KernelError, ModelError, build, capabilities, loads
 
-EXIT = {"pass": 0, "not_run": 0, "fail": 1, "error": 2, "unknown": 3}
+EXIT = {"pass": 0, "not_run": 0, "ok": 0, "empty": 0, "fail": 1, "error": 2, "unknown": 3}
 
 
 class _UsageError(ValueError):
@@ -57,9 +57,19 @@ def _run(argv: list[str] | None) -> dict:
         "assembly", help="Place an assembly and check motion", allow_abbrev=False
     )
     assembly.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
-    for command in (run, inspect, diff, assembly):
+    section = actions.add_parser("section", help="Cut a part with a plane", allow_abbrev=False)
+    plane = section.add_mutually_exclusive_group(required=True)
+    plane.add_argument("--z", action=_Once, type=float, help="Plane parallel to XY, at Z in mm")
+    plane.add_argument("--plane", action=_Once, help="Plane frame JSON file, or - for stdin")
+    section.add_argument("--deflection-mm", action=_Once, type=float)
+    probe = actions.add_parser("probe", help="Trace material along a line", allow_abbrev=False)
+    for option in ("--start", "--end"):
+        probe.add_argument(
+            option, nargs=3, action=_Once, required=True, type=float, metavar=("X", "Y", "Z")
+        )
+    for command in (run, inspect, diff, assembly, section, probe):
         command.add_argument("design", help="Design JSON file, or - for stdin")
-    for command in (run, inspect, diff):
+    for command in (run, inspect, diff, section, probe):
         command.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
     for command in (run, diff, assembly):
         command.add_argument(
@@ -74,7 +84,7 @@ def _run(argv: list[str] | None) -> dict:
     if args.action == "capabilities":
         return capabilities()
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
-    if [args.design, req_path, after_path].count("-") > 1:
+    if [args.design, req_path, after_path, getattr(args, "plane", None)].count("-") > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
     requirements = _read(req_path) if req_path is not None else None
@@ -96,6 +106,16 @@ def _run(argv: list[str] | None) -> dict:
     part = build(design, overrides=overrides)
     if args.action == "inspect":
         return part.inspect()
+    if args.action == "section":
+        from . import Frame, sections
+
+        frame = _read(args.plane) if args.plane is not None else Frame((0, 0, args.z))
+        options = {} if args.deflection_mm is None else {"deflection_mm": args.deflection_mm}
+        return sections.section(part, frame, **options)
+    if args.action == "probe":
+        from .sections import material_intervals
+
+        return material_intervals(part, args.start, args.end)
     report = part.report(requirements)
     if args.step is not None:
         _write_step(report, args.step, part.step_bytes())

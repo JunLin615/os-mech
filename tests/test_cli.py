@@ -74,3 +74,48 @@ def test_repeated_output_rejected_before_writing(tmp_path):
     error = call("run", PLATE, "--step", first, f"--step={second}", code=2)
     assert error["status"] == "error"
     assert not first.exists() and not second.exists()
+
+
+def test_probe_plane_and_independent_rule_pack():
+    design = EXAMPLES / "housing.json"
+    production = EXAMPLES / "rules" / "production.json"
+    failed = call("run", design, "--requirements", production, code=1)
+    assert failed["checks"][0]["reason"] == "wall_too_thin"
+    probe = call(
+        "probe", design, "--set", "wall=3", "--start", "-5", "12", "8", "--end", "45", "12", "8"
+    )
+    assert [v["thickness_mm"] for v in probe["intervals"]] == pytest.approx([3, 3])
+    plane = b'{"origin":[0,0,8],"x":[1,0,0],"z":[0,0,1]}'
+    cut = call("section", design, "--plane", "-", "--deflection-mm", "0.1", stdin=plane)
+    assert cut["status"] == "ok" and cut["design_id"] == failed["design_id"]
+    assert cut["area_mm2"] == pytest.approx(239.5880423813)
+    assert call("section", design, "--z", "16", code=3)["reason"] == "coincident_face"
+    assert call("section", design, "--z", "17")["status"] == "empty"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["section", PLATE, "--z", "3", "--z", "4"],
+        ["section", PLATE, "--z", "3", "--plane", "-"],
+        ["section", "-", "--plane", "-"],
+        [
+            "probe",
+            PLATE,
+            "--start",
+            "0",
+            "0",
+            "0",
+            "--start",
+            "1",
+            "1",
+            "1",
+            "--end",
+            "0",
+            "0",
+            "1",
+        ],
+    ],
+)
+def test_ambiguous_query_is_rejected(args):
+    assert call(*args, code=2)["status"] == "error"
