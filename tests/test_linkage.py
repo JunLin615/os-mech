@@ -131,11 +131,12 @@ def test_four_bar_with_no_drive_reports_continuous_mobility():
     assert set(report["movable"]) == {"coupler", "crank", "rocker"}
 
 
-def test_dead_centre_reports_local_rank_loss():
+@pytest.mark.parametrize("limit", [180, 180.000002, 200])
+def test_dead_centre_reports_local_rank_loss(limit):
     doc = four_bar(coupler=20, rocker=20, search_branches=False)
     _, _, link, output = doc["assembly"]["instances"]
     link["joint"]["value"] = 0
-    output["joint"].update(value=180, limits=[-200, 200])
+    output["joint"].update(value=180, limits=[-200, limit])
     report = solve_linkage(doc, overrides={"angle": 0})
     assert report["solved"] and report["rank"] == 1
     assert report["dof"] == 1 and report["mobility"] == 2

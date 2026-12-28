@@ -56,10 +56,18 @@ def jacobian(
         return rows
     for j, var in enumerate(variables):
         step = max(3e-6, 32 * math.ulp(x[j]))
+        down, up = x[j] - var.lower, var.upper - x[j]
+        offsets = (-step, step)
+        if min(down, up) < step:
+            # A first-order one-sided slope of a quadratic at a hard stop
+            # would create a spurious Jacobian row at a dead centre.
+            reach = min(20 * step, max(up, down))
+            inside = reach if up > down else -reach
+            offsets = (inside / 2, inside)
         samples = []
-        for delta in (-step, step):
+        for delta in offsets:
             value = min(var.upper, max(var.lower, x[j] + delta))
-            if value != x[j]:
+            if value != x[j] and (not samples or samples[0][0] != value):
                 trial = x.copy()
                 trial[j] = value
                 try:
@@ -71,11 +79,18 @@ def jacobian(
         if len(samples) == 1:
             samples.append((x[j], y))
         (a, low), (b, high) = samples
-        for row, left, right, period in zip(rows, low, high, periods, strict=True):
-            delta = right - left
-            if period:
-                delta = math.remainder(delta, period)
-            derivative = delta / (b - a)
+        for row, left, right, base, period in zip(rows, low, high, y, periods, strict=True):
+            if a < x[j] < b or b == x[j]:
+                delta = right - left
+                derivative = (math.remainder(delta, period) if period else delta) / (b - a)
+            else:
+                # Extrapolate the two secants to the base point. Use the
+                # represented offsets since rounding can make them uneven.
+                da, db = a - x[j], b - x[j]
+                u, v = left - base, right - base
+                if period:
+                    u, v = math.remainder(u, period), math.remainder(v, period)
+                derivative = (db * (u / da) - da * (v / db)) / (db - da)
             if not math.isfinite(derivative):
                 raise Undefined("nonfinite_derivative")
             row.append(derivative)
