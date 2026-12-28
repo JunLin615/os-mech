@@ -90,7 +90,7 @@ a kernel error. The nominal designation alone never supplies a thread form.
 ## Custom hardware
 
 `hardware(item)` returns `design` plus source and representation. A catalog ID or a custom
-record works in this function and in `fastener_joint`. Custom items have `name`, `source`,
+record works in this function, `fastener_joint` and `fastener_group`. Custom items have `name`, `source`,
 `kind` and all fields for that kind.
 
 | Kind | Additional fields |
@@ -182,7 +182,8 @@ a unique name to reserve that name and its `.tool` counterpart. Otherwise the ki
 allocates the first available pair using `bolt_hole` or `plunge` followed by `.2`,
 `.3` and so on. An explicit duplicate is an input error. For successive cuts, pass
 the previous joint's `assembly.parts.plate` or the previous plunge's `design` as stock.
-The new joint checks only its own hardware and the supplied obstacles.
+The new joint checks only its own hardware and the supplied obstacles. Choose
+[`fastener_group`](#multiple-bolts-on-one-plate) to retain all installed hardware.
 
 The [joint request](../examples/joint.json) drills the supplied blank, places a `screw`,
 `washer` and `nut`, and returns `assembly` and `policy`. Replay the geometric checks with
@@ -204,6 +205,70 @@ socket travels from −Z. Both paths start at the requested offsets and stop at 
 modeled poses. Check access from outside the machine, torque transfer, sequence and load
 capacity separately.
 
+## Multiple bolts on one plate
+
+Use `fastener_group(stock, joints, obstacles=None)` to drill a single blank in array
+order. Supply a nonempty `joints` array. Each row needs an `id` and `thickness_mm`.
+All other options match `fastener_joint` except for the shared `stock` and
+world-space `obstacles`. Run `os-mech-kit capabilities` and look under
+`operations.fastener_group.joint_fields` for the complete row defaults.
+Use a separate entry frame per joint. Different axes, thicknesses, hardware records,
+protrusion limits and driver or socket options can coexist on the same stock.
+
+From the repository root, vary the spacing of the [fixture](../examples/group.json)
+without changing its tools or guard.
+
+```python
+from pathlib import Path
+
+from os_mech import loads
+from os_mech_kit import run
+
+request = loads(Path("kit/examples/group.json").read_text(encoding="utf-8"))
+for spacing, expected in [(20, "pass"), (13, "fail"), (10, "fail")]:
+    left, right = request["args"]["joints"]
+    left["frame"]["origin"][0] = -spacing / 2
+    right["frame"]["origin"][0] = spacing / 2
+    group = run(request)
+    assert group["status"] == expected
+    checks = group["audit"]["checks"]
+    static = next(c for c in checks if c["kind"] == "static_pairs")
+    socket = next(c for c in checks if c.get("id") == "left.nut_socket")
+    print(spacing, static["status"], socket["status"])
+```
+
+| Spacing | Static evidence | Left Ø16 socket |
+| --- | --- | --- |
+| 20 mm | All pairs pass | Clears both nuts and the guard |
+| 13 mm | All pairs pass | Intersects the right nut by about 4.765 mm³ |
+| 10 mm | The Ø12 washers overlap by about 14.405 mm³ | Also blocked |
+
+Inspect the top-level `status` and retain the whole request for replay. Local checks
+can pass for every bolt while the group fails.
+
+- Each entry in `joints` includes its `local_status`, cut and fit `checks`, hardware
+  records, cutter and `operation_id`. The per-row `stock_id` and `design_id` chain
+  successive cuts from the original stock to `assembly.parts.plate`. The kit reserves
+  explicitly requested cut and cutter IDs before allocating automatic names.
+- The `hole_pairs` entry in `checks` compares the oriented finite cutter solids.
+  Positive overlap fails. Unresolved contact gives `unknown`. A one-row group has
+  no pairs and reports `not_run`. A small positive web still needs its own minimum
+  thickness and strength criteria.
+- Replay the installed geometry with `os_mech.audit(group["assembly"], group["policy"])`.
+  Every head and washer bearing annulus is checked on the finished plate. A later
+  bore can remove supporting stock under an earlier washer even when the bores
+  remain separate. Look for missing volume in the `keep_material` checks.
+  Find cross-joint collisions in `static_pairs.witnesses` and blocked approaches in
+  each `tool_access` check's `pairs`. Nominal contacts are allowed only within each
+  stack and at its intended plate interfaces. Touching neighbors can yield `unknown`.
+
+Joint IDs must be distinct ignoring case. The assembly names its plate `plate` and
+uses names such as `left.screw`, `left.washer` and `left.nut`. Keep obstacle names
+distinct from these names and each other, including differences only in case.
+An omitted nut socket is listed in `unchecked`. The kit checks one modeled tool at
+a time with all components already installed. An installation sequence, simultaneous
+access for two tools, tolerances, preload and strength require separate analysis.
+
 ## Materials
 
 `material(material_id)` looks up [example stock](sources.md#density-and-linear-expansion)
@@ -221,6 +286,9 @@ The result includes a content-based material ID. Keep it with the geometry ID.
   compares radial gap at each endpoint with `minimum_radial_mm`, default zero.
   The input dimensions establish the initial clearance independently of the temperature
   range. An initial violation fails the check even if the predicted final gap is unknown.
+  The comparison uses exact fractions of the validated numbers' round-trip decimal
+  values. A Ø100.002 bore around a Ø100 shaft meets a 0.001 mm initial radial minimum
+  exactly. Even small negative gaps fail a zero minimum.
   This assumes concentric free expansion under uniform temperature. For a 25.4 mm
   6061 bore and 304L shaft, 30 to 50 °C adds about 0.0018034 mm radial clearance.
 

@@ -14,12 +14,17 @@ python -m pip install --no-deps ./kit
 os-mech-kit capabilities
 os-mech-kit catalog
 os-mech-kit run kit/examples/joint.json
+os-mech-kit run kit/examples/group.json
 os-mech-kit run kit/examples/blocked.json
 ```
 
 The [joint](examples/joint.json) seats an M6 cap screw, washer and nut in a 12 mm plate.
-Expect 1.2 mm of protrusion and separate upper-driver and lower-socket checks. Inspect
-`audit.checks` to see the tested approach and per-instance evidence. The
+Expect 1.2 mm of protrusion and separate upper-driver and lower-socket checks. The
+[two-bolt fixture](examples/group.json) checks both bolts and a shared guard with all
+hardware installed. Its 20 mm spacing passes. At 13 mm the hardware clears but the
+nut sockets hit the neighboring nuts. At 10 mm the washers alone overlap by about
+14.405 mm³. See [the spacing experiment](docs/usage.md#multiple-bolts-on-one-plate)
+to reproduce these checks. Inspect `audit.checks` for per-instance evidence. The
 [blocked plunge](examples/blocked.json) deliberately exits 1. The milling cutter clears a
 clamp but its holder hits the clamp midway through travel. The clamp clears both end poses.
 
@@ -60,7 +65,8 @@ separately. All process thresholds and dimensions chosen for these examples are 
 | --- | --- |
 | Compare metric, inch and optical interfaces | `thread`, `thread_pair`, `thread_solid` |
 | Place example or custom screws, nuts, washers, bearings and springs | `hardware` |
-| Generate a tool, measure a cut or seat a through-bolt | `hole_tool`, `cut_hole`, `fastener_joint` |
+| Generate a hole tool or measure a cut | `hole_tool`, `cut_hole` |
+| Seat a through-bolt or check a group with neighbors installed | `fastener_joint`, `fastener_group` |
 | Estimate material effects | `material`, `mass`, `expansion`, `thermal_gap` |
 | Screen a process or test a plunge and fixture | `process_check`, `machining_access` |
 | Rebind dimensions, datums, tolerances and manufacturing notes | `annotate` |

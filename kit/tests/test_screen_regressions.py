@@ -98,6 +98,39 @@ def test_coefficient_coverage_never_masks_initial_interference():
     assert kit.thermal_gap(11.1, 11, "6061", "steel-plate", 30, 50)["status"] == "unknown"
 
 
+def test_decimal_radial_limit_survives_large_diameter_subtraction():
+    result = kit.thermal_gap(100.002, 100, "6061", "6061", 30, 50, minimum_radial_mm=0.001)
+    assert result["initial_radial_mm"] == 0.001
+    assert result["status"] == "pass"
+    cooling = kit.thermal_gap(100.002, 100, "6061", "6061", 50, 30, minimum_radial_mm=0.000999528)
+    assert cooling["final_radial_mm"] == 0.000999528
+    assert cooling["status"] == "pass"
+    # A representably smaller bore is below the limit. Even at zero minimum,
+    # a negative initial gap must not be absorbed by a rounding allowance.
+    for bore, minimum in [(100.002, 0.001), (100, 0)]:
+        smaller = math.nextafter(bore, 0.0)
+        low = kit.thermal_gap(smaller, 100, "6061", "6061", 30, 50, minimum_radial_mm=minimum)
+        assert low["initial_radial_mm"] < minimum
+        assert low["status"] == low["checks"][0]["status"] == "fail"
+
+
+def test_tiny_final_interference_is_distinct_from_exact_contact():
+    sample = dict(
+        name="sample",
+        stock="coupon",
+        source="fixture",
+        revision="1",
+        density_kg_m3=1000,
+        interval_c=[20, 80],
+    )
+    ring = dict(sample, cte_um_m_k=0)
+    for rate, expected in [(1, "pass"), (math.nextafter(1.0, 2), "fail")]:
+        shaft = dict(sample, cte_um_m_k=rate)
+        result = kit.thermal_gap(100.002, 100, ring, shaft, 30, 50)
+        assert result["status"] == result["checks"][1]["status"] == expected
+        assert (result["final_radial_mm"] == 0) == (expected == "pass")
+
+
 def test_explicit_zero_requests_register_evidence():
     missing = kit.thread_pair("S", "S")
     supplied = kit.thread_pair("S", "S", spacer_mm=0)

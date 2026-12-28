@@ -23,6 +23,12 @@ description: Build hardware and hole features, check nominal fits and tool acces
    homogeneous solid for `mass`. Check the temperature interval before using expansion.
 5. To compare candidates retain the same limits, frame and obstructions. Run
    `fastener_joint` for a through-bolt and `machining_access` for a straight plunge.
+   For a shared plate, send `fastener_group` one blank `stock`, all `joints` and common
+   `obstacles`. Supply an `id`, `thickness_mm` and entry frame per row. Inspect
+   `operations.fastener_group.joint_fields` for other options. Read the group status,
+   cutter pairs and final `audit.checks` even if each local check passes. Check the
+   seats on the finished plate and each tool against its neighbors. Record untested
+   nut sockets and the assumption that all hardware is already installed.
    For repeated cuts keep each `operation_id` with its result. Check the whole passage
    or protected floor in `footprint` and inspect holder access. For a milled pocket
    inspect both `section_entry` and `floor_entry` at the requested probe position.

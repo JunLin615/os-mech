@@ -7,7 +7,7 @@ from .api import capabilities, run
 from .drawing import annotate
 from .hardware import hardware
 from .holes import cut_hole, hole_tool
-from .joint import fastener_joint
+from .joint import fastener_group, fastener_joint
 from .materials import expansion, mass, material, thermal_gap
 from .processes import process_check
 from .threads import thread, thread_pair, thread_solid
@@ -19,6 +19,7 @@ __all__ = [
     "catalog",
     "cut_hole",
     "expansion",
+    "fastener_group",
     "fastener_joint",
     "hardware",
     "hole_tool",
