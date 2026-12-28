@@ -161,6 +161,10 @@ as zero. A pin held at a constant distance from its own pivot keeps its freedom
 when the pivot is specified in world coordinates. A real eccentricity smaller
 than the placement uncertainty may also be indistinguishable from zero.
 For small offsets, define both attachments in a shared local frame when possible.
+The rank calculation carries these error estimates through its projections.
+For example, a pin on the inner shaft of two nested coaxial joints can fix
+the sum of their angles. Their opposite rotations remain free. A separate
+pin on the outer sleeve can fix the remaining angle.
 See [interpreting rank](sketch.md#interpreting-rank) for the sensitivity limits.
 
 The solver shares [tolerances, statuses and diagnostics](sketch.md#branches-and-local-diagnostics)

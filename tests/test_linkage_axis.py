@@ -82,6 +82,47 @@ def test_nested_coaxial_rotors_retain_both_freedoms(kind):
     assert report["movable"] == ["shaft", "sleeve"]
 
 
+@pytest.mark.parametrize("kind", ["point_on_line", "coaxial"])
+@pytest.mark.parametrize("driven", [False, True])
+@pytest.mark.parametrize("offset", [1e-3, 1e-9])
+def test_one_eccentric_pin_only_fixes_the_sum_of_coaxial_angles(kind, driven, offset):
+    axis = (2 / 3, 1 / 3, 2 / 3)
+    doc = bearing(30, kind=kind, driven=driven)
+    doc["search_branches"] = False
+    doc["assembly"]["instances"] = [
+        {**rotor("shaft", 30, axis), "parent": "sleeve"},
+        rotor("sleeve", 19, axis),
+    ]
+    pin, guide = doc["constraints"][0]["refs"]
+    pin["point"] = [25 * x for x in axis]
+    pin["point"][0] += offset
+    if kind == "coaxial":
+        pin["axis"] = axis
+    guide.update(axis=axis, point=Frame.axis_angle(axis, 49).point(pin["point"]))
+    report = solve_linkage(doc)
+    assert report["solved"] and report["closure_rank"] == report["mobility"] == 1
+    assert report["dof"] == int(not driven)
+    assert report["movable"] == ([] if driven else ["shaft", "sleeve"])
+
+    # A second independent pin attached to the sleeve fixes its angle alone.
+    seat = [25 * x for x in axis]
+    seat[1] += offset
+    doc["constraints"].append(
+        {
+            "id": "sleeve_pin",
+            "kind": "point_on_line",
+            "refs": [
+                {"instance": "sleeve", "point": seat},
+                {"point": Frame.axis_angle(axis, 19).point(seat), "axis": axis},
+            ],
+        }
+    )
+    for _ in range(2):
+        locked = solve_linkage(doc)
+        assert locked["solved"] and locked["mobility"] == locked["dof"] == 0
+        doc["constraints"].reverse()
+
+
 @pytest.mark.parametrize("kind", ["coaxial", "point_on_line"])
 @pytest.mark.parametrize("offset", [0.0, 1e-9])
 def test_attachment_expressed_in_an_inverse_frame_has_the_same_mobility(kind, offset):
@@ -98,6 +139,34 @@ def test_attachment_expressed_in_an_inverse_frame_has_the_same_mobility(kind, of
     guide["point"] = Frame.axis_angle(Z, 30).point((offset, 0, 0))
     report = solve_linkage(doc)
     assert report["solved"] and report["mobility"] == report["dof"] == int(offset == 0)
+
+
+@pytest.mark.parametrize("gain", [1e-9, 1e-20])
+def test_cancellation_in_a_rotation_does_not_hide_an_independent_slide(gain):
+    # The pin stays on a plane normal to the shaft through every rotation.
+    # A slide with a small component along that normal is constrained.
+    doc = bearing(15)
+    doc["search_branches"] = False
+    doc["assembly"]["instances"] = [
+        {**rotor("shaft", 15, OBLIQUE), "parent": "base"},
+        {
+            "id": "base",
+            "part": "rod",
+            "joint": {"type": "prismatic", "axis": [0, gain, 1], "limits": [-1, 1], "value": 0},
+        },
+    ]
+    doc["constraints"] = [
+        {
+            "id": "stop",
+            "kind": "point_on_plane",
+            "refs": [
+                {"instance": "shaft", "point": [0, 0, 25]},
+                {"point": ORIGIN, "normal": OBLIQUE},
+            ],
+        }
+    ]
+    report = solve_linkage(doc)
+    assert report["solved"] and report["rank"] == 1 and report["movable"] == ["shaft"]
 
 
 @pytest.mark.parametrize("kind", ["coaxial", "point_on_line"])

@@ -4,6 +4,8 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ._solve_diff import Gradient
+
 Vector = list[float]
 Matrix = list[Vector]
 Function = Callable[[Vector], Vector]
@@ -126,14 +128,16 @@ def independence(
         scale = max(math.hypot(*row) for row in rows[start:end])
         if scale:
             remaining = {i: [value / scale for value in rows[i]] for i in range(start, end)}
+            noise = dict.fromkeys(remaining, 0.0)
             while remaining and len(basis) < width:
                 # Modified Gram-Schmidt with reorthogonalization. Process named
                 # constraints in input order, but choose the best component first.
                 for index, vector in remaining.items():
                     for _ in range(2):
-                        for unit in basis:
+                        for unit, bound in basis:
                             projection = _dot(vector, unit)
                             if projection:
+                                noise[index] += abs(projection) * bound
                                 vector = [
                                     a - projection * b for a, b in zip(vector, unit, strict=True)
                                 ]
@@ -141,8 +145,21 @@ def independence(
                 length, index = max((math.hypot(*v), i) for i, v in remaining.items())
                 if length <= rank_floor:
                     break
+                # Test the remaining direction against both the uncertainty
+                # of the removed motion and the row's own projected errors.
+                # Cancellation in one joint should not erase a weak gain in
+                # a different joint.
+                unit = [v / length for v in remaining.pop(index)]
+                row = rows[index]
+                if isinstance(row, Gradient):
+                    noise[index] += (
+                        math.fsum(abs(unit[j]) * error for j, error in row.uncertainty.items())
+                        / scale
+                    )
+                if length <= noise[index]:
+                    continue
                 independent[index] = True
-                basis.append([v / length for v in remaining.pop(index)])
+                basis.append((unit, noise[index] / length))
         start = end
     movable = []
     if len(basis) < width:
@@ -150,7 +167,7 @@ def independence(
         # two nearly equal squared norms for weakly mobile coordinates.
         for i in range(width):
             residual = [
-                (1.0 if i == j else 0.0) - math.fsum(row[i] * row[j] for row in basis)
+                (1.0 if i == j else 0.0) - math.fsum(row[i] * row[j] for row, _ in basis)
                 for j in range(width)
             ]
             if math.hypot(*residual) > threshold:
