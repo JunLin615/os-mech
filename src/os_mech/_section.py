@@ -1,0 +1,365 @@
+"""Private BRep measurements of transverse sections and finite material probes."""
+
+import math
+from itertools import pairwise
+
+from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+from OCP.BRepBuilderAPI import (
+    BRepBuilderAPI_MakeEdge,
+    BRepBuilderAPI_MakeFace,
+    BRepBuilderAPI_MakeVertex,
+)
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.BRepGProp import BRepGProp
+from OCP.BRepTools import BRepTools, BRepTools_WireExplorer
+from OCP.GCPnts import GCPnts_AbscissaPoint
+from OCP.GeomAbs import (
+    GeomAbs_BezierCurve,
+    GeomAbs_BSplineCurve,
+    GeomAbs_Circle,
+    GeomAbs_Cylinder,
+    GeomAbs_Ellipse,
+    GeomAbs_Line,
+    GeomAbs_Plane,
+)
+from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
+from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Vec
+from OCP.GProp import GProp_GProps
+from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+from OCP.IntCurveSurface import IntCurveSurface_In, IntCurveSurface_Out, IntCurveSurface_Tangent
+from OCP.TopAbs import (
+    TopAbs_COMPOUND,
+    TopAbs_EDGE,
+    TopAbs_FACE,
+    TopAbs_IN,
+    TopAbs_ON,
+    TopAbs_OUT,
+    TopAbs_REVERSED,
+    TopAbs_WIRE,
+)
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopoDS import TopoDS, TopoDS_Iterator, TopoDS_Shape
+
+from ._kernel import _boolean, _occt_errors
+from ._surfaces import bounds
+from .engine import CONTACT_GUARD_MM as _GUARD
+from .errors import KernelError
+from .frames import Frame
+
+
+def _members(shape, kind):
+    explorer = TopExp_Explorer(shape, kind)
+    while explorer.More():
+        yield explorer.Current()
+        explorer.Next()
+
+
+def _pieces(shape, kind):
+    if shape.IsNull() or not BRepCheck_Analyzer(shape).IsValid():
+        raise KernelError("invalid_intersection", "Invalid intersection shape")
+    if shape.ShapeType() == kind:
+        yield shape
+    elif shape.ShapeType() == TopAbs_COMPOUND:
+        children = TopoDS_Iterator(shape)
+        while children.More():
+            yield from _pieces(children.Value(), kind)
+            children.Next()
+    else:
+        raise KernelError("ambiguous_intersection", "Unexpected intersection dimension")
+
+
+def _distance(a, b):
+    query = BRepExtrema_DistShapeShape(a, b)
+    if not query.IsDone() or not query.NbSolution() or not math.isfinite(query.Value()):
+        raise KernelError("distance_failed", "Could not establish separation")
+    return query.Value()
+
+
+def _positive(value):
+    if not math.isfinite(value) or value <= 0:
+        raise KernelError("invalid_measurement", "Expected a finite positive measurement")
+    return value
+
+
+def _check_resolution(*values):
+    if any(not math.isfinite(v) or math.ulp(v) > _GUARD for v in values):
+        raise KernelError("insufficient_precision", "Coordinates exceed the measurement resolution")
+
+
+def _cutting_face(shape, frame: Frame, inverse: Frame):
+    # Enclose the entire projected bounding box, even if the requested origin
+    # lies far outside the stock. A finite face also supports distance queries.
+    box = bounds(shape)
+    center = [a / 2 + b / 2 for a, b in zip(box["min"], box["max"], strict=True)]
+    u, v, w = inverse.point(center)
+    extent = _positive(math.dist(box["min"], box["max"]) + 1)
+    _check_resolution(*center, u, v, w, extent)
+    normal = gp_Dir(*frame.z)
+    plane = gp_Pln(gp_Ax3(gp_Pnt(*frame.origin), normal, gp_Dir(*frame.x)))
+    builder = BRepBuilderAPI_MakeFace(plane, u - extent, u + extent, v - extent, v + extent)
+    if not builder.IsDone():
+        raise KernelError("section_failed", "Could not construct cutting face")
+    cutter = builder.Face()
+    for node in _members(shape, TopAbs_FACE):
+        surface = BRepAdaptor_Surface(TopoDS.Face(node))
+        if surface.GetType() == GeomAbs_Plane:
+            support = surface.Plane()
+            if (
+                normal.IsParallel(support.Axis().Direction(), 1e-10)
+                and plane.Distance(support.Location()) <= _GUARD
+            ):
+                raise KernelError("coincident_face", "Section coincides with a boundary face")
+        elif surface.GetType() == GeomAbs_Cylinder:
+            support = surface.Cylinder()
+            if (
+                normal.IsNormal(support.Axis().Direction(), 1e-10)
+                and abs(plane.Distance(support.Location()) - support.Radius()) <= _GUARD
+                and _distance(cutter, node) <= _GUARD
+            ):
+                raise KernelError("tangent_section", "Section grazes a cylindrical face")
+    return cutter
+
+
+def _within_chord(arc, tolerance):
+    # A positive-weight Bezier curve lies in the convex hull of its poles.
+    # A radius-tolerance neighbourhood of the finite chord is also convex.
+    start, end = arc.StartPoint(), arc.EndPoint()
+    chord = gp_Vec(start, end)
+    square = chord.SquareMagnitude()
+    for i in range(1, arc.NbPoles() + 1):
+        point = arc.Pole(i)
+        t = gp_Vec(start, point).Dot(chord) / square if square else 0.0
+        nearest = start.Translated(chord.Multiplied(min(1.0, max(0.0, t))))
+        if arc.Weight(i) <= 0 or point.Distance(nearest) > tolerance:
+            return False
+    return True
+
+
+class _Contours:
+    """Project exact edges into one plane and optionally sample their curves."""
+
+    def __init__(self, inverse: Frame, deflection: float):
+        self.inverse = inverse
+        self.deflection = deflection
+        self.remaining = 65536
+
+    def xy(self, point):
+        return list(self.inverse.point(point.Coord())[:2])
+
+    def spline_points(self, curve):
+        lo, hi = curve.FirstParameter(), curve.LastParameter()
+        if curve.GetType() == GeomAbs_BezierCurve:
+            arc = curve.Bezier().Copy()
+            arc.Segment(lo, hi)
+            work = [(arc, 0)]
+        else:
+            spline = curve.BSpline()
+            if spline.NbKnots() > self.remaining:
+                return None
+            pieces = GeomConvert_BSplineCurveToBezierCurve(spline, lo, hi, 1e-12)
+            work = [(pieces.Arc(i), 0) for i in range(pieces.NbArcs(), 0, -1)]
+        points = []
+        while work:
+            arc, depth = work.pop()
+            if self.remaining < 2 or depth > 24:
+                return None
+            self.remaining -= 1
+            if _within_chord(arc, self.deflection):
+                if not points:
+                    self.remaining -= 1
+                    points.append(self.xy(arc.StartPoint()))
+                points.append(self.xy(arc.EndPoint()))
+            else:
+                left = arc.Copy()
+                left.Segment(0.0, 0.5)
+                arc.Segment(0.5, 1.0)
+                work.extend(((arc, depth + 1), (left, depth + 1)))
+        return points or None
+
+    def curve(self, edge):
+        curve = BRepAdaptor_Curve(edge)
+        start, end = curve.FirstParameter(), curve.LastParameter()
+        if edge.Orientation() == TopAbs_REVERSED:
+            start, end = end, start
+        kind = curve.GetType()
+        record = {
+            "type": kind.name.removeprefix("GeomAbs_").lower(),
+            "length_mm": _positive(GCPnts_AbscissaPoint.Length_s(curve, 1e-9)),
+            "start_mm": self.xy(curve.Value(start)),
+            "end_mm": self.xy(curve.Value(end)),
+            "samples_mm": None,
+        }
+        if kind in (GeomAbs_BezierCurve, GeomAbs_BSplineCurve):
+            try:
+                with _occt_errors("sampling_failed"):
+                    points = self.spline_points(curve)
+                    if points and start > end:
+                        points.reverse()
+                    record["samples_mm"] = points
+            except KernelError:
+                pass  # Optional points cannot invalidate the measured length or area.
+            return record
+        if kind == GeomAbs_Line:
+            count = 1
+        elif kind in (GeomAbs_Circle, GeomAbs_Ellipse):
+            if kind == GeomAbs_Circle:
+                conic = curve.Circle()
+                radius = record["radius_mm"] = _positive(conic.Radius())
+            else:
+                conic = curve.Ellipse()
+                radius = record["major_radius_mm"] = _positive(conic.MajorRadius())
+                record["minor_radius_mm"] = _positive(conic.MinorRadius())
+            record["center_mm"] = self.xy(conic.Location())
+            # The second derivative in angular parameter has norm at most
+            # the major radius. Chord interpolation error is at most R * du² / 8.
+            step = min(math.pi / 2, math.sqrt(8 * self.deflection / radius))
+            if step == 0 or abs(end - start) > step * self.remaining:
+                return record
+            count = max(1, math.ceil(abs(end - start) / step))
+        else:
+            return record
+        if count + 1 <= self.remaining:
+            record["samples_mm"] = [
+                self.xy(curve.Value(start + (end - start) * i / count)) for i in range(count + 1)
+            ]
+            self.remaining -= count + 1
+        return record
+
+    def region(self, face):
+        props = GProp_GProps()
+        error = BRepGProp.SurfaceProperties_s(face, props, Eps=1e-9)
+        if not 0 <= error <= 1e-7:
+            raise KernelError("area_unresolved", "Section area integration did not converge")
+        outer = BRepTools.OuterWire_s(face)
+        loops = []
+        for node in _members(face, TopAbs_WIRE):
+            wire = TopoDS.Wire(node)
+            edges = BRepTools_WireExplorer(wire, face)
+            curves = []
+            while edges.More():
+                curves.append(self.curve(edges.Current()))
+                edges.Next()
+            if not BRep_Tool.IsClosed_s(wire) or len(curves) != wire.NbChildren():
+                raise KernelError("incomplete_loop", "Section boundary is incomplete")
+            loops.append(
+                {
+                    "role": "outer" if wire.IsSame(outer) else "hole",
+                    "curves": curves,
+                    "perimeter_mm": _positive(math.fsum(c["length_mm"] for c in curves)),
+                }
+            )
+        if sum(loop["role"] == "outer" for loop in loops) != 1:
+            raise KernelError("ambiguous_loop", "Expected exactly one outer wire per face")
+        return {
+            "area_mm2": _positive(props.Mass()),
+            "centroid_mm": self.xy(props.CentreOfMass()),
+            "perimeter_mm": math.fsum(loop["perimeter_mm"] for loop in loops),
+            "loops": sorted(loops, key=lambda loop: loop["role"] != "outer"),
+        }
+
+
+def slice_solid(shape: TopoDS_Shape, frame: Frame, deflection: float) -> dict:
+    with _occt_errors("section_failed"):
+        _check_resolution(*frame.origin)
+        inverse = frame.inverse()
+        cutter = _cutting_face(shape, frame, inverse)
+        contours = _Contours(inverse, deflection)
+        faces = _pieces(_boolean("common", cutter, shape), TopAbs_FACE)
+        regions = [contours.region(TopoDS.Face(face)) for face in faces]
+        if not regions and _distance(cutter, shape) <= _GUARD:
+            raise KernelError("tangent_section", "Section touches the solid without a clear cut")
+        return {
+            "regions": regions,
+            "area_mm2": math.fsum(region["area_mm2"] for region in regions),
+            "perimeter_mm": math.fsum(region["perimeter_mm"] for region in regions),
+        }
+
+
+def _seam(face, point):
+    # A closed cylinder, for example, has a parameter seam on a smooth face.
+    vertex = BRepBuilderAPI_MakeVertex(point).Vertex()
+    for edge in _members(face, TopAbs_EDGE):
+        if BRep_Tool.IsClosed_s(TopoDS.Edge(edge), face) and _distance(vertex, edge) <= _GUARD:
+            return True
+    return False
+
+
+def _crossings(shape, line, length):
+    query = IntCurvesFace_ShapeIntersector()
+    query.Load(shape, _GUARD)
+    query.Perform(line, 0, length)
+    if not query.IsDone():
+        raise KernelError("probe_failed", "Could not intersect all boundary faces")
+    distances = []
+    for i in range(1, query.NbPnt() + 1):
+        transition = query.Transition(i)
+        if transition == IntCurveSurface_Tangent:
+            raise KernelError("tangent_probe", "Probe is tangent to a face")
+        state = query.State(i)
+        if state != TopAbs_IN and not (state == TopAbs_ON and _seam(query.Face(i), query.Pnt(i))):
+            raise KernelError("boundary_hit", "Probe hits a face boundary")
+        expected = IntCurveSurface_In if i % 2 else IntCurveSurface_Out
+        if transition != expected:
+            raise KernelError("ambiguous_probe", "Boundary crossings do not alternate")
+        distances.append(query.WParameter(i))
+    if len(distances) % 2:
+        raise KernelError("incomplete_probe", "Missing entry or exit crossing")
+    return distances
+
+
+def _verify_clip(shape, edge, start, crossings):
+    # Check all witnesses independently against the solid/segment Boolean.
+    ends = []
+    for node in _pieces(_boolean("common", edge, shape), TopAbs_EDGE):
+        curve = BRepAdaptor_Curve(TopoDS.Edge(node))
+        for u in (curve.FirstParameter(), curve.LastParameter()):
+            ends.append(start.Distance(curve.Value(u)))
+    if len(ends) != len(crossings) or not all(
+        abs(a - b) <= _GUARD for a, b in zip(sorted(ends), crossings, strict=True)
+    ):
+        raise KernelError("inconsistent_probe", "Clipped edges disagree with face crossings")
+
+
+def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[dict]:
+    with _occt_errors("probe_failed"):
+        _check_resolution(*start, *end, length)
+        a, b = gp_Pnt(*start), gp_Pnt(*end)
+        classifier = BRepClass3d_SolidClassifier(shape)
+        for point in (a, b):
+            classifier.Perform(point, _GUARD)
+            if classifier.State() != TopAbs_OUT:
+                raise KernelError("endpoint_not_outside", "Both endpoints must be outside material")
+        direction = gp_Dir(*(y - x for x, y in zip(start, end, strict=True)))
+        line = gp_Lin(a, direction)
+        crossings = _crossings(shape, line, length)
+        edge = BRepBuilderAPI_MakeEdge(a, b).Edge()
+        if not crossings:
+            if _distance(edge, shape) <= _GUARD:
+                raise KernelError("boundary_hit", "Could not establish separation from the solid")
+            return []
+        _verify_clip(shape, edge, a, crossings)
+
+        def point_at(t):
+            return [x + t * d for x, d in zip(start, direction.Coord(), strict=True)]
+
+        intervals = []
+        for index, (lo, hi) in enumerate(pairwise([0.0, *crossings, length])):
+            if hi - lo <= 2 * _GUARD:
+                raise KernelError("ambiguous_probe", "Crossings are too close to distinguish")
+            classifier.Perform(gp_Pnt(*point_at(lo / 2 + hi / 2)), _GUARD)
+            if classifier.State() != (TopAbs_IN if index % 2 else TopAbs_OUT):
+                raise KernelError("ambiguous_probe", "Unconfirmed interior or exterior interval")
+            if index % 2:
+                intervals.append(
+                    {
+                        "start_mm": lo,
+                        "end_mm": hi,
+                        "thickness_mm": hi - lo,
+                        "entry_mm": point_at(lo),
+                        "exit_mm": point_at(hi),
+                    }
+                )
+        return intervals
