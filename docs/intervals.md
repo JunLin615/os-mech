@@ -147,6 +147,23 @@ also binds the measurement and software versions.
   records the omitted candidate and withholds affected layer values.
   Checks using only resolved layers remain independently readable.
 
+### Precision on a long line
+
+Two faces at 2 mm and 2.000000005 mm can have the same rounded distance
+from a start at −100,000,000 mm. The analysis rechecks each confirmed
+crossing on a shorter line bounded by the local solid, using the same
+direction for both cuts of a reversed pair. It matches the crossed faces
+to the raw evidence, uses their geometry where available and clips the
+result back to the requested segment. The original `probe` stays intact.
+If the crossings cannot be matched or the local measurement cannot
+distinguish separation from overlap, the affected layer returns `unknown`
+with an issue of `station_precision`.
+
+The analysis evaluates differences and bounds before rounding distances
+for JSON. Use `gaps_mm`, `thickness_mm` and the reported check `margin`
+directly. Subtracting two displayed distances can lose a small gap or
+violation. No design tolerance is added to join adjacent spans.
+
 A confirmed failure takes priority over `unknown`. Any unresolved pair
 prevents an overall pass and sets `complete` to false. Fully measured
 requests without criteria return `ok`. Satisfied criteria return `pass`.
