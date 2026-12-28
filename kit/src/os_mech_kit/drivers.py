@@ -103,7 +103,32 @@ def driver_fields():
     }
 
 
-def _match(part, reference):
+def _socket_flats(part, cap):
+    # Boolean differences can disappear at the kernel's coincidence tolerance.
+    # Probe the two facing walls independently on each of the three normals.
+    socket = cap["socket"]
+    z = socket["floor_z_mm"] + socket["depth_mm"] / 2
+    extent = cap["spec"]["head_mm"] / 2 + 1
+    limits = []
+    for axis in range(3):
+        angle = math.radians(math.remainder(socket["phase_deg"], 360) + 30 + 60 * axis)
+        x, y = extent * math.cos(angle), extent * math.sin(angle)
+        line = material_intervals(part, [-x, -y, z], [x, y, z])
+        if line["status"] != "ok" or len(line["intervals"]) != 2:
+            return {"status": "unknown", "reason": "unresolved_flats", "probe": line}
+        left, right = line["intervals"]
+        limits.append([extent - left["end_mm"], right["start_mm"] - extent])
+    error = max(abs(distance - socket["af_mm"] / 2) for walls in limits for distance in walls)
+    return {
+        "status": "pass" if error <= 1e-8 else "unknown",
+        "reason": "matched_flats" if error <= 1e-8 else "inconsistent_flats",
+        "z_mm": z,
+        "half_widths_mm": limits,
+        "max_error_mm": error,
+    }
+
+
+def _match(part, cap):
     # A second feature tree may describe the same socket. Equal volumes alone
     # would also accept a clocked or displaced pocket.
     kinds = ("inside", "keep_material")
@@ -113,12 +138,14 @@ def _match(part, reference):
             "schema": "os-mech/audit/1",
             "units": "mm",
             "screen": {"sample_walls": False},
-            "regions": [{"id": k, "kind": k, "region": reference} for k in kinds],
+            "regions": [{"id": k, "kind": k, "region": cap["design"]} for k in kinds],
             "required": ["extent", "material"],
         },
     )
+    flats = _socket_flats(part, cap) if report["status"] == "pass" else None
     return {
-        "status": report["status"],
+        "status": flats["status"] if flats else report["status"],
+        "flats": flats,
         "subject_id": report["subject_id"],
         "requirements_id": report["requirements_id"],
         "checks": [c for c in report["checks"] if c["kind"] in kinds or c["status"] == "unknown"],
@@ -146,8 +173,12 @@ def _profile(socket, bit, maximum, angle, offset):
         reasons.append("free_rotation")
     if phase and bit <= af and width > af:
         reasons.append("phase_interference")
+    decision = "fail" if reasons else "pass"
+    if not reasons and corners - af <= 2e-8:
+        decision = "unknown"
+        reasons.append("unresolved_rotation")
     return {
-        "status": "fail" if reasons else "pass",
+        "status": decision,
         "reasons": reasons,
         "socket_af_mm": af,
         "bit_af_mm": bit,
@@ -262,7 +293,7 @@ def driver_access(
         "minimum_mm": gap,
     }
     access = check_tool(scene, request, positions=pose)
-    match = _match(part, cap["design"])
+    match = _match(part, cap)
     profile = _profile(socket, dims["bit_af_mm"], maximum, angle, offset)
     engagement = _engagement(
         part, build(request["design"]), frame, tip, cap, dims, insertion, minimum, match

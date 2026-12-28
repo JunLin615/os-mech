@@ -93,6 +93,36 @@ def test_installed_socket_at_a_joint_pose(size, head, af, depth, bit, insertion,
     assert result["access"]["pairs"][0]["coverage"] == "complete"
 
 
+def test_submicron_free_rotation_cannot_hide_in_coincident_boolean_faces():
+    args = kit.example("driver_access")["args"]
+    delta = 5e-7
+    actual = {**args["item"], "socket_af_mm": 2.5 + delta}
+    args["assembly"]["parts"]["screw"] = kit.hardware(actual, socket_depth_mm=1.5)["design"]
+    args["driver"]["bit_af_mm"] = 2.5 * math.sqrt(3) / 2 + delta / 4
+    args.update(minimum_mm=0, minimum_engagement_mm=1, maximum_af_gap_mm=0.4)
+    result = kit.driver_access(**args)
+    assert result["profile"]["bit_across_corners_mm"] < actual["socket_af_mm"]
+    assert result["status"] == result["match"]["status"] in ("fail", "unknown")
+    if result["match"]["flats"]:
+        assert result["match"]["flats"]["reason"] == "inconsistent_flats"
+
+
+def test_displaced_flats_with_coincident_boolean_faces_do_not_pass():
+    args = kit.example("driver_access")["args"]
+    for point in args["assembly"]["parts"]["screw"]["features"][1]["profile"]:
+        point[0] += 2e-7
+    assert kit.driver_access(**args)["status"] in ("fail", "unknown")
+
+
+def test_rotation_margin_below_flat_measurement_resolution_is_unknown():
+    args = kit.example("driver_access")["args"]
+    args["driver"]["bit_af_mm"] = 2.5 * math.sqrt(3) / 2 + 1e-9
+    args.update(maximum_af_gap_mm=0.4)
+    result = kit.driver_access(**args)
+    assert result["profile"]["reasons"] == ["unresolved_rotation"]
+    assert result["status"] == "unknown"
+
+
 def test_unmatched_real_socket_cannot_pass_with_equal_volume():
     args = kit.example("driver_access")["args"]
     # The original tool still fits. A different expected socket phase has the
