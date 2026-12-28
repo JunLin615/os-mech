@@ -42,6 +42,62 @@ def _gauge(key, part, frame, targets):
     }
 
 
+def _gauge_report(scene, gauges):
+    """Missing clearances and missing touch trials are both failures of coverage."""
+    _require(bool(gauges), "No release gauges requested")
+    report = scene.check_gauges(gauges)
+    checks = report["checks"]
+    _require([g["id"] for g in gauges] == [c["id"] for c in checks], "Gauge inventory differs")
+    total = exact = unresolved = 0
+    for request, check in zip(gauges, checks, strict=True):
+        rows = check["instances"]
+        _require(
+            bool(rows) and [p["instance"] for p in rows] == request["instances"],
+            f"Gauge targets differ for {request['id']}",
+        )
+        for pair in rows:
+            total += 1
+            exact += pair["method"] == "exact"
+            _require(pair["method"] in ("exact", "aabb"), f"Missing gauge method {pair}")
+            if pair["reason"] == "unresolved_contact" or pair["status"] == "unknown":
+                unresolved += 1
+                _require(
+                    pair["status"] == "unknown"
+                    and pair["method"] == "exact"
+                    and pair["reason"] == "unresolved_contact"
+                    and pair["interference_mm3"] == 0
+                    and 0 <= pair["gap_mm"] <= 1e-6,
+                    f"Unexpected unresolved gauge {pair}",
+                )
+            elif pair["method"] == "aabb":
+                _require(
+                    pair["status"] == "pass" and pair["lower_bound_mm"] > request["minimum_mm"],
+                    f"No separation bound {pair}",
+                )
+            elif pair["status"] == "pass":
+                _require(
+                    pair["reason"] == "clear"
+                    and pair["interference_mm3"] == 0
+                    and pair["gap_mm"] > request["minimum_mm"],
+                    f"No measured clearance {pair}",
+                )
+            else:
+                _require(
+                    pair["status"] == "fail"
+                    and pair["reason"] == "interference"
+                    and pair["interference_mm3"] > 0,
+                    f"Unexpected gauge result {pair}",
+                )
+    _require(
+        report["pair_count"] == total
+        and report["narrow_count"] == exact
+        and report["culled_count"] == total - exact
+        and report["unresolved_count"] == unresolved,
+        "Gauge totals differ",
+    )
+    return report
+
+
 def _interlock(doc):
     toe = _feature(doc, "lid", "toeN")
     bar = _feature(doc, "yoke", "bar")
@@ -119,7 +175,7 @@ def _interlock(doc):
                     gauges.append(
                         _gauge(f"{kind}{len(gauges)}", doc["parts"]["lid"], frame, target)
                     )
-        report = scene.check_gauges(gauges)
+        report = _gauge_report(scene, gauges)
         clear, after, volumes = [], [], []
         for row in report["checks"]:
             hit, *others = row["instances"]
@@ -425,7 +481,7 @@ def _snap_solids(doc, pressed, clip, routes):
                     expected.add((name, f"blade{side}"))
                 if sign == 1 and stage in ("transfer", "press_S", "level"):
                     expected.add((name, "tray"))
-    report = scene.check_gauges(gauges)
+    report = _gauge_report(scene, gauges)
     contacts = set()
     for row in report["checks"]:
         for pair in row["instances"]:

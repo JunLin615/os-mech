@@ -45,7 +45,7 @@ nonzero result even if later cases succeed.
 | --- | ---: | ---: | --- |
 | [Revised indexer](inputs/indexer_robust/assembly.json) | 15 | 10 | The revised fit narrows the sampled window for the declared offsets. This covers specific handoffs and tolerance choices. |
 | [Long-pin counter](inputs/snap_robust/assembly.json) | 7 | 7 | Longer pins block the earlier exchange while smaller rolls still permit sampled exchanges. |
-| [Dual-input interlock](inputs/interlock/assembly.json) | 13 | 11 | The 56 challenged roll configurations are obstructed. A hook can hold the yoke away from its reset pose. Single-tool opening in general remains undetermined. |
+| [Dual-input interlock](inputs/interlock/assembly.json) | 13 | 11 | The 56 prescribed roll paths to 28 endpoints are obstructed. A hook can hold the yoke away from its reset pose. Single-tool opening in general remains undetermined. |
 
 Controls on constrained shapes use prescribed positions, section assumptions
 and rigid parts. They do not measure load, friction, pressure, physical
@@ -72,7 +72,7 @@ regressions.
   volumes, the solids and their new STEP round trip. They inject a missing or
   duplicated occurrence, a wrong reference and a 10 µm displacement.
 - Nominal audits include 3,893 within-assembly pairs. The frozen obligations
-  require 223 contacts within 2 µm and remeasure 145 nearby openings.
+  require 223 contacts within 0.000002 mm (2 nm) and remeasure 145 nearby openings.
   One independent distance originally used the tilted local pole of the
   toggle's spherical button. The world minimum lies under the sphere centre.
   `spherical_contact` keeps the original 0.000603713 mm **pole** gap. The

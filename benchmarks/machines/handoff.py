@@ -159,6 +159,30 @@ def _exchange(scene, bom, out, spherical):
     return result
 
 
+def _contacts(contacts, support):
+    require(
+        support["pair_count"] == len(support["pairs"]) == len(contacts),
+        "Some contacts were omitted",
+    )
+    for rule, row in zip(contacts, support["pairs"], strict=True):
+        pair = (rule["left"], rule["right"])
+        measurement = row["measurement"]
+        proximity = row["proximity"]
+        require(
+            (row["left"], row["right"]) == pair
+            and (measurement["left"], measurement["right"]) == tuple(sorted(pair))
+            and row["status"] == measurement["status"] == proximity["status"] == "pass"
+            and row["reason"] == proximity["reason"] == "within_gap_limit"
+            and measurement["interference_mm3"] == 0
+            and 0
+            <= measurement["gap_mm"]
+            <= proximity["gap_mm"]
+            <= row["maximum_gap_mm"]
+            == rule["maximum_gap_mm"],
+            f"Missing or inconsistent contact evidence at {pair}",
+        )
+
+
 def _audit(scene, reference):
     contacts = [
         dict(left=a, right=b, reason="independent nominal pair", required=True, maximum_gap_mm=2e-6)
@@ -192,7 +216,7 @@ def _audit(scene, reference):
             raise ValueError(f"{item['kind']} {item['status']} {bad[:8]}")
     require(report["status"] == "pass", f"Unresolved nominal audit {report['findings'][:4]}")
     require(static["pair_count"] == math.comb(len(reference["bom"]), 2), "Some pairs were omitted")
-    require(support["pair_count"] == len(contacts), "Some contacts were omitted")
+    _contacts(contacts, support)
     actual = report["checks"][: len(nearby)]
     for expected, row in zip(nearby, actual, strict=True):
         pair = expected["pair"]

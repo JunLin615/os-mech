@@ -63,3 +63,66 @@ def test_bom_check_catches_a_wrong_pose_without_the_cad_backend():
         compare(expected, [dict(row, frame={**pose, "origin": [0.01, 0, 0]})], exchange=True)
     with pytest.raises(ValueError, match="identity"):
         compare(expected, [dict(row, identity="generated")], exchange=True)
+
+
+def test_release_inventory_cannot_drop_clear_or_touch_rows():
+    verify = load("release_checks")._gauge_report
+    request = [
+        dict(id="approach", instances=["base", "lid"], minimum_mm=0),
+        dict(id="touch", instances=["lid"], minimum_mm=0),
+    ]
+    clear = dict(
+        instance="base", method="aabb", status="pass", reason="separated_bounds", lower_bound_mm=1.0
+    )
+    touch = dict(
+        instance="lid",
+        method="exact",
+        status="unknown",
+        reason="unresolved_contact",
+        gap_mm=0,
+        interference_mm3=0,
+    )
+    approach = dict(id="approach", instances=[clear, dict(clear, instance="lid")])
+    checks = [approach, dict(id="touch", instances=[touch])]
+    result = dict(pair_count=3, narrow_count=1, culled_count=2, unresolved_count=1, checks=checks)
+
+    class Scene:
+        def check_gauges(self, requests):
+            return result
+
+    scene = Scene()
+    verify(scene, request)
+    result["checks"] = checks[:1]
+    with pytest.raises(ValueError, match="inventory"):
+        verify(scene, request)
+    result["checks"] = checks
+    approach["instances"].pop()
+    with pytest.raises(ValueError, match="targets"):
+        verify(scene, request)
+    approach["instances"].append(dict(clear, instance="lid"))
+    touch["status"] = "pass"
+    with pytest.raises(ValueError, match="unresolved"):
+        verify(scene, request)
+
+
+def test_required_contact_inventory_needs_every_measurement():
+    verify = load("handoff")._contacts
+    rule = dict(left="base", right="lid", maximum_gap_mm=2e-6)
+    measurement = dict(left="base", right="lid", status="pass", gap_mm=0, interference_mm3=0)
+    proximity = dict(status="pass", reason="within_gap_limit", gap_mm=0)
+    row = dict(
+        rule, measurement=measurement, proximity=proximity, status="pass", reason="within_gap_limit"
+    )
+    report = dict(pair_count=1, pairs=[row])
+    verify([rule], report)
+    with pytest.raises(ValueError, match="omitted"):
+        verify([rule], dict(report, pairs=[]))
+    for damage in (
+        dict(left="other"),
+        dict(interference_mm3=0.001),
+        dict(gap_mm=0.05),
+        dict(status="unknown"),
+    ):
+        row["measurement"] = {**measurement, **damage}
+        with pytest.raises(ValueError, match="inconsistent"):
+            verify([rule], report)
