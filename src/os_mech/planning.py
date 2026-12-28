@@ -1,4 +1,4 @@
-"""Rigid tool access and reversible assembly orders for a specified set of approaches."""
+"""Rigid tool access, group motion and reversible assembly orders."""
 
 from __future__ import annotations
 
@@ -50,8 +50,19 @@ def _corners(box):
     return product(*zip(box["min"], box["max"], strict=True))
 
 
+def _displacement(path, fraction):
+    """World transform from the installed pose, shared by all members."""
+    turn = Frame.axis_angle(path["axis"], path["angle_deg"] * fraction)
+    pivot = path["pivot"]
+    delta = [
+        math.fsum((d * fraction, p, -q))
+        for d, p, q in zip(path["offset"], pivot, turn.direction(pivot), strict=True)
+    ]
+    return Frame(tuple(delta), turn.x, turn.z)
+
+
 class _Travel:
-    """The moving solid ends at its modeled pose. All other geometry stays fixed."""
+    """Parameter u=1 gives the installed pose. All other geometry stays fixed."""
 
     def __init__(self, shape, path, noise):
         self.body = shape
@@ -91,25 +102,22 @@ class _Travel:
         f = 1.0 - pose["u"]
         if f == 0:
             return self.body
-        turn = Frame.axis_angle(self.path["axis"], self.path["angle_deg"] * f)
-        pivot = self.path["pivot"]
-        delta = [
-            math.fsum((d * f, p, -q))
-            for d, p, q in zip(self.path["offset"], pivot, turn.direction(pivot), strict=True)
-        ]
-        return place(self.body, Frame(tuple(delta), turn.x, turn.z).to_dict())
+        return place(self.body, _displacement(self.path, f).to_dict())
 
 
-def _check_route(travel, obstacle, controls):
+def _route(travel, obstacle, controls, *, removal=False):
     travel.obstacle = obstacle
     check = {
         **controls,
         "left": "moving",
         "right": "stationary",
-        "start": {"u": 0.0},
-        "end": {"u": 1.0},
+        "start": {"u": 1.0 if removal else 0.0},
+        "end": {"u": 0.0 if removal else 1.0},
     }
-    result = motion._path(travel, check, {"u": 0.0})
+    return motion._path(travel, check, check["start"])
+
+
+def _route_summary(result):
     record = {k: result[k] for k in ("status", "coverage", "reason", "witness") if k in result}
     record.update(sample_count=len(result["samples"]), interval_count=len(result["intervals"]))
     if result["status"] == "pass":
@@ -117,6 +125,26 @@ def _check_route(travel, obstacle, controls):
     if result["status"] == "unknown":
         record["unresolved"] = [i for i in result["intervals"] if i["status"] != "bounded"][:8]
     return record
+
+
+def _check_route(travel, obstacle, controls):
+    return _route_summary(_route(travel, obstacle, controls))
+
+
+def check_group_motion(subject, request, *, positions=None):
+    """Check one specified rigid insertion or its reverse at a frozen assembly pose.
+
+    Partition all instances into moving, fixed and already removed. Optional named
+    seats apply only at the installed endpoint. See the group-motion guide.
+    """
+    from ._group_motion import evaluate
+    from .project import instantiate
+
+    if type(subject) is dict:
+        subject = instantiate(subject)
+    if not isinstance(subject, Assembly):
+        raise model.ModelError("unsupported_schema", "subject", "Group motion needs an assembly")
+    return evaluate(subject, request, positions)
 
 
 def _world(subject, positions):
