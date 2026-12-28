@@ -114,8 +114,23 @@ def resolved(value: float | Dual) -> float | Dual:
     return Dual(value.value, keep, value.error) if keep or value.error else value.value
 
 
-def row(value: float | Dual, width: int) -> list[float]:
-    result = [0.0] * width
+class Gradient(list[float]):
+    """One Jacobian row with a sparse error estimate for each derivative."""
+
+    __slots__ = ("uncertainty",)
+
+    uncertainty: dict[int, float]
+
+
+def row(value: float | Dual, width: int) -> Gradient:
+    result = Gradient([0.0] * width)
+    result.uncertainty = {}
+    if isinstance(value, Dual):
+        # For a component rounded to zero, retain the size of the discarded
+        # contribution. An exactly cancelled term adds no directional noise.
+        result.uncertainty = {
+            i: min(abs(slope), noise) for i, (slope, noise) in value.partials.items()
+        }
     value = resolved(value)
     if isinstance(value, Dual):
         for index, (slope, _) in value.partials.items():
