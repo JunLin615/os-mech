@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "hardware",
+  "args": {"item": "LCM095G-03-S", "installed_mm": 17, "detail": "wire"}
+}

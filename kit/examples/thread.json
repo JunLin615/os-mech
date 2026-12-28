@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "thread",
+  "args": {"designation": "SM1", "turns": 8}
+}

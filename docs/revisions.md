@@ -5,12 +5,10 @@ set of requirements to evaluate both. Use `revision` when a failed experiment sh
 leave a working part available for the next edit.
 
 ```python
-from pathlib import Path
+from os_mech import build, compare, example, revision
 
-from os_mech import build, compare, loads, revision
-
-plate = loads(Path("examples/plate.json").read_text(encoding="utf-8"))
-shaft = loads(Path("examples/shaft.json").read_text(encoding="utf-8"))
+plate = example("plate.json")
+shaft = example("shaft.json")
 before = build(plate, overrides={"bore": 10})
 after = build(plate)
 change = compare(before, after, shaft)

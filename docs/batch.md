@@ -32,13 +32,9 @@ feature later to reduce dependencies where the design allows it. The
 ## Python API
 
 ```python
-from pathlib import Path
-from os_mech import evaluate_batch, loads
+from os_mech import evaluate_batch, example
 
-def read(name):
-    return loads(Path(f"examples/{name}.json").read_text(encoding="utf-8"))
-
-plate, bores, shaft = read("plate"), read("bores"), read("shaft")
+plate, bores, shaft = example("plate.json"), example("bores.json"), example("shaft.json")
 warm = evaluate_batch(plate, bores, requirements=shaft)
 cold = evaluate_batch(plate, bores, requirements=shaft, max_features=0)
 for a, b in zip(warm["results"], cold["results"], strict=True):

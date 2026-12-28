@@ -9,7 +9,6 @@ from OCP.BRepAlgoAPI import BRepAlgoAPI_Check, BRepAlgoAPI_Common, BRepAlgoAPI_C
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
-from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeBox,
     BRepPrimAPI_MakeCylinder,
@@ -18,13 +17,15 @@ from OCP.BRepPrimAPI import (
 )
 from OCP.collections import List_TopoDS_Shape
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
-from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Message import Message_Messenger
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_SOLID
 from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
 
+from . import advanced
+from . import solids as composition
+from ._quadrature import signed_volume
 from .errors import KernelError
 
 _BOOLEAN = {"cut": BRepAlgoAPI_Cut, "fuse": BRepAlgoAPI_Fuse, "common": BRepAlgoAPI_Common}
@@ -46,9 +47,7 @@ def _occt_errors(code: str, feature: str | None = None) -> Iterator[None]:
 def volume(shape: TopoDS_Shape) -> float:
     """Volume of a closed, positively oriented solid, without tessellation."""
     with _occt_errors("volume_failed"):
-        props = GProp_GProps()
-        BRepGProp.VolumeProperties_s(shape, props, Eps=1e-9, OnlyClosed=True)
-        value = props.Mass()
+        value = signed_volume(shape)
         if not math.isfinite(value) or value <= 0:
             raise KernelError("invalid_volume", "Expected a finite positive solid volume")
         return value
@@ -105,6 +104,18 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op in advanced.OPERATIONS:
+        from ._advanced import make
+
+        return make(feature, shapes)
+    if op == "brep":
+        from ._exchange import make_brep
+
+        return make_brep(feature)
+    if op in composition.OPERATIONS:
+        from ._solids import make
+
+        return make(feature, shapes)
     if op in ("shell", "fillet", "chamfer"):
         from ._finishing import make
 
@@ -136,9 +147,14 @@ def _evaluate(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
         solids = list(_solids(shape))
         if len(solids) != 1:
             raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
-        if feature["op"] in ("loft", "sweep", "shell", "fillet", "chamfer") or isinstance(
-            feature.get("profile"), dict
-        ):
+        if feature["op"] in (
+            *advanced.OPERATIONS,
+            "loft",
+            "sweep",
+            "shell",
+            "fillet",
+            "chamfer",
+        ) or isinstance(feature.get("profile"), dict):
             # Topological validity alone can miss swept sections folding over the bend centre.
             if not BRepAlgoAPI_Check(solids[0], True, True).IsValid():
                 raise KernelError("invalid_geometry", "Solid failed the Boolean suitability check")

@@ -25,10 +25,16 @@ Issues = "https://github.com/JunLin615/os-mech/issues"
 dev = ["pytest>=8,<10", "ruff>=0.14,<1"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/os_mech"]
+include = ["/src/os_mech/**/*.py", "/docs/*.md", "/examples/**/*.json"]
+dev-mode-dirs = ["src"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src" = ""
+"docs" = "os_mech/_guides"
+"examples" = "os_mech/_examples"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/benchmarks", "/docs", "/README.md", "/CONTRIBUTING.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/tests", "/examples", "/benchmarks", "/docs", "/tools/portable", "/uv.lock", "/README.md", "/CONTRIBUTING.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

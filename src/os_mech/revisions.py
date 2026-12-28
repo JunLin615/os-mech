@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from .engine import Part, build
 from .errors import KernelError
 from .model import ModelError, resolve_requirements
+from .solids import dependencies
 
 
 def _changes(old: dict, new: dict) -> dict:
@@ -31,7 +32,7 @@ def _features(before: list[dict], after: list[dict]) -> tuple[dict, list[str]]:
     affected = set(added) | set(removed) | set(changed)
     for graph in (old, new):
         for name, node in graph.items():
-            if any(node.get(key) in affected for key in ("left", "right", "source")):
+            if any(key in affected for key in dependencies(node).values()):
                 affected.add(name)
     changes = {"added": added, "removed": removed, "changed": changed}
     if [key for key in old if key in new] != [key for key in new if key in old]:
@@ -157,7 +158,7 @@ class Revision:
             )
         if overrides:
             # Keep the source expressions so subsequent edits still drive those features.
-            source = {**source, "parameters": report["parameters"].copy()}
+            source = {**source, "parameters": {**source["parameters"], **overrides}}
         return Revision(part, source, self._requirements, report, report, diff)
 
 

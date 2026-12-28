@@ -1,0 +1,14 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "thermal_gap",
+  "args": {
+    "bore_mm": 100.002,
+    "shaft_mm": 100,
+    "bore_material": "6061",
+    "shaft_material": "304L",
+    "start_c": 30,
+    "end_c": 50,
+    "minimum_radial_mm": 0.001
+  }
+}

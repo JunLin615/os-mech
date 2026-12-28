@@ -4,7 +4,9 @@ import json
 import math
 from itertools import pairwise
 
-OPERATIONS: dict[str, tuple[str, ...]] = {
+from . import _advanced_fields, solids
+
+BASE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "box": ("origin", "size"),
     "cylinder": ("origin", "radius", "height"),
     "extrude": ("profile", "z", "height"),
@@ -18,6 +20,13 @@ OPERATIONS: dict[str, tuple[str, ...]] = {
     "shell": ("source", "openings", "thickness"),
     "fillet": ("source", "edges", "radius"),
     "chamfer": ("source", "edges", "distance"),
+}
+
+OPERATIONS = {
+    **BASE_OPERATIONS,
+    **solids.OPERATIONS,
+    **_advanced_fields.OPERATIONS,
+    "brep": ("data", "sha256"),
 }
 
 
@@ -186,10 +195,22 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
     op = _required(obj, "op", path)
     if type(op) is not str or op not in OPERATIONS:
         raise ModelError("unsupported_op", f"{path}.op", "Unsupported feature operation")
-    _fields(obj, path, ("id", "op", *OPERATIONS[op]), ("frame",))
+    _fields(
+        obj, path, ("id", "op", *OPERATIONS[op]), ("frame", *_advanced_fields.OPTIONAL.get(op, ()))
+    )
     node = {"id": name, "op": op}
     if "frame" in obj:
         node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
+    if op == "brep":
+        from .exchange import resolve_brep
+
+        return {**node, **resolve_brep(obj, path, params)}
+    if op in solids.OPERATIONS:
+        return {**node, **solids.resolve_feature(obj, path, params, seen, frames)}
+    if op in _advanced_fields.OPERATIONS:
+        from . import advanced
+
+        return {**node, **advanced.resolve_feature(obj, path, params, seen)}
     if op in ("loft", "sweep"):
         from .profiles import resolve_feature
 
@@ -221,18 +242,9 @@ def _resolve(design: dict, overrides: dict | None, path: str) -> dict:
         design, path, "os-mech/design/1", ("features", "result"), ("parameters", "frames", "datums")
     )
     param_path = _child(path, "parameters")
-    params = {}
-    for name, value in _object(doc.get("parameters", {}), param_path).items():
-        location = f"{param_path}.{name}"
-        _name(name, location)
-        if "=" in name:
-            raise ModelError("invalid_id", location, "Parameter names cannot contain '='")
-        params[name] = _literal(value, location)
-    if overrides is not None:
-        for name, value in _object(overrides, "overrides").items():
-            if name not in params:
-                raise ModelError("unknown_parameter", f"overrides.{name}", "Undeclared parameter")
-            params[name] = _literal(value, f"overrides.{name}")
+    from .parameters import resolve_parameters
+
+    params = resolve_parameters(doc.get("parameters", {}), overrides, param_path)
 
     resolved = {**doc, "parameters": params}
     if "frames" in doc:

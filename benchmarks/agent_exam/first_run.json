@@ -1,0 +1,240 @@
+{
+  "schema": "os-mech/agent-exam-first-run/1",
+  "sdk": {
+    "commit": "c0c19d3e76af7f5324b299b8e51df0d90f252378",
+    "wheel_sha256": "6216c1af22b1c7b6d8545b1542552540be58d9eeb55ffb8c4da6943e146baa93",
+    "os-mech": "0.1.0.dev0",
+    "cadquery-ocp-novtk": "8.0.1.2.0"
+  },
+  "model_billing": null,
+  "scope": {
+    "solver_sha256": "Archived solver before publication formatting. Earlier script revisions were unavailable.",
+    "bytes": "Original packet, archived solve.py and SOLUTION.md, and three primary outputs of the first complete build.",
+    "wall_seconds": "Solver process wall times including startup. Excludes authoring and independent grading.",
+    "errors": "Recorded trial errors, including discovery and diagnostics. Zero means no recorded errors.",
+    "independent_grade": "Independent replay of the submitted solver, including later verification refinements. Its design matched the first complete design byte for byte."
+  },
+  "cases": {
+    "offset-barrel": {
+      "brief_sha256": "0c6d24682f889e41f34263fee25f33d38b05f1ad276c008bbbf3c446591e1a83",
+      "solver_sha256": "f1aea2e5ad7edba382b328d5b50c2f152c2751d4addd9558d77ddcf1dbeacfe3",
+      "published_solver_sha256": "3bd555e026c38198904927b9cbf345ad9ad905bf29a7db0d9563014ee202125d",
+      "design_sha256": "dace987df664b33fb793731019a80b0cd01ff78e746f6579192d63e42ac8fae2",
+      "first_step_sha256": "04c4423c1314d4508ade095951027de3d6c5c4c3faab959e77d72ea5e4ab1525",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 0,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 7.1889162,
+        "replay": 7.4037731
+      },
+      "bytes": {
+        "brief.json": 1961,
+        "solve.py": 13614,
+        "SOLUTION.md": 3583,
+        "design.json": 3706,
+        "result.step": 40240,
+        "evidence.json": 3091
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "larger_ring",
+        "rejected": true
+      }
+    },
+    "fixture-bridge": {
+      "brief_sha256": "323f1e3260f31b25b12dac2503c3651e85c84a93fb966c16a7b363b6bdfb9399",
+      "stock_sha256": {
+        "near.step": "69c0e53746a0548fd1a503b4abd80f6c7e47d86689935a20af31f14d94c20da8",
+        "far.step": "92aeefeb075535bfcc5b4ba9abe8c74ed543a3dcbe21a5a3dad85c9a90d9229d"
+      },
+      "solver_sha256": "8c5f031a7e15a3a081f74210e3213a5243a749b81d526c0e3e001642db3b81da",
+      "published_solver_sha256": "44ba1e8c595ab912eb4d9334078faf9923e270351ff20929e27a33e5736913be",
+      "design_sha256": "590704a6a5a395105531aa9763cb3ac35551dbc9dfd25039f6e2fcaab8a90e49",
+      "first_step_sha256": "c53bd6f5681f1649fcecce2dede38d2afad11eb993c585df915027fcece7d5e1",
+      "first_invocation_status": "error",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 0,
+      "python_errors": 1,
+      "wall_seconds": {
+        "before_build_error": 2.8680968,
+        "first_design": 7.8645572,
+        "replay": 6.9417046
+      },
+      "bytes": {
+        "brief.json": 1757,
+        "near.step": 26620,
+        "far.step": 37024,
+        "solve.py": 18277,
+        "SOLUTION.md": 4593,
+        "design.json": 2044,
+        "result.step": 45148,
+        "evidence.json": 24504
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "displaced_key",
+        "rejected": true
+      },
+      "note": "The first invocation raised TypeError while comparing lists of section points. Converting the points to tuples allowed the first build."
+    },
+    "tilt-cell": {
+      "brief_sha256": "0553270faf4b7e75c71086a9ecf0f4cd13375eebcd994323fa348ea0fa254a5c",
+      "solver_sha256": "578c8241383212fdbe1ae6e78521e87312ea2d8eddddb3032f6733f06a404e1c",
+      "published_solver_sha256": "2b3ef7b7d8f370237aee3604b13959e273cf5048f4ee9cf534718c2be4f1cdba",
+      "design_sha256": "659ef169de4e0660f5eb9a59fcc3dcfe74775951b3bef35a0a0d82d17814faf3",
+      "first_step_sha256": "0618d2fafd6de936ef3969548328fc9ac33bb2dea723611412e50fb17051f72f",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 1,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 4.3125287,
+        "replay": 3.9186344
+      },
+      "bytes": {
+        "brief.json": 1642,
+        "solve.py": 13193,
+        "SOLUTION.md": 4378,
+        "design.json": 5147,
+        "result.step": 96907,
+        "evidence.json": 27976
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "smaller_deck",
+        "rejected": true
+      },
+      "note": "A pre-design CLI discovery query used a primitive where describe expected a task name. The replay added probes and an imported clearance check."
+    },
+    "gasket-case": {
+      "brief_sha256": "8b82d04e23110febe961560a2968d39dd3f68a0043bc00070f7db2e5054c1115",
+      "solver_sha256": "ee26afdf428e6c2eac6164ae802393502c22479e34860b3bc6973af0381ff731",
+      "published_solver_sha256": "102a43564aeac6337a275a4cbf2321c5c8b086ed0cd15fa5e4e91e38d6bbacf1",
+      "design_sha256": "bf5c0c491dfe2b012318e132abd6ed1ba989de95e5d67c82e08fdb085c7721d6",
+      "first_step_sha256": "83bbdc8fd2d87864b004f8f3ea46f4cb1fb55c34dd5ff6d50113c6dea326841f",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 0,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 2.5977465,
+        "replay": 3.0795696
+      },
+      "bytes": {
+        "brief.json": 1974,
+        "solve.py": 13606,
+        "SOLUTION.md": 4041,
+        "design.json": 5349,
+        "result.step": 136694,
+        "evidence.json": 9839
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "slot_in_base",
+        "rejected": true
+      }
+    },
+    "parallel-grip": {
+      "brief_sha256": "ef7fac9e8d9bfd2e81cd531a9654d5a52afaeac0749eb5b2f4d6f21996dea7d3",
+      "solver_sha256": "61f46f6fb01193479c94dc1f197937804b2e3ab1f5af821213310a98f8247817",
+      "published_solver_sha256": "a980f12ed2bb8cf808b5c272ad7b0921dfb5b5d8d0e87108ffd05bff0667fc31",
+      "design_sha256": "4b683af3c038f7683f74bacc72ef0ad458aaf7679bf6dc212e1077bfc438b81d",
+      "first_step_sha256": "ded40d2a28c9e6d7c82e81fcf892dd032e620492e3384c616df9f9665a662079",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 1,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 4.103,
+        "extra_checks": 3.939,
+        "replay": 3.755
+      },
+      "bytes": {
+        "brief.json": 1805,
+        "solve.py": 13900,
+        "SOLUTION.md": 4519,
+        "design.json": 4721,
+        "result.step": 88566,
+        "evidence.json": 9394
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "unrelieved",
+        "rejected": true
+      },
+      "note": "A separate diagnostic after the first build passed a positional pose to Assembly.report. The script later added sensor gaps and contact areas."
+    },
+    "duct-bracket": {
+      "brief_sha256": "6042866422a3cdd59f9b3fa6c6af0667de56a1fc2bdf0b12ceb9858f1b6848de",
+      "solver_sha256": "4828555d05a30f9821dbeb44a853cb6cb75ee37c4982ea2ac8c40c4d847a8141",
+      "published_solver_sha256": "c451aa6a83b6422189c429c690c49dd4b1d169828534ae8090c4bb4b2b5a86f7",
+      "design_sha256": "b1d57ef77de67a0ba47549370b542e6216ba2b6f09b4030ed715e255f9b39ff9",
+      "first_step_sha256": "f359e0ed200c23c631532eda2b98c5a8a22ff495dcc35bb527ab87b5fe81e0e4",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 0,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 2.865,
+        "replay": 2.664
+      },
+      "bytes": {
+        "brief.json": 1850,
+        "solve.py": 10563,
+        "SOLUTION.md": 4539,
+        "design.json": 5314,
+        "result.step": 99386,
+        "evidence.json": 6987
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "raised_port",
+        "rejected": true
+      },
+      "note": "The replay also copied the optional write-up into the output."
+    },
+    "step-rework": {
+      "brief_sha256": "9ab0c9a27bf68206e7262553bcea5741bc5daa16ac8bd46c8384e97270aae77a",
+      "stock_sha256": {
+        "donor.step": "77fb6af83f5f73c30b2a5c507182bad9503a4397d68f9714f5a907f8d719b36e"
+      },
+      "solver_sha256": "cc12a4660569c988d184319472e9e4948058abccb9da980e4eb9e873c9711961",
+      "published_solver_sha256": "03782a724dfb2a85840fffbbb69ea1ae9c9153783c12aa9b8adb8fc42cff572d",
+      "design_sha256": "3e50f66f74286e842b3812b938b9dd4db8f1493382c208b10adea3d89b19f9c6",
+      "first_step_sha256": "a28a047c7bdd4609b84334799c347166a8796f61fce2d86014d921b1671ea7b6",
+      "first_invocation_status": "pass",
+      "first_design_status": "pass",
+      "design_repair_iterations": 0,
+      "api_errors": 0,
+      "python_errors": 0,
+      "wall_seconds": {
+        "first_design": 3.4971355,
+        "extra_checks": 3.2153176,
+        "replay": 3.6056963
+      },
+      "bytes": {
+        "brief.json": 1469,
+        "donor.step": 33989,
+        "solve.py": 13722,
+        "SOLUTION.md": 3551,
+        "design.json": 8498,
+        "result.step": 40781,
+        "evidence.json": 23824
+      },
+      "independent_grade": {
+        "status": "pass",
+        "control": "reversed_recess",
+        "rejected": true
+      },
+      "note": "The submission added a shoulder probe and measured each removed region."
+    }
+  }
+}

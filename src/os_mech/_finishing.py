@@ -8,12 +8,10 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy, BRepBuilderAPI_MakeVertex
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
-from OCP.BRepGProp import BRepGProp
 from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeThickSolid
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeMap
 from OCP.collections import List_TopoDS_Shape
 from OCP.gp import gp_Pnt
-from OCP.GProp import GProp_GProps
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN, TopAbs_OUT, TopAbs_VERTEX
 from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS, TopoDS_Shape
@@ -108,10 +106,10 @@ def _finish_edges(feature: dict, shape: TopoDS_Shape) -> TopoDS_Shape:
 
 
 def _opening_area(face, cavity) -> float:
-    props = GProp_GProps()
+    from ._quadrature import area as surface_area
+
     overlap = _kernel._boolean("common", face, cavity)
-    BRepGProp.SurfaceProperties_s(overlap, props, Eps=1e-9)
-    area = props.Mass()
+    area = surface_area(overlap)
     if not math.isfinite(area) or area < 0:
         raise KernelError("shell_opening", "Could not verify opening area")
     return area

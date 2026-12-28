@@ -1,17 +1,15 @@
 # Rebuilding candidates with a feature cache
 
-`FeatureCache` keeps single-part geometry in memory for repeated edits. From
-the repository root, try the [motor bracket](../examples/bracket.json) against
+`FeatureCache` keeps single-part geometry in memory for repeated edits. Try
+the [motor bracket](../examples/bracket.json) against
 the same [mount requirements](../examples/mount.json) on every call.
 
 ```python
-from pathlib import Path
-
-from os_mech import loads
+from os_mech import example
 from os_mech.cache import FeatureCache
 
-design = loads(Path("examples/bracket.json").read_text(encoding="utf-8"))
-mount = loads(Path("examples/mount.json").read_text(encoding="utf-8"))
+design = example("bracket.json")
+mount = example("mount.json")
 cache = FeatureCache(max_features=32)
 for change in ({}, {"bolt_radius": 2.5}, {"shift": 3}, {}):
     report, stats = cache.evaluate(design, overrides=change, requirements=mount)

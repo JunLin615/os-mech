@@ -5,7 +5,8 @@ import json
 import sys
 from pathlib import Path
 
-from . import KernelError, ModelError, build, capabilities, loads
+from . import KernelError, ModelError, WorkerError, build, capabilities, loads
+from .tasks import verdict
 
 EXIT = {"pass": 0, "not_run": 0, "ok": 0, "empty": 0, "fail": 1, "error": 2, "unknown": 3}
 
@@ -48,6 +49,40 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("capabilities", help="List operations, units and versions")
+    actions.add_parser("describe", help="Show a task or a feature recipe").add_argument("op")
+    actions.add_parser("guide", help="Read a bundled guide").add_argument("topic")
+    sample = actions.add_parser(
+        "example", help="Print a feature design, runnable task or bundled JSON", allow_abbrev=False
+    )
+    sample.add_argument("name")
+    transfer = actions.add_parser(
+        "import", help="Import STEP or BREP as an editable document", allow_abbrev=False
+    )
+    transfer.add_argument("source", help="Binary source file, or - for stdin")
+    transfer.add_argument("--format", choices=["step", "brep"], action=_Once)
+    transfer.add_argument(
+        "--units", action=_Once, help="Required for BREP, source assertion for STEP"
+    )
+    transfer.add_argument("--repair", action="store_true")
+    transfer.add_argument("--timeout-s", type=float, action=_Once)
+    task = actions.add_parser("task", help="Run a JSON task or workflow", allow_abbrev=False)
+    task.add_argument("--timeout-s", type=float, action=_Once)
+    task.add_argument("--max-output-bytes", type=int, action=_Once)
+    task.add_argument("--in-process", action="store_true", help="Disable task subprocess limits")
+    audit = actions.add_parser(
+        "audit", help="Check nominal geometry against an independent audit", allow_abbrev=False
+    )
+    compile_action = actions.add_parser(
+        "compile", help="Bind a parametric project", allow_abbrev=False
+    )
+    explain = actions.add_parser(
+        "explain", help="List upstream drivers of a model", allow_abbrev=False
+    )
+    solve = actions.add_parser(
+        "solve", help="Solve a constrained sketch or linkage", allow_abbrev=False
+    )
+    for command in (sample, transfer, task, audit, compile_action, explain, solve):
+        command.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
     run = actions.add_parser(
         "run", help="Build a design and optionally check or export it", allow_abbrev=False
     )
@@ -93,7 +128,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     pick.add_argument(
         "--weights", action=_Once, nargs=3, type=float, required=True, metavar=("A", "B", "C")
     )
-    for command in (assembly, observe, pick):
+    for command in (run, assembly, observe, pick, audit):
         command.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
     section = actions.add_parser("section", help="Cut a part with a plane", allow_abbrev=False)
     plane = section.add_mutually_exclusive_group(required=True)
@@ -105,13 +140,39 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         probe.add_argument(
             option, nargs=3, action=_Once, required=True, type=float, metavar=("X", "Y", "Z")
         )
-    for command in (run, inspect, diff, assembly, section, probe, batch, observe, pick):
+    for command in (
+        run,
+        inspect,
+        diff,
+        assembly,
+        section,
+        probe,
+        batch,
+        observe,
+        pick,
+        task,
+        audit,
+        compile_action,
+        explain,
+        solve,
+    ):
         command.add_argument("design", help="Design JSON file, or - for stdin")
     batch.add_argument("candidates", help="Candidate batch JSON file, or - for stdin")
     pick.add_argument("packet", help="Observation JSON file, or - for stdin")
-    for command in (run, inspect, diff, section, probe, observe, pick):
+    for command in (
+        run,
+        inspect,
+        diff,
+        section,
+        probe,
+        observe,
+        pick,
+        audit,
+        compile_action,
+        solve,
+    ):
         command.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
-    for command in (run, diff, assembly, batch):
+    for command in (run, diff, assembly, batch, audit):
         command.add_argument(
             "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
         )
@@ -124,16 +185,15 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
 
 
 def _observation(args, design) -> dict:
-    from . import Assembly, observe, pick
+    from . import Assembly, instantiate, observe, pick
 
-    if design.get("schema") == "os-mech/assembly/1":
-        if args.set:
-            raise _UsageError("Use --position to change an assembly pose")
-        subject, pose = Assembly(design), _overrides(args.position, "--position")
+    subject = instantiate(design, overrides=_overrides(args.set))
+    if isinstance(subject, Assembly):
+        pose = _overrides(args.position, "--position")
     else:
         if args.position:
             raise _UsageError("A part has no joints. Use --set to change a part parameter")
-        subject, pose = build(design, overrides=_overrides(args.set)), None
+        pose = None
     if args.action == "pick":
         return pick(
             subject,
@@ -169,8 +229,62 @@ def _observation(args, design) -> dict:
 
 
 def _write_json(path: Path, document: dict) -> None:
+    text = json.dumps(document, allow_nan=False, separators=(",", ":"))
     with path.open("x", encoding="utf-8") as stream:
-        json.dump(document, stream, allow_nan=False, separators=(",", ":"))
+        stream.write(text)
+
+
+def _save(args, result, *, document=False):
+    if args.out is None:
+        return result
+    if document:
+        _write_json(args.out, result["document"])
+        return {
+            **{k: v for k, v in result.items() if k != "document"},
+            "path": str(args.out),
+            "document_schema": result["document"]["schema"],
+        }
+    _write_json(args.out, result)
+    return {
+        "schema": "os-mech/saved/1",
+        "status": verdict(result),
+        "path": str(args.out),
+        "result_schema": result.get("schema"),
+        "result_status": result.get("status"),
+        **({"error": result["error"]} if "error" in result else {}),
+    }
+
+
+def _transfer(args):
+    from . import import_cad
+
+    suffix = Path(args.source).suffix.lower()
+    kind = args.format or {".stp": "step", ".step": "step", ".brep": "brep"}.get(suffix)
+    if kind is None:
+        raise _UsageError("Use --format step or --format brep for stdin or an unknown extension")
+    data = sys.stdin.buffer.read() if args.source == "-" else Path(args.source).read_bytes()
+    result = import_cad(
+        data,
+        format=kind,
+        units=args.units,
+        repair=args.repair,
+        timeout_s=60 if args.timeout_s is None else args.timeout_s,
+    )
+    return _save(args, result, document=True)
+
+
+def _task(args, design):
+    from . import isolated_task, run_task
+
+    controls = {
+        k: getattr(args, k)
+        for k in ("timeout_s", "max_output_bytes")
+        if getattr(args, k) is not None
+    }
+    if args.in_process and controls:
+        raise _UsageError("Task limits require a separate process")
+    result = run_task(design) if args.in_process else isolated_task(design, **controls)
+    return _save(args, result)
 
 
 def _batch(args, design, requirements) -> dict:
@@ -216,12 +330,32 @@ def _run(argv: list[str] | None) -> dict:
     args = _parse(argv)
     if args.action == "capabilities":
         return capabilities()
+    if args.action == "describe":
+        from . import describe_task
+
+        return describe_task(args.op)
+    if args.action == "guide":
+        from . import guide
+
+        return guide(args.topic)
+    if args.action == "example":
+        from .samples import example
+
+        return _save(args, example(args.name))
+    if args.action == "import":
+        return _transfer(args)
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
     inputs = ("design", "requirements", "after", "plane", "candidates", "packet")
     if sum(getattr(args, k, None) == "-" for k in inputs) > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
     requirements = _read(req_path) if req_path is not None else None
+    if args.action == "task":
+        return _task(args, design)
+    if args.action == "explain":
+        from . import explain
+
+        return _save(args, explain(design))
     if args.action == "batch":
         return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
@@ -236,12 +370,51 @@ def _run(argv: list[str] | None) -> dict:
             _write_step(report, args.step, scene.step_bytes(positions=pose))
         return report
     overrides = _overrides(args.set)
+    if args.action == "compile":
+        from . import compile_project
+
+        return _save(args, compile_project(design, overrides=overrides), document=True)
+    if args.action == "solve":
+        from . import solve_linkage, solve_sketch
+
+        method = solve_linkage if design.get("schema") == "os-mech/linkage/1" else solve_sketch
+        return _save(args, method(design, overrides=overrides))
+    if args.action == "audit":
+        from . import audit
+
+        return _save(
+            args,
+            audit(
+                design,
+                requirements,
+                overrides=overrides,
+                positions=_overrides(args.position, "--position"),
+            ),
+        )
     if args.action == "diff":
         from .revisions import compare
 
         after = _read(after_path) if after_path is not None else design
         return compare(build(design), build(after, overrides=overrides), requirements)
-    part = build(design, overrides=overrides)
+    if args.action == "run":
+        from . import Assembly
+        from .project import _evaluate_source
+
+        positions = _overrides(args.position, "--position")
+        obj, report = _evaluate_source(
+            design, requirements, overrides=overrides, positions=positions
+        )
+        if args.step is not None:
+            data = (
+                obj.step_bytes(positions=positions)
+                if isinstance(obj, Assembly)
+                else obj.step_bytes()
+            )
+            _write_step(report, args.step, data)
+        return report
+    from .tasks import _part
+
+    part = _part(design, overrides)
     if args.action == "inspect":
         return part.inspect()
     if args.action == "section":
@@ -254,10 +427,7 @@ def _run(argv: list[str] | None) -> dict:
         from .sections import material_intervals
 
         return material_intervals(part, args.start, args.end)
-    report = part.report(requirements)
-    if args.step is not None:
-        _write_step(report, args.step, part.step_bytes())
-    return report
+    raise _UsageError("Unknown action")
 
 
 def _write_step(report: dict, path: Path, data: bytes) -> None:
@@ -279,9 +449,11 @@ def main(argv: list[str] | None = None) -> int:
             "status": "unknown",
             "error": {"code": exc.code, "feature": exc.feature, "message": str(exc)},
         }
+    except WorkerError as exc:
+        result = {"status": "unknown", "error": {"code": exc.code, "message": str(exc)}}
     except (_UsageError, OSError, UnicodeError) as exc:
         result = {"status": "error", "error": {"code": "input_output", "message": str(exc)}}
     except ImportError as exc:
         result = {"status": "unknown", "error": {"code": "backend_import", "message": str(exc)}}
     print(json.dumps(result, allow_nan=False, separators=(",", ":")))
-    return EXIT[result["status"]] if "status" in result else 0
+    return EXIT[verdict(result)]

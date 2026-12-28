@@ -42,11 +42,10 @@ returns `shell_thickness` at `cavity`. An edit can continue from the previous
 accepted state.
 
 ```python
-from pathlib import Path
-from os_mech import loads, revision
+from os_mech import example, revision
 
-design = loads(Path("examples/housing.json").read_text(encoding="utf-8"))
-rules = loads(Path("examples/rules/prototype.json").read_text(encoding="utf-8"))
+design = example("housing.json")
+rules = example("rules/prototype.json")
 base = revision(design, rules)
 bad = base.edit(overrides={"wall": 4})
 assert bad.error["feature"] == "cavity" and bad.part is base.part

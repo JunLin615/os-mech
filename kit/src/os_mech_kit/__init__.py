@@ -1,0 +1,37 @@
+"""Independent agent extensions for OS Mech."""
+
+from ._base import VERSION as __version__
+from ._data import catalog
+from .access import machining_access
+from .api import capabilities, example, guide, run
+from .drawing import annotate
+from .hardware import hardware
+from .holes import cut_hole, hole_tool
+from .joint import fastener_group, fastener_joint
+from .materials import expansion, mass, material, thermal_gap
+from .processes import process_check
+from .threads import thread, thread_pair, thread_solid
+
+__all__ = [
+    "__version__",
+    "annotate",
+    "capabilities",
+    "catalog",
+    "cut_hole",
+    "example",
+    "expansion",
+    "fastener_group",
+    "fastener_joint",
+    "guide",
+    "hardware",
+    "hole_tool",
+    "machining_access",
+    "mass",
+    "material",
+    "process_check",
+    "run",
+    "thermal_gap",
+    "thread",
+    "thread_pair",
+    "thread_solid",
+]

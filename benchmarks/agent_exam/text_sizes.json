@@ -1,0 +1,132 @@
+{
+  "schema": "os-mech/exam-text/1",
+  "encoding": "o200k_base",
+  "tiktoken": "0.14.0",
+  "cases": {
+    "offset-barrel": {
+      "brief.json": {
+        "bytes": 1961,
+        "sha256": "0c6d24682f889e41f34263fee25f33d38b05f1ad276c008bbbf3c446591e1a83",
+        "tokens": 466
+      },
+      "solve.py": {
+        "bytes": 14191,
+        "sha256": "3bd555e026c38198904927b9cbf345ad9ad905bf29a7db0d9563014ee202125d",
+        "tokens": 3850
+      },
+      "SOLUTION.md": {
+        "bytes": 3533,
+        "sha256": "58eb66c2c3e5703b02415fbe268b5f7823106fdf467e237148c387368b7d9378",
+        "tokens": 890
+      }
+    },
+    "fixture-bridge": {
+      "brief.json": {
+        "bytes": 1757,
+        "sha256": "323f1e3260f31b25b12dac2503c3651e85c84a93fb966c16a7b363b6bdfb9399",
+        "tokens": 350
+      },
+      "solve.py": {
+        "bytes": 19488,
+        "sha256": "44ba1e8c595ab912eb4d9334078faf9923e270351ff20929e27a33e5736913be",
+        "tokens": 5281
+      },
+      "SOLUTION.md": {
+        "bytes": 4554,
+        "sha256": "35fba3ec1d74f790f5be3bca89a99f11053554b90a9da94f4c1af588dbb15631",
+        "tokens": 1150
+      }
+    },
+    "tilt-cell": {
+      "brief.json": {
+        "bytes": 1642,
+        "sha256": "0553270faf4b7e75c71086a9ecf0f4cd13375eebcd994323fa348ea0fa254a5c",
+        "tokens": 415
+      },
+      "solve.py": {
+        "bytes": 13761,
+        "sha256": "2b3ef7b7d8f370237aee3604b13959e273cf5048f4ee9cf534718c2be4f1cdba",
+        "tokens": 3803
+      },
+      "SOLUTION.md": {
+        "bytes": 4378,
+        "sha256": "35f2e6a5f3b6442720b5ba18a269581e4a383eea3df16e90045f2b30bff8e548",
+        "tokens": 1258
+      }
+    },
+    "gasket-case": {
+      "brief.json": {
+        "bytes": 1974,
+        "sha256": "8b82d04e23110febe961560a2968d39dd3f68a0043bc00070f7db2e5054c1115",
+        "tokens": 451
+      },
+      "solve.py": {
+        "bytes": 14469,
+        "sha256": "102a43564aeac6337a275a4cbf2321c5c8b086ed0cd15fa5e4e91e38d6bbacf1",
+        "tokens": 3957
+      },
+      "SOLUTION.md": {
+        "bytes": 3770,
+        "sha256": "84493d15287dcefe2c2042dca0f30d494f12aa57f5ec58e28378a238f45a406c",
+        "tokens": 1000
+      }
+    },
+    "parallel-grip": {
+      "brief.json": {
+        "bytes": 1805,
+        "sha256": "ef7fac9e8d9bfd2e81cd531a9654d5a52afaeac0749eb5b2f4d6f21996dea7d3",
+        "tokens": 480
+      },
+      "solve.py": {
+        "bytes": 14920,
+        "sha256": "a980f12ed2bb8cf808b5c272ad7b0921dfb5b5d8d0e87108ffd05bff0667fc31",
+        "tokens": 4049
+      },
+      "SOLUTION.md": {
+        "bytes": 4421,
+        "sha256": "811932adb3480fe10769178eaba982faebb6aabf3538422174f255ef4dc7205d",
+        "tokens": 1160
+      }
+    },
+    "duct-bracket": {
+      "brief.json": {
+        "bytes": 1850,
+        "sha256": "6042866422a3cdd59f9b3fa6c6af0667de56a1fc2bdf0b12ceb9858f1b6848de",
+        "tokens": 483
+      },
+      "solve.py": {
+        "bytes": 11279,
+        "sha256": "c451aa6a83b6422189c429c690c49dd4b1d169828534ae8090c4bb4b2b5a86f7",
+        "tokens": 3342
+      },
+      "SOLUTION.md": {
+        "bytes": 4539,
+        "sha256": "4efd7e39cfce97e1d40eec3cb2da58bb43455d1e8f189e7cc160cbbece3e7034",
+        "tokens": 1343
+      }
+    },
+    "step-rework": {
+      "brief.json": {
+        "bytes": 1469,
+        "sha256": "9ab0c9a27bf68206e7262553bcea5741bc5daa16ac8bd46c8384e97270aae77a",
+        "tokens": 307
+      },
+      "solve.py": {
+        "bytes": 14623,
+        "sha256": "03782a724dfb2a85840fffbbb69ea1ae9c9153783c12aa9b8adb8fc42cff572d",
+        "tokens": 3929
+      },
+      "SOLUTION.md": {
+        "bytes": 3515,
+        "sha256": "03fa44558574699a9925c2d252664afdf51ab0f1ea3e224961f3faa17ace8979",
+        "tokens": 919
+      }
+    }
+  },
+  "artifact_token_totals": {
+    "brief.json": 2952,
+    "solve.py": 28211,
+    "SOLUTION.md": 7720
+  },
+  "reported_inference_usage": null
+}

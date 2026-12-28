@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "expansion",
+  "args": {"material_id": "6061", "length_mm": 100, "start_c": 20, "end_c": 50}
+}

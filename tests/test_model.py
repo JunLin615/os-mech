@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from os_mech.model import OPERATIONS, ModelError, loads, resolve, resolve_requirements
+from os_mech.model import BASE_OPERATIONS, ModelError, loads, resolve, resolve_requirements
 
 
 def box(**fields):
@@ -99,7 +99,7 @@ def test_every_operation_resolves_to_independent_plain_data():
     nodes = result["features"]
     assert isinstance(nodes, list)
     assert {node["op"]: tuple(sorted(node.keys() - {"op", "id"})) for node in nodes} == {
-        op: tuple(sorted(fields)) for op, fields in OPERATIONS.items()
+        op: tuple(sorted(fields)) for op, fields in BASE_OPERATIONS.items()
     }
     assert nodes[0]["size"] == [4.5, 2, 1]
     assert nodes[0]["origin"] == nodes[1]["origin"] == [0, 1, -1]

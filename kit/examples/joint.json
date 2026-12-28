@@ -1,0 +1,19 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "fastener_joint",
+  "args": {
+    "stock": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}
+      ],
+      "result": "blank"
+    },
+    "thickness_mm": 12,
+    "minimum_protrusion_mm": 1,
+    "minimum_clearance_mm": 0.15,
+    "nut_socket": {"outer_mm": 16, "height_mm": 22, "cavity_depth_mm": 12, "travel_mm": 24}
+  }
+}

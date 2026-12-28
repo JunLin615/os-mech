@@ -19,8 +19,8 @@ If the branch moved, keep the evidence with the revision that actually ran.
 
 | Job | Checks |
 | --- | --- |
-| Linux, Python 3.14 | Frozen development environment, pytest, Ruff lint and formatting. This job also runs alone for `focus`. |
-| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs pytest, replays M0 fixtures, builds its own wheel and tests the installed CLI in a fresh environment. |
+| Linux, Python 3.14 | Frozen development environment, separate core and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
+| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds two wheels and tests both installed CLIs in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
 about untested combinations. For a local wheel check, from a checkout with uv installed run
@@ -34,7 +34,28 @@ the wheel with its declared runtime dependencies and runs the installed `os-mech
 the checkout. It checks JSON output, two clearance decisions, a mounting interface edit,
 both insertion paths and STEP exports. It also checks a clipped shell, a wall
 rule, cold and incremental batch results, and a posed observation round trip.
+It reads an installed guide, builds a discovered feature recipe, checks a workflow
+and imports the plate from STEP to measure its volume and recheck its clearance.
+Only then does it install the matching kit. It reads the skill, guides and all
+operation examples, checks one fastener, a two-bolt fixture and an obstructed
+machining operation using only the installed kit inputs.
 It needs package access or a warm uv cache and leaves no release artifacts.
+
+The Linux 3.11 flight also rebuilds the [seven archived submissions](../benchmarks/agent_exam/README.md).
+For local replay use a fresh output path and check both the nominal bodies and
+the associated defective controls. The geometry grader uses a separate OCCT
+implementation of the checks and shares the underlying kernel. Replaying archived
+solutions measures reproducibility. A fresh blind trial must issue only the requested
+brief and stock to each author.
+
+```sh
+uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam-flight
+uv run --no-sync python -I -B examples/double_gauss/baffle.py --out out/baffle-flight
+```
+
+The [traced baffle](../examples/double_gauss/README.md) should clear 33 rays at
+7 mm radius and clip six at 6 mm. The smallest radius on the 0.01 mm grid for a
+0.25 mm radial margin should be 6.85 mm. Inspect the STEP replay separately.
 
 ## Check the result independently
 

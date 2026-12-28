@@ -1,0 +1,48 @@
+{
+  "schema": "os-mech/workflow/1",
+  "units": "mm",
+  "inputs": {
+    "sleeve": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "parameters": {"bore": 3.2, "wall": 1.8, "outside": {"op": "add", "args": ["$bore", "$wall"]}},
+      "features": [
+        {"id": "blank", "op": "cylinder", "origin": [0, 0, 0], "radius": "$outside", "height": 8},
+        {"id": "tool", "op": "cylinder", "origin": [0, 0, -1], "radius": "$bore", "height": 10},
+        {"id": "ring", "op": "cut", "left": "blank", "right": "tool"}
+      ],
+      "result": "ring"
+    },
+    "policy": {
+      "schema": "os-mech/audit/1",
+      "units": "mm",
+      "regions": [{
+        "id": "mandrel", "kind": "keep_empty", "minimum_mm": 0.1,
+        "region": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [{"id": "pin", "op": "cylinder", "origin": [0, 0, -1], "radius": 3, "height": 10}],
+          "result": "pin"
+        }
+      }],
+      "required": ["keepouts"]
+    }
+  },
+  "steps": [
+    {"id": "base", "op": "workspace",
+     "args": {"document": {"$from": ["inputs", "sleeve"]}, "policy": {"$from": ["inputs", "policy"]}}},
+    {"id": "edit", "op": "propose",
+     "args": {"base": {"$from": ["base"]}, "edits": [{"op": "replace", "path": ["parameters", "wall"], "value": 1.5}]}},
+    {"id": "surface", "op": "inspect",
+     "args": {"document": {"$from": ["edit", "snapshot", "source"]}}},
+    {"id": "measure", "op": "probe",
+     "args": {"document": {"$from": ["edit", "snapshot", "source"]}, "start": [0, 0, 4], "end": [6, 0, 4]}}
+  ],
+  "outputs": {
+    "revision": {"$from": ["edit", "snapshot", "revision_id"]},
+    "acceptance": {"$from": ["edit", "candidate_report", "status"]},
+    "volume_mm3": {"$from": ["surface", "volume_mm3"]},
+    "wall_mm": {"$from": ["measure", "intervals", 0, "thickness_mm"]},
+    "gap_mm": {"$from": ["edit", "candidate_report", "checks", {"id":"mandrel"}, "instances", 0, "gap_mm"]}
+  }
+}

@@ -4,13 +4,11 @@ Use `IsolatedWorker` for a series of local part designs that should share a feat
 cache while the calling program stays alive across native process failures.
 
 ```python
-from pathlib import Path
-
-from os_mech import loads
+from os_mech import example
 from os_mech.isolation import IsolatedWorker, WorkerError
 
-plate = loads(Path("examples/plate.json").read_text(encoding="utf-8"))
-shaft = loads(Path("examples/shaft.json").read_text(encoding="utf-8"))
+plate = example("plate.json")
+shaft = example("shaft.json")
 with IsolatedWorker(timeout_s=30, max_features=256) as worker:
     for bore in (11, 10.8, 11):
         try:

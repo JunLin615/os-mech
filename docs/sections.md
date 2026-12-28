@@ -5,12 +5,10 @@ measures every complete solid interval on a finite line segment. Both return JSO
 data with the resolved `design_id`.
 
 ```python
-from pathlib import Path
-
-from os_mech import Frame, build, loads
+from os_mech import Frame, build, example
 from os_mech.sections import material_intervals, section
 
-design = loads(Path("examples/sleeve.json").read_text(encoding="utf-8"))
+design = example("sleeve.json")
 part = build(design)
 cut = section(part, Frame(origin=(0, 0, 3)))
 assert cut["status"] == "ok"
@@ -64,7 +62,10 @@ ordered `intervals` list. Each interval contains the following measurements.
 | `thickness_mm` | Distance traversed inside this particular material interval |
 
 The kernel checks alternating entry and exit hits against the segment clipped to
-the solid and classifies the midpoint of every material interval and gap. A smooth
+the solid and classifies the midpoint of every material interval and gap. For a
+short probe far from the world origin it computes intersections near the segment
+midpoint to reduce round-off. Reported points stay in world coordinates, and the
+precision checks still use the original endpoints and segment length. A smooth
 parameter seam on a cylinder can be crossed. A transverse probe measures thickness
 along its direction. An oblique path can exceed the normal wall thickness. A rule
 about the minimum on this probe cannot establish a global minimum over the part.

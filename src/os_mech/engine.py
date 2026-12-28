@@ -13,8 +13,11 @@ from .interfaces import Query
 CONTACT_GUARD_MM = 1e-6
 
 
-def _identity(data: dict) -> str:
-    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+def _identity(data: object) -> str:
+    try:
+        encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise model.ModelError("invalid_type", "$", "Expected finite JSON data") from exc
     return "sha256:" + hashlib.sha256(encoded.encode("ascii")).hexdigest()
 
 
@@ -24,6 +27,10 @@ def _versions() -> dict[str, str]:
 
 def capabilities() -> dict:
     """Describe this installation without loading the native CAD backend."""
+    from ._advanced_fields import OPTIONAL
+    from .samples import DOCUMENTS
+    from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
+
     return {
         "versions": _versions(),
         "design": "os-mech/design/1",
@@ -31,6 +38,24 @@ def capabilities() -> dict:
         "report": "os-mech/report/1",
         "units": "mm",
         "operations": {op: list(fields) for op, fields in model.OPERATIONS.items()},
+        "optional_fields": {op: list(fields) for op, fields in OPTIONAL.items()},
+        "project": "os-mech/project/1",
+        "audit": "os-mech/audit/1",
+        "imports": ["step", "brep"],
+        "examples": {
+            "documents": list(DOCUMENTS),
+            "feature": "example FEATURE produces a design except brep, which needs import",
+            "task": "example TASK produces a task or workflow",
+        },
+        "tasks": {
+            "schema": TASK,
+            "workflow": WORKFLOW,
+            "max_steps": MAX_STEPS,
+            "workflow_bytes": MAX_BYTES,
+            "operations": task_index(),
+            "guides": guides(),
+            "discovery": ["describe OP", "guide TOPIC", "example NAME", "task REQUEST"],
+        },
         "checks": ["clearance", "interface", "wall"],
         "rules": "os-mech/rules/1",
         "profiles": ["polygon", "line", "arc"],
@@ -69,7 +94,7 @@ def capabilities() -> dict:
             "checks": ["clearance", "path"],
             "angles": "deg",
         },
-        "scope": "nominal solids, physical interfaces and articulated assemblies",
+        "scope": "headless solid design, assembly, engineering checks and bounded studies",
     }
 
 

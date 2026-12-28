@@ -1,0 +1,43 @@
+---
+name: os-mech-kit
+description: Build hardware and hole features, check nominal fits and tool access, estimate material effects, and bind drawing annotations in headless OS Mech.
+---
+
+# Use OS Mech Kit
+
+1. Run `os-mech-kit capabilities` and `os-mech-kit catalog`. Fetch a runnable request
+   with `os-mech-kit example OPERATION`. Try `os-mech-kit guide usage` for frames
+   and limits or `os-mech-kit guide sources` for provenance. Save the kit version,
+   catalog ID, operation inputs, independent requirements and source URLs with the result.
+2. Work in mm. For a hole the frame origin is the entry point, +Z points outward and
+   positive depth runs down −Z. Place a screw at its under-head plane. Keep complete
+   `os-mech/design/1` or `os-mech/assembly/1` documents for later edits.
+3. Send a single request to `os-mech-kit run -` via UTF-8 stdin. For example, compare
+   lens and camera registers with the following request.
+
+```json
+{"schema":"os-mech-kit/request/1","units":"mm","op":"thread_pair",
+ "args":{"left":"C","right":"CS","spacer_mm":5}}
+```
+
+4. For new hardware supply measured dimensions and an attributable `source`. Distinguish
+   installation envelopes, tapping pilots and illustrative helical grooves. Use a genuine
+   homogeneous solid for `mass`. Check the temperature interval before using expansion.
+5. To compare candidates retain the same limits, frame and obstructions. Run
+   `fastener_joint` for a through-bolt and `machining_access` for a straight plunge.
+   For a shared plate, send `fastener_group` one blank `stock`, all `joints` and common
+   `obstacles`. Supply an `id`, `thickness_mm` and entry frame per row. Inspect
+   `operations.fastener_group.joint_fields` for other options. Read the group status,
+   cutter pairs and final `audit.checks` even if each local check passes. Check the
+   seats on the finished plate and each tool against its neighbors. Record untested
+   nut sockets and the assumption that all hardware is already installed.
+   For repeated cuts keep each `operation_id` with its result. Check the whole passage
+   or protected floor in `footprint` and inspect holder access. For a milled pocket
+   inspect both `section_entry` and `floor_entry` at the requested probe position.
+6. Store complete records from `os_mech.catalog(part)` for `annotate`. Preserve the
+   drawing revision and nominal limits across edits. Inspect all candidates after an
+   ambiguous or split binding.
+7. Exit 0 includes data-only calls. Exit 1 means a criterion failed, 2 means invalid
+   input, and 3 means unresolved evidence. Report untested conditions alongside results.
+   Keep the candidate design separate from acceptance evidence. Only run trusted local
+   inputs with the native kernel.

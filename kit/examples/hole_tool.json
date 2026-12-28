@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "hole_tool",
+  "args": {"kind": "counterbore", "designation": "M6", "depth_mm": 12}
+}

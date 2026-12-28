@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "material",
+  "args": {"material_id": "6061"}
+}

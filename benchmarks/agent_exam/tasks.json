@@ -1,0 +1,108 @@
+{
+  "schema": "os-mech/exam/1",
+  "units": "mm",
+  "tasks": [
+    {
+      "id": "offset-barrel",
+      "brief": "Design a D-flat optical barrel that loads a witness window and a bonded retaining ring from the +Z end. The clear axis is parallel to Z through (1,-1) in world XY. The bond and installation tooling are out of scope. Use mm throughout.",
+      "deliverables": [
+        "Provide a rebuildable assembly with separate barrel, window and ring solids and an installed STEP export.",
+        "Report the flat-side wall, radial fit, axial play, aperture clearance and ring volume from the resulting geometry.",
+        "Check both prescribed insertion paths and give a collision witness for any blocked path. Cover the full accepted stroke by geometric bounds or a swept check."
+      ],
+      "constraints": [
+        "The barrel is the portion of a radius 17 cylinder about world Z with X <= 14.5 and Z in [0,20]. Cut a radius 8 throat over Z [0,3] and a radius 10.5 socket over Z [3,20], both on the clear axis. Keep at least 2.8 of material between socket and flat.",
+        "A radius 10, thickness 4 cylindrical window seats on the shoulder at Z = 3. A thickness 2 ring has outside diameter 20.5, inside diameter 16.4 and its lower face 0.15 above the installed window. All three components share the clear axis for their optical features.",
+        "Put two diametrically opposed diameter 1 through spanner holes parallel to Z in the ring at pitch radius 9.25. Choose their clocking. Preserve at least 0.45 ligament to each rim.",
+        "Keep a radius 7.75 straight beam cylinder free of barrel and ring material throughout Z [-1,21], with at least 0.20 surface clearance. The window occupies the beam by design.",
+        "Translate the ring coaxially from lower-face Z = 21 to its installed position with the window seated. Require at least 0.20 to barrel and 0.10 to window. Also assess the reverse-side approach from lower-face Z = -3 to the same installed position with the window absent. Keep the shoulder intact and report each direction separately."
+      ]
+    },
+    {
+      "id": "fixture-bridge",
+      "brief": "Transfer the common optical opening between two unfamiliar fixtures using one removable adapter plate. Inspect the supplied near.step and far.step as delivered in a shared world frame. Infer the location, shape and extent of their mating features from the solids. Use mm throughout.",
+      "deliverables": [
+        "Provide measured world-space interface data for both inputs, a rebuildable adapter, its STEP export and a posed three-component assembly or equivalent registered overlays.",
+        "Report clearances by individual projection, contact on both bearing lands, clear passage and adapter volume. Include evidence from the finished plate and unchanged fixtures."
+      ],
+      "constraints": [
+        "Keep both supplied solids and their poses unchanged. Start from a rectangular plate over X [-32,32] and Y [-20,20]. Its parallel bearing faces must touch the two broad inward-facing fixture planes. Infer their Z levels.",
+        "Match every inward projection with a separate blind pocket opening only onto the appropriate bearing face. Expand round profiles by 0.25 radially and rectangular profiles by 0.25 on each side with square corners. Add 0.40 depth beyond each tip. Preserve the original feature centres and directions.",
+        "Find the shared through-aperture axis. Cut a straight round passage through the plate with radius 0.40 greater than the larger of the two measured through-bore radii. Leave at least 2 of stock between separate cuts and between each cut and the plate perimeter.",
+        "Use only these pockets and passage. Keep both lands flush without positive-volume overlap with either fixture. Treat the land contacts separately from pocket clearances. Choose the measuring and construction method."
+      ]
+    },
+    {
+      "id": "tilt-cell",
+      "brief": "Make a manually adjustable single-axis optical cell in a fixed fork. Use a right-handed local coordinate system centred at C = (6,-4,24) in world coordinates with axes parallel to world axes. All dimensions below are in this local frame and in mm. Only the rigid tilt geometry is in scope.",
+      "deliverables": [
+        "Provide rebuildable fork and tilting cell solids, a revolute pose definition and a STEP assembly at +15 degrees.",
+        "Show the measured pivot, optical axis and clearances at -15, 0 and +15 degrees. Give conservative continuous bounds for the travel, including the beam through the fork."
+      ],
+      "constraints": [
+        "The fixed fork has a deck over X [-20,20], Y [-19,19], Z [-12,-8] with a radius 11 through opening centred on local Z. Fuse two cheeks over X [-4,4], Z [-8,5], with Y in [13,17] and [-17,-13]. Bore both cheeks at radius 2.3 on the Y axis.",
+        "The neutral cell is an annulus about local Z with outer radius 12, bore radius 8 and Z [-3,3]. Fuse radius 2 trunnions along Y from each side, reaching Y = -18 and +18. Choose their inner ends to overlap the annulus and preserve its bore. No separate axle through the opening.",
+        "Rotate the complete cell from -15 to +15 degrees about the +Y axis through C by the right-hand rule. Keep at least 0.20 between cell and fork at every angle.",
+        "Reserve a cylinder of radius 6.5 on the rotating optical axis, extending from -22 to +22 along that axis relative to C. Require at least 0.75 between this beam envelope and both solids over the full travel. Locking, actuation and optical performance are outside scope."
+      ]
+    },
+    {
+      "id": "gasket-case",
+      "brief": "Prepare a weather-resistant instrument enclosure concept with a continuous face gasket and hard lid stops. Model the closed geometry and the free gasket using the specified ideal volume-preserving rectangular section. Evaluate only geometric fit and continuity. Use mm throughout.",
+      "deliverables": [
+        "Provide rebuildable base, flat lid, free gasket and installed gasket geometries. Export the closed three-solid assembly to STEP with just the installed gasket.",
+        "Report the squeeze fraction, groove fill fraction, installed plan dimensions, side gaps, floor and land widths, and fastener alignment. Demonstrate an uninterrupted loop and no unintended material intersections."
+      ],
+      "constraints": [
+        "All rectangular outlines have sharp corners, are centred on world XY at (0,0) and have edges parallel to the axes. Dimensions are X by Y. The base is 92 by 66 over Z [0,24] with a 66 by 40 open cavity down to Z = 3. The 92 by 66 lid spans Z [24,27].",
+        "Machine a continuous rectangular ring groove from the base top, outer dimensions 78 by 52 and inner dimensions 70 by 44, depth 1.6. Keep an unbroken inner land at least 1.8 wide and at least 2 between groove and fastener holes.",
+        "Provide diameter 3.4 through holes in both rigid parts at all four combinations of X = +/-42 and Y = +/-29. Keep each at least 2 from the outer edge. No fasteners need modelling.",
+        "The free flat gasket is 2 thick with outer dimensions 77 by 51 and inner dimensions 71 by 45. At hard-stop closure it fills the groove height. Conserve gasket volume and keep the same midline rectangle, with uniform plan width shared equally to both sides of the midline. Leave at least 0.10 on each straight side of the groove.",
+        "Allow the intended lid-to-land, gasket-to-floor and gasket-to-lid contacts. Choose the feature sequence and continuity evidence. No other passages, seal ratings or material predictions are required."
+      ]
+    },
+    {
+      "id": "parallel-grip",
+      "brief": "Design a pair of identical reversible jaws for a small gripper with an off-centre travel sensor. The jaw bodies must clear the sensor along the complete stroke while centring a rectangular coupon. All coordinates are in mm.",
+      "deliverables": [
+        "Provide a rebuildable assembly with one jaw design used twice, a fixed guide with integral sensor and a separate stationary coupon. Export the closed pose to STEP.",
+        "Give open, halfway and closed poses, travel per jaw, contact areas and the least guide, sensor and coupon gaps over travel. Justify full stroke clearance and identify the intended contact at closure."
+      ],
+      "constraints": [
+        "Use a guide block over X [-33,33], Y [-13,13], Z [0,5]. Cut a top slot over X [-31,31], Y [-2.5,2.5] down to Z = 0.5. Fuse a vertical radius 1.5 sensor at (19,5) from Z = 5 to 12.",
+        "Define the right jaw in local coordinates with its clamping face at X = 0. Start with a block over X [0,6], Y [-6,6], Z [6,22] and an integral tongue over X [1,5], Y [-2,2], Z [1,6]. Retain the whole tongue and all block material from Z = 14 up. Choose a relief below Z = 14 within the block, leaving one connected solid.",
+        "For opening g, translate the right jaw by (g/2,0,0). Rotate that jaw design 180 degrees about local Z and translate by (-g/2,0,0) for the left jaw. Drive g linearly from 44 to 20 with no other motion.",
+        "The fixed coupon spans X [-10,10], Y [-5,5], Z [14,20]. Both jaws must meet the full matching coupon side faces at closure with no penetration. Require a positive gap to the coupon before closure.",
+        "Maintain at least 0.40 from each jaw to the guide including the sensor through the full stroke. The jaws may not overlap one another. No drive, force or friction model is needed."
+      ]
+    },
+    {
+      "id": "duct-bracket",
+      "brief": "Design a lightened one-piece fan bracket that also routes a cable through a right-angle bend. Keep the air path, tie access and cable envelope usable together. Use mm throughout. The assessment concerns geometry only.",
+      "deliverables": [
+        "Provide a rebuildable bracket, STEP part and inspectable air and cable keep-out geometry or equivalent geometric queries.",
+        "Report finished volume, lightening area, mounting and tie locations, bend centreline length and minimum clearances over the entire route. Distinguish the straight runs and the bend."
+      ],
+      "constraints": [
+        "Fuse a base over X [0,80], Y [0,50], Z [0,4] to a rear flange over X [0,80], Y [46,50], Z [4,28]. Cut a radius 15 vertical fan aperture centred at (24,22) and diameter 3.2 vertical holes at all four combinations of X in {7,41} and Y in {5,39}. Reserve a radius 14 vertical air cylinder through Z [-5,32] at the fan centre with at least 0.75 clearance to the bracket.",
+        "Cut a diameter 10 vertical cable port at (64,16) through the base and a diameter 10 horizontal port parallel to Y at X = 64, Z = 16 through the flange. Cut two rectangular vertical tie slots, size 3 along X and 8 along Y, through the base at XY centres (55,36) and (73,36).",
+        "Reserve a radius 4 circular cable envelope along a tangent centreline in the X = 64 plane. Start at (64,16,-8), rise to (64,16,4), turn toward +Y on a radius 12 quarter circle ending at (64,28,16), then run straight to (64,58,16). Maintain at least 0.75 clearance from all bracket material along the complete tube.",
+        "Choose one additional through-window parallel to Y in the flange. Keep its entire profile inside X [6,48], Z [8,24]. Retain a single solid of at most 18500 cubic mm. No other material removal is allowed. Ignore heat flow and cable stiffness."
+      ]
+    },
+    {
+      "id": "step-rework",
+      "brief": "Rework the supplied foreign solid donor.step for a replacement bushing. Locate the target from the imported geometry, retain the source coordinate system and preserve the other interfaces. Use mm throughout.",
+      "deliverables": [
+        "Provide a replayable edit that starts from the supplied file and a separate edited STEP. Retain the original file byte-for-byte. Record the source identity and geometric feature selections.",
+        "Report the measured target axis, base levels, old and new bore diameters, recess floor, new hole location and volume change. Reimport the output and show that the unrelated boss, its bore and the open corner survived."
+      ],
+      "constraints": [
+        "Identify the existing circular through hole in the flat region outside the raised boss. Enlarge its radius by 1 throughout the base without moving its axis.",
+        "Add a concentric flat-bottom counterbore of diameter 12 and depth 2 from the upper face of the main plate. Leave the counterbore open toward +Z.",
+        "Add one diameter 3 vertical through hole in the main plate whose centre is displaced by (+18,0) in XY from the target axis.",
+        "Apply only these three removals directly to the imported solid. Preserve all other material, its placement, the corner relief and the complete raised boss including its original coaxial hole. Choose the selection strategy without relying on input face numbering. Produce one valid connected solid."
+      ]
+    }
+  ]
+}

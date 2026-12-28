@@ -7,9 +7,9 @@ default joint coordinate at 40 mm.
 ```python
 from pathlib import Path
 
-from os_mech import Assembly, loads
+from os_mech import Assembly, example
 
-sleeve = loads(Path("examples/sleeve.json").read_text(encoding="utf-8"))
+sleeve = example("sleeve.json")
 scene = Assembly({
     "schema": "os-mech/assembly/1",
     "units": "mm",

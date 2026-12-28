@@ -1,0 +1,15 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "process_check",
+  "args": {
+    "design": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}],
+      "result": "blank"
+    },
+    "process": "cnc",
+    "limits": {"travel_mm": [80, 60, 30], "minimum_edge_mm": 0.2}
+  }
+}

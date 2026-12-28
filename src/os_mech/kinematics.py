@@ -87,9 +87,9 @@ def _instances(value: object, parts: dict) -> tuple[dict, list[str]]:
     return {name: nodes[name] for name in sorted(nodes)}, order
 
 
-def _build_part(name: str, design: dict) -> engine.Part:
+def _build_part(name: str, design: dict, builder=None) -> engine.Part:
     try:
-        return engine.build(design)
+        return engine.build(design) if builder is None else builder(name, design)
     except model.ModelError as exc:
         path = f"parts.{name}"
         if exc.path != "$":
@@ -147,12 +147,15 @@ class Mechanism:
     """A fixed assembly definition. Each query starts from its declared joint values."""
 
     def __init__(self, document: dict):
+        self._initialize(document)
+
+    def _initialize(self, document: dict, builder=None):
         doc = model._document(document, "", "os-mech/assembly/1", ("parts", "instances"))
         parts = model._object(doc["parts"], "parts")
         for name in parts:
             model._name(name, f"parts.{name}")
         self._nodes, self._order = _instances(doc["instances"], parts)
-        self._parts = {name: _build_part(name, parts[name]) for name in sorted(parts)}
+        self._parts = {name: _build_part(name, parts[name], builder) for name in sorted(parts)}
         self._local = {k: Frame.from_dict(n["frame"]) for k, n in self._nodes.items()}
         self._joints = {k: n["joint"] for k, n in self._nodes.items() if "joint" in n}
         self._assembly_id = engine._identity(
@@ -198,10 +201,10 @@ class Mechanism:
                 result[name] = _coordinate(value, self._joints[name]["limits"], location)
         return result
 
-    def _world(self, pose: dict) -> dict[str, Frame]:
+    def _world(self, pose: dict, *, order=None) -> dict[str, Frame]:
         world, residuals = {}, {}
         identity = Frame.identity()
-        for name in self._order:
+        for name in self._order if order is None else order:
             parent = self._nodes[name].get("parent")
             try:
                 world[name], residuals[name] = _compose(
@@ -249,7 +252,11 @@ class Mechanism:
         from ._placement import place
 
         part = self._parts[self._instance(instance_id)["part"]]
-        return place(part._shape, self.frames(positions)[instance_id].to_dict())
+        # A narrow-phase measurement may query two occurrences in a large scene.
+        # Compose only their ancestors, keeping the same rounding residuals.
+        chain = reversed(self._chain(instance_id))
+        frame = self._world(self.positions(positions), order=chain)[instance_id]
+        return place(part._shape, frame.to_dict())
 
     def _ball(self, part: str) -> tuple[tuple, float]:
         """Enclose the local solid in a ball from its exact-geometry bounding box."""

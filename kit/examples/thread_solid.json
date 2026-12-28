@@ -1,0 +1,13 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "thread_solid",
+  "args": {
+    "designation": "M6",
+    "length_mm": 4,
+    "radial_depth_mm": 0.5,
+    "sex": "internal",
+    "outer_mm": 10,
+    "flanks": {"root_width_mm": 0.25, "mouth_width_mm": 0.65}
+  }
+}

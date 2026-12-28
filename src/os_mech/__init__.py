@@ -2,16 +2,37 @@
 
 from typing import TYPE_CHECKING
 
+from .advanced import curve_point, flat_pattern, helix_point, surface_point
 from .assembly import Assembly
+from .audit import audit
 from .batch import evaluate_batch
 from .cache import FeatureCache
+from .diagnosis import diagnose, sensitivity
 from .engine import Part, build, capabilities
 from .errors import KernelError
+from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
+from .impact import change_impact
 from .isolation import IsolatedWorker, WorkerError
+from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
+from .optimization import optimize
+from .parameters import resolve_parameters
+from .planning import check_tool, plan_assembly
+from .project import compile_project, evaluate, explain, instantiate
+from .recipes import describe_feature
+from .references import catalog, resolve_reference
+from .repair import repair
 from .revisions import Revision, compare, revision
+from .samples import example
 from .sections import material_intervals, section
+from .session import DesignSession, evaluate_series
+from .sketch import solve_sketch
+from .solids import array_frames, body_assembly, build_bodies
+from .tasks import describe_task, guide, isolated_task, run_task
+from .tolerances import tolerance_report
+from .variation import robustness
+from .workspace import merge_designs, propose, rollback, workspace
 
 if TYPE_CHECKING:
     from .observation import observe, pick
@@ -28,6 +49,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "Assembly",
+    "DesignSession",
     "FeatureCache",
     "Frame",
     "IsolatedWorker",
@@ -36,14 +58,56 @@ __all__ = [
     "Part",
     "Revision",
     "WorkerError",
+    "array_frames",
+    "audit",
+    "body_assembly",
     "build",
+    "build_bodies",
     "capabilities",
+    "catalog",
+    "change_impact",
+    "check_tool",
     "compare",
+    "compare_cad",
+    "compile_project",
+    "curve_point",
+    "describe_task",
+    "describe_feature",
+    "diagnose",
+    "edit_bore",
+    "evaluate",
     "evaluate_batch",
+    "evaluate_series",
+    "example",
+    "explain",
+    "flat_pattern",
+    "guide",
+    "helix_point",
+    "import_cad",
+    "instantiate",
+    "isolated_task",
     "loads",
     "material_intervals",
+    "merge_designs",
     "observe",
+    "optimize",
     "pick",
+    "plan_assembly",
+    "propose",
+    "recognize",
+    "repair",
+    "resolve_parameters",
+    "resolve_reference",
     "revision",
+    "robustness",
+    "rollback",
+    "run_task",
     "section",
+    "sensitivity",
+    "solve_linkage",
+    "solve_sketch",
+    "surface_point",
+    "tolerance_report",
+    "trace_linkage",
+    "workspace",
 ]

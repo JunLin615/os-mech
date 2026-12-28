@@ -9,15 +9,14 @@ from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
-from OCP.BRepGProp import BRepGProp
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
 from OCP.gp import gp_Pnt
-from OCP.GProp import GProp_GProps
 from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Face, TopoDS_Shape
 
 from ._kernel import _occt_errors
+from ._quadrature import face_properties
 from .errors import KernelError
 from .interfaces import matches
 
@@ -79,10 +78,8 @@ class _Face:
     @cached_property
     def info(self) -> dict:
         with _occt_errors("surface_failed"):
-            props = GProp_GProps()
-            BRepGProp.SurfaceProperties_s(self.native, props, Eps=1e-9)
-            area = props.Mass()
-            centre = list(props.CentreOfMass().Coord())
+            area, point = face_properties(self.native)
+            centre = list(point.Coord())
             _finite(area, *centre)
             if area <= 0:
                 raise KernelError("surface_failed", "Expected a positive face area")
