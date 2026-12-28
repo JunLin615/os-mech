@@ -8,17 +8,20 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.ElSLib import ElSLib
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
-from OCP.gp import gp_Pnt
-from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_REVERSED
+from OCP.gp import gp_Pnt, gp_Pnt2d
+from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_IN, TopAbs_OUT, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Face, TopoDS_Shape
 
 from ._kernel import _occt_errors
 from ._quadrature import face_properties
 from .errors import KernelError
-from .interfaces import matches
+from .frames import _dot, _unit
+from .interfaces import BIND_MM, matches
 
 
 def _finite(*values: float) -> None:
@@ -105,6 +108,35 @@ class _Face:
                     raise KernelError("surface_failed", "Invalid point distance")
                 distances.append(distance)
         return distances
+
+    def measure_trim(self, selector: dict) -> dict:
+        """Measure a requested qualifier on the actual trim in part coordinates."""
+        with _occt_errors("datum_trim_failed"):
+            surface = BRepAdaptor_Surface(self.native)
+            row = {"bounds_mm": self.info["bounds_mm"]}
+            if "interior_point_mm" in selector:
+                plane = surface.Plane()
+                point = gp_Pnt(*selector["interior_point_mm"])
+                distance = plane.Distance(point)
+                _finite(distance)
+                uv = gp_Pnt2d(*ElSLib.Parameters_s(plane, point))
+                state = BRepClass_FaceClassifier(self.native, uv, 1e-6).State()
+                if distance <= BIND_MM and state not in (TopAbs_IN, TopAbs_OUT):
+                    raise KernelError("datum_boundary", "Cannot establish strict trim interior")
+                return {**row, "plane_distance_mm": distance, "interior": state == TopAbs_IN}
+
+            # Cylinder V is length along the native axis. Project both ends
+            # onto the directed selector, independent of seam and axis sense.
+            axis = _unit(selector["axis"])
+            a, b = self.support["point"], selector["point"]
+            origin = _dot([x - y for x, y in zip(a, b, strict=True)], axis)
+            scale = _dot(self.support["axis"], axis)
+            ends = (surface.FirstVParameter(), surface.LastVParameter())
+            span = sorted(origin + v * scale for v in ends)
+            _finite(*span)
+            if span[0] >= span[1] or 64 * max(map(math.ulp, (*a, *b, *ends, *span))) > BIND_MM:
+                raise KernelError("datum_precision", "Cannot determine axial trim limits")
+            return {**row, "axial_span_mm": span}
 
 
 class Catalog:

@@ -7,7 +7,7 @@ from copy import copy
 
 from . import engine, model
 from .frames import _triple
-from .mates import _bind, check_mate
+from .mates import _bind, check_mate, land_names, seat_endpoint
 from .planning import _corners
 
 # For nominal contact and face measurements only. Never widen the solid support.
@@ -26,23 +26,21 @@ def resolve_seats(obj, inventory):
         name = model._new_id(raw, path, seen)
         seen.add(name)
         seat = {"id": name}
-        for role in ("moving", "fixed"):
-            location = path + "." + role
-            end = model._object(raw[role], location)
-            model._fields(end, location, ("instance", "datum"))
-            key = model._name(end["instance"], location + ".instance")
-            if key not in inventory[role]:
-                raise model.ModelError("invalid_pair", location, f"Expected a {role} instance")
-            datum = model._name(end["datum"], location + ".datum")
-            seat[role] = {"instance": key, "datum": datum}
-        pair = seat["moving"]["instance"], seat["fixed"]["instance"]
-        if pair in pairs:
-            raise model.ModelError("duplicate_pair", path, "Supply all stations in one seat")
         location = path + ".stations_mm"
-        seat["stations_mm"] = [
+        stations = [
             list(_triple(p, f"{location}[{j}]"))
             for j, p in enumerate(model._array(raw["stations_mm"], location))
         ]
+        for role in ("moving", "fixed"):
+            location = path + "." + role
+            end = seat_endpoint(raw[role], location, len(stations))
+            if end["instance"] not in inventory[role]:
+                raise model.ModelError("invalid_pair", location, f"Expected a {role} instance")
+            seat[role] = end
+        pair = seat["moving"]["instance"], seat["fixed"]["instance"]
+        if pair in pairs:
+            raise model.ModelError("duplicate_pair", path, "Supply all stations in one seat")
+        seat["stations_mm"] = stations
         pairs[pair] = seat
     return pairs
 
@@ -81,7 +79,7 @@ def _select_trims(stage, seat, evidence):
         key = stage.scene._nodes[name]["part"]
         original = stage.queries[key]
         local = queries.setdefault(key, copy(original))
-        if status != "ambiguous":
+        if status != "ambiguous" or "interior_point_mm" in original._datums[datum]:
             continue
         _, candidates = original._binding(datum)
         inverse = stage.frames[name].inverse()
@@ -106,7 +104,7 @@ def _world_box(face, frame):
     return [(min(values), max(values)) for values in zip(*corners, strict=True)]
 
 
-def _support_faces(stage, end, bound, row, axis, direction, plane):
+def _support_faces(stage, end, bindings, row, axis, direction, plane):
     """Cover all possible axial extremes, including faces outside the seat."""
     from ._swept_faces import advances
 
@@ -114,14 +112,17 @@ def _support_faces(stage, end, bound, row, axis, direction, plane):
     frame = stage.frames[name]
     key = stage.scene._nodes[name]["part"]
     query = stage.queries[key]
-    datum = query._datums[end["datum"]]
-    anchor = frame.point(datum["point"])
-    row["datum_coordinate_mm"] = anchor[axis]
-    row["normal_residual"] = math.dist(bound[1], direction)
-    if row["normal_residual"] > _NORMAL_ROUNDOFF:
-        return None, "not_outward_normal"
-    if row["datum_coordinate_mm"] != plane:
-        return None, "datum_off_plane"
+    selected = {}
+    for label, bound in bindings.items():
+        land = row["lands"][label] if "lands" in row else row
+        anchor = frame.point(query._datums[label]["point"])
+        land["datum_coordinate_mm"] = anchor[axis]
+        land["normal_residual"] = math.dist(bound[1], direction)
+        if land["normal_residual"] > _NORMAL_ROUNDOFF:
+            return None, "not_outward_normal"
+        if land["datum_coordinate_mm"] != plane:
+            return None, "datum_off_plane"
+        selected[bound[2]] = (bound, anchor, land)
 
     faces = []
     for index, face in enumerate(query._catalog._faces):
@@ -133,7 +134,8 @@ def _support_faces(stage, end, bound, row, axis, direction, plane):
             continue
         box = _world_box(face, frame)
         extent = box[axis][1 if direction[axis] > 0 else 0]
-        if face is bound[2]:
+        if face in selected:
+            bound, anchor, land = selected[face]
             # Bound the distance of the entire trimmed plane from the common
             # nominal plane. Do not absorb any axial offset of parallel planes.
             p, normal = bound[:2]
@@ -149,7 +151,7 @@ def _support_faces(stage, end, bound, row, axis, direction, plane):
                 math.fsum((q - c) * n for q, c, n in zip(p, anchor, normal, strict=True))
             )
             anchor_limit = min(limit, 2 * math.ulp(max(1.0, abs(plane))))
-            row.update(
+            land.update(
                 face=index,
                 plane_deviation_bound_mm=deviation,
                 roundoff_limit_mm=limit,
@@ -164,8 +166,12 @@ def _support_faces(stage, end, bound, row, axis, direction, plane):
             extent = frame.point(surface["point"])[axis]
         faces.append((index, extent, box))
     row["facing_count"] = len(faces)
-    if "face" not in row:
+    if any("face" not in land for _, _, land in selected.values()):
         return None, "support_not_established"
+    if "lands" in row:
+        row["plane_deviation_bound_mm"] = max(
+            land["plane_deviation_bound_mm"] for land in row["lands"].values()
+        )
     return faces, None
 
 
@@ -270,7 +276,11 @@ def verify_seat(stage, seat, result):
         "trim_mm": _WITNESS_MM,
         "stations_mm": seat["stations_mm"],
     }
-    queries = _select_trims(stage, seat, evidence) if stage.straight else stage.queries
+    # Explicit assignments must resolve without the single-seat trim fallback.
+    grouped = any("station_datums" in seat[role] for role in ("fixed", "moving"))
+    queries = (
+        _select_trims(stage, seat, evidence) if stage.straight and not grouped else stage.queries
+    )
     mate = evidence["mate"] = check_mate(
         stage.scene, stage.pose, stage.frames, rule, "seat", queries
     )
@@ -287,23 +297,45 @@ def verify_seat(stage, seat, result):
     support = evidence["support"] = {"axis": "XYZ"[axis], "normal": normal}
     bindings = {}
     for role, side in (("fixed", 1), ("moving", -1)):
-        _, bound = _bind(stage.scene, stage.frames, seat[role], role, queries)
-        bindings[role] = bound
-        box = stage.boxes[seat[role]["instance"]]
+        end = seat[role]
+        bindings[role] = {}
+        box = stage.boxes[end["instance"]]
         extent = [box[k][axis] for k in ("min", "max")]
         row = support[role] = {
-            "world_normal": list(bound[1]),
-            "face_coordinate_mm": bound[0][axis],
             "range_mm": extent,
             "support_mm": extent[1 if sign * side > 0 else 0],
-            "interior": _interior(bound, seat["stations_mm"]),
         }
-        if not stage.straight and row["world_normal"] != [side * c for c in normal]:
-            return finish("unknown", "not_outward_normal")
-        if not all(row["interior"]):
-            return finish("unknown", "seat_trim_boundary")
-        if not stage.straight and abs(row["face_coordinate_mm"] - row["support_mm"]) > _WITNESS_MM:
-            return finish("unknown", "support_not_established")
+        assignments = {}
+        for i, label in enumerate(land_names(end, len(seat["stations_mm"]))):
+            assignments.setdefault(label, []).append(i)
+        for label, indices in assignments.items():
+            single = {"instance": end["instance"], "datum": label}
+            _, bound = _bind(stage.scene, stage.frames, single, role, queries)
+            bindings[role][label] = bound
+            land = row
+            if "station_datums" in end:
+                land = row.setdefault("lands", {})[label] = {"station_indices": indices}
+            land.update(
+                world_normal=list(bound[1]),
+                face_coordinate_mm=bound[0][axis],
+                interior=_interior(bound, [seat["stations_mm"][i] for i in indices]),
+            )
+            if not stage.straight and land["world_normal"] != [side * c for c in normal]:
+                return finish("unknown", "not_outward_normal")
+            if not all(land["interior"]):
+                return finish("unknown", "seat_trim_boundary")
+            if not stage.straight:
+                # One touching rail can hide a small step on a second rail.
+                # In a multi-land seat require each plane at the exact support.
+                allowance = 0 if grouped else _WITNESS_MM
+                if abs(land["face_coordinate_mm"] - row["support_mm"]) > allowance:
+                    return finish("unknown", "support_not_established")
+                if grouped:
+                    key = stage.scene._nodes[end["instance"]]["part"]
+                    anchor = queries[key]._datums[label]["point"]
+                    land["datum_coordinate_mm"] = stage.frames[end["instance"]].point(anchor)[axis]
+                    if land["datum_coordinate_mm"] != row["support_mm"]:
+                        return finish("unknown", "datum_off_plane")
 
     if stage.straight:
         return finish(*_local_support(stage, seat, bindings, support, axis, normal))
