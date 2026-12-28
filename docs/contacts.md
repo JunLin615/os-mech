@@ -45,7 +45,9 @@ between the measured exit and the next material on the right. The check
 compares both ray distances and boundary points projected onto the normal.
 It rechecks the measured crossings on the line defined by the original
 station and normal, keeping station differences unrounded until the limits
-are tested. This also applies when a short probe has to extend through a
+are tested. Parent frames, pivot rotations and slides use the same
+[placement calculation](intervals.md#precision-on-a-long-line) as interval
+queries. This also applies when a short probe has to extend through a
 distant part of the stock. A grazing intersection that cannot be matched
 to the measured trim stays unresolved. Probe depth on
 **each** side must exceed the sum of those limits plus four contact guards.
