@@ -343,6 +343,36 @@ def test_worker_rejects_stale_trim_evidence_even_with_the_new_selector_and_ids(s
         decode()
 
 
+def test_a_pick_over_a_hole_cannot_reuse_a_pass_inside_the_same_face_bounds():
+    doc = bracket(Frame.identity())
+    surface = dict(type="plane", point=[0, 0, 10], normal=[0, 0, 1])
+    doc["datums"] = dict(roof={**surface, "interior_point_mm": [3, 0, 10]})
+    criteria = requirement("roof", surface, surface_points=[[3, 0, 10]])
+    cache = FeatureCache()
+    old, _ = cache.evaluate(doc, requirements=criteria)
+    doc["datums"]["roof"]["interior_point_mm"] = [0, 0, 10]
+    current, stats = cache.evaluate(doc, requirements=criteria)
+    assert old["status"] == "pass" and current["status"] == "fail"
+    for key in ("status", "checks"):
+        current[key] = old[key]
+    for key in ("status", "candidates", "trim_measurements"):
+        current["datums"]["roof"][key] = old["datums"]["roof"][key]
+    request = dict(id=1, design=doc, overrides=None, requirements=criteria)
+    assert not isolation._matches_input(current, stats, request)
+
+
+def test_axial_endpoint_is_required_even_with_a_plausible_enclosing_box():
+    frame = Frame.axis_angle([1, 3, 2], 41, origin=[1, 4, -7])
+    doc = bracket(frame)
+    doc["datums"]["ear"]["axial_range_mm"] = [0.25, 1.75]
+    report, stats = FeatureCache().evaluate(doc)
+    request = dict(id=1, design=doc, overrides=None, requirements=None)
+    assert isolation._matches_input(report, stats, request)
+    record = report["datums"]["ear"]["trim_measurements"][0]
+    record["axial_endpoints_mm"].reverse()
+    assert not isolation._matches_input(report, stats, request)
+
+
 @pytest.mark.parametrize("change", ["reversed", "short", "boolean", "distance"])
 def test_worker_checks_each_trim_box_and_plane_distance(change):
     doc = rails()

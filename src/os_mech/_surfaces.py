@@ -87,7 +87,8 @@ def _axial_span(native, selector, world_box):
 
     # A box only encloses the trim. Confirm each end with a closest point
     # on the face from a parallel probe plane one millimetre beyond the box.
-    span = []
+    span, witnesses = [], []
+    to_part = transform.Inverted()
     for limit, sign in ((low[2], -1), (high[2], 1)):
         axes = gp_Ax3(gp_Pnt(0, 0, limit + sign), gp_Dir(0, 0, 1), gp_Dir(1, 0, 0))
         probe = BRepBuilderAPI_MakeFace(
@@ -96,14 +97,17 @@ def _axial_span(native, selector, world_box):
         query = BRepExtrema_DistShapeShape(face, probe.Face())
         if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
             raise KernelError("datum_trim_failed", "Cannot witness axial trim limit")
-        end = query.PointOnShape1(1).Z()
-        _finite(end, query.Value())
+        point = query.PointOnShape1(1)
+        end = point.Z()
+        witness = list(point.Transformed(to_part).Coord())
+        _finite(end, query.Value(), *witness)
         if abs(end - limit) > BIND_MM or abs(query.Value() - 1) > BIND_MM:
             raise KernelError("datum_precision", "Axial trim limit is unconfirmed")
         span.append(end)
+        witnesses.append(witness)
     if span[0] >= span[1]:
         raise KernelError("datum_precision", "Cannot determine axial trim limits")
-    return span
+    return {"axial_span_mm": span, "axial_endpoints_mm": witnesses}
 
 
 class _Face:
@@ -157,9 +161,14 @@ class _Face:
                 state = BRepClass_FaceClassifier(self.native, uv, 1e-6).State()
                 if distance <= BIND_MM and state not in (TopAbs_IN, TopAbs_OUT):
                     raise KernelError("datum_boundary", "Cannot establish strict trim interior")
-                return {**row, "plane_distance_mm": distance, "interior": state == TopAbs_IN}
+                return {
+                    **row,
+                    "sample_point_mm": list(point.Coord()),
+                    "plane_distance_mm": distance,
+                    "interior": state == TopAbs_IN,
+                }
 
-            return {**row, "axial_span_mm": _axial_span(self.native, selector, row["bounds_mm"])}
+            return {**row, **_axial_span(self.native, selector, row["bounds_mm"])}
 
 
 class Catalog:

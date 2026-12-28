@@ -73,8 +73,12 @@ Keep the independent `expect` and `surface_points` criteria below unchanged.
   boundary yields `unknown`. Multiple matching interiors remain ambiguous.
 
 For a completed query, `trim_measurements` records all analytic matches before
-filtering. Each has `bounds_mm` and either `axial_span_mm` or
-`plane_distance_mm` with `interior`. The `candidates` list contains the
+filtering. Each has `bounds_mm`. Cylinders provide `axial_span_mm` and
+two part-space `axial_endpoints_mm` that realize its limits. Plane records
+bind `plane_distance_mm` and `interior` to the measured `sample_point_mm`.
+These witnesses allow the parent process to check which query the worker
+measured, even for a point inside a face's bounding box but over a hole.
+The `candidates` list contains the
 surviving faces. A selection never depends on the order of the list.
 
 In an assembly audit, a `seats` mate can assign separate planes to its

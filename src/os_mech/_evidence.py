@@ -95,6 +95,19 @@ def _plausible_span(selector, record, low, high):
     tolerance = 64 * max(map(math.ulp, (1.0, *low, *high, *origin, start, end)))
     if start >= end or tolerance > interfaces.BIND_MM:
         return False
+    endpoints = model._array(record["axial_endpoints_mm"], "axial_endpoints_mm")
+    if len(endpoints) != 2:
+        return False
+    for position, value in zip(endpoints, (start, end), strict=True):
+        point = model._vector(position, "endpoint", {}, 3)
+        if not all(
+            a - interfaces.BIND_MM <= p <= b + interfaces.BIND_MM
+            for p, a, b in zip(point, low, high, strict=True)
+        ):
+            return False
+        projection = math.fsum((p - o) * n for p, o, n in zip(point, origin, axis, strict=True))
+        if abs(projection - value) > tolerance:
+            return False
     intervals = [
         sorted(((a - p) * n, (b - p) * n))
         for a, b, p, n in zip(low, high, origin, axis, strict=True)
@@ -138,7 +151,9 @@ def _trim_binding(datum):
             if not _plausible_span(selector, record, low, high):
                 return False
         elif (
-            type(record["interior"]) is not bool
+            list(model._vector(record["sample_point_mm"], "sample_point_mm", {}, 3))
+            != list(selector["interior_point_mm"])
+            or type(record["interior"]) is not bool
             or model._literal(record["plane_distance_mm"], "plane_distance_mm") < 0
         ):
             return False
