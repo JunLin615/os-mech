@@ -48,6 +48,20 @@ def smoke(work: Path) -> None:
     examples = ROOT / "examples"
     if not invoke("guide", "audit")["text"].strip():
         raise ValueError("Missing bundled audit guide")
+    for op, expected in (
+        ("check_paths", "clear"),
+        ("probe_segments", "clear"),
+        ("check_group_motion", "pass"),
+        ("check_gauges", "pass"),
+        ("axial_profile", "ok"),
+    ):
+        request = work / (op + ".json")
+        invoke("example", op, "--out", request)
+        if invoke("task", request)["status"] != expected:
+            raise ValueError(f"Unexpected result for installed task {op}")
+    for topic in ("probes", "group-motion", "gauges", "axial-profile", "numbers"):
+        if not invoke("guide", topic)["text"].strip():
+            raise ValueError(f"Missing bundled guide {topic}")
     recipe = invoke("describe", "cylinder")
     if invoke("example", "cylinder") != recipe["example"]:
         raise ValueError("Installed operation example differs from its description")
@@ -211,6 +225,9 @@ def smoke(work: Path) -> None:
         raise ValueError("Unexpected fastener stack or access result")
     if kit_case("fastener_group")["status"] != "pass":
         raise ValueError("Unexpected fixture access failure")
+    driver = kit_case("driver_access")
+    if driver["status"] != "pass" or driver["match"]["flats"]["confirmed_walls"] != 6:
+        raise ValueError("Installed hex driver did not match the actual socket")
     blocked_cut = kit_case("machining_access", expected=1)
     if blocked_cut["status"] != "fail":
         raise ValueError("The holder obstruction was missed")
