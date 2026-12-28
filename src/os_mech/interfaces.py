@@ -100,11 +100,17 @@ def _deviation(actual: dict, expected: dict) -> dict:
     return result
 
 
+def _at_most(measured: float, limit: float) -> bool:
+    # Subtracting two world coordinates can round a boundary value upward.
+    # Cap both relative and absolute slack. A zero limit stays exact.
+    return measured - limit <= min(1e-9, limit * 1e-11)
+
+
 def _within(deviation: dict, mm: float, degrees: float) -> bool:
     return (
-        deviation["offset_mm"] <= mm
-        and deviation["angle_deg"] <= degrees
-        and deviation.get("radius_error_mm", 0) <= mm
+        _at_most(deviation["offset_mm"], mm)
+        and _at_most(deviation["angle_deg"], degrees)
+        and _at_most(deviation.get("radius_error_mm", 0), mm)
     )
 
 
@@ -187,7 +193,7 @@ class Query:
             if "surface_points" in check:
                 distances = face.point_distances(check["surface_points"])
                 record["surface_distances_mm"] = distances
-                if max(distances) > check["tolerance_mm"]:
+                if not _at_most(max(distances), check["tolerance_mm"]):
                     return {**record, "status": "fail", "reason": "surface_point_mismatch"}
             return {**record, "status": "pass", "reason": "interface_preserved"}
         except KernelError as exc:

@@ -1,0 +1,33 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "jaw": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "solid", "op": "box", "origin": [-1, -2, 0], "size": [2, 4, 2]}],
+      "result": "solid"
+    },
+    "stop": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "solid", "op": "box", "origin": [6.5, -1, -1], "size": [1, 2, 4]}],
+      "result": "solid"
+    }
+  },
+  "instances": [
+    {"id": "stop", "part": "stop"},
+    {
+      "id": "left",
+      "part": "jaw",
+      "frame": {"origin": [-11, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+      "joint": {"type": "prismatic", "axis": [1, 0, 0], "limits": [0, 8], "value": 8}
+    },
+    {
+      "id": "right",
+      "part": "jaw",
+      "frame": {"origin": [11, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+      "joint": {"type": "prismatic", "axis": [-1, 0, 0], "limits": [0, 8], "value": 8}
+    }
+  ]
+}

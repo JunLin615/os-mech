@@ -83,6 +83,27 @@ a failed interface check. A split face returns all matching candidates for inspe
 See [work planes](docs/frames.md), [named interfaces](docs/interfaces.md) and
 [recoverable edits](docs/revisions.md).
 
+## Can the part get there?
+
+The [retaining ring](examples/barrel.json) fits inside the barrel. The lip blocks
+insertion from above. Run the two [insertion paths](examples/insertion.json) together
+to locate the obstruction and check the alternative. The combined command exits 1
+because one path fails. The exported STEP contains the specified static pose.
+
+```sh
+uv run --no-sync os-mech assembly examples/barrel.json --requirements examples/insertion.json --step out-barrel.step
+```
+
+| Example | What to inspect |
+| --- | --- |
+| [Slider](examples/slider.json) and [stroke](examples/stroke.json) | Five clear samples leave an unresolved interval. Refinement finds a collision at 37.5% travel. |
+| [Gripper](examples/gripper.json) and [grasp](examples/grasp.json) | Two independently driven occurrences of one jaw design. Only the right jaw hits the stop. |
+| [Barrel](examples/barrel.json) and [insertion](examples/insertion.json) | A 1 mm installed gap, a blocked approach at the lip and a clear approach from the other end. |
+
+Read about [kinematics](docs/kinematics.md), [path coverage](docs/motion.md)
+and [assembly STEP](docs/assembly-step.md). Check only the pairs of interest and
+inspect unresolved intervals explicitly.
+
 ## Scope
 
 Place boxes, cylinders, extrusions, revolutions and Boolean results with rigid transforms.
@@ -90,7 +111,7 @@ Each feature produces one solid in millimetres. Check static clearances and inte
 then export STEP. Without requirements a successful build reports
 `not_run` for verification. Unresolved measurements report `unknown`.
 
-General topological naming, assemblies, motion, tolerance analysis and
+General topological naming, closed-loop constraint solving, tolerance analysis and
 exchange with external viewers are [planned work](docs/plan.zh-CN.md). Use OS Mech with
 trusted local inputs. There is no sandbox for native operations.
 

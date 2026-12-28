@@ -1,0 +1,40 @@
+{
+  "schema": "os-mech/assembly-requirements/1",
+  "units": "mm",
+  "checks": [
+    {"id": "installed", "kind": "clearance", "left": "slide", "right": "stop", "minimum_mm": 0.5},
+    {
+      "id": "travel",
+      "kind": "path",
+      "left": "slide",
+      "right": "stop",
+      "minimum_mm": 0.5,
+      "start": {"slide": -10},
+      "end": {"slide": 10},
+      "segments": 4,
+      "refine": 0
+    },
+    {
+      "id": "sparse",
+      "kind": "path",
+      "left": "slide",
+      "right": "stop",
+      "minimum_mm": 0.5,
+      "start": {"slide": -15},
+      "end": {"slide": 25},
+      "segments": 4,
+      "refine": 0
+    },
+    {
+      "id": "refined",
+      "kind": "path",
+      "left": "slide",
+      "right": "stop",
+      "minimum_mm": 0.5,
+      "start": {"slide": -15},
+      "end": {"slide": 25},
+      "segments": 4,
+      "refine": 3
+    }
+  ]
+}

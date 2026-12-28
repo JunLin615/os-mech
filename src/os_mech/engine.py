@@ -37,7 +37,15 @@ def capabilities() -> dict:
         "queries": ["inspect", "diff"],
         "contact_guard_mm": CONTACT_GUARD_MM,
         "exports": ["step"],
-        "scope": "single solid with named interfaces, nominal static geometry",
+        "assembly": {
+            "schema": "os-mech/assembly/1",
+            "requirements": "os-mech/assembly-requirements/1",
+            "report": "os-mech/assembly-report/1",
+            "joints": ["prismatic", "revolute"],
+            "checks": ["clearance", "path"],
+            "angles": "deg",
+        },
+        "scope": "nominal solids, physical interfaces and articulated assemblies",
     }
 
 
