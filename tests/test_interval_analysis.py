@@ -50,6 +50,26 @@ def _round_stock(kind, radius):
     return _part(op=kind, radius=radius, origin=[0, 0, 8], height=2)
 
 
+def _cone(radius, slope=1):
+    return _part(
+        op="revolve",
+        profile=[[0, -2], [radius - 2 * slope, -2], [radius + 2 * slope, 2], [0, 2]],
+    )
+
+
+def _torus():
+    return _part(
+        op="revolve",
+        profile={
+            "start": [6, 9],
+            "segments": [
+                {"arc": {"through": [8, 11], "to": [10, 9]}},
+                {"arc": {"through": [8, 7], "to": [6, 9]}},
+            ],
+        },
+    )
+
+
 def _scene(**parts):
     return Assembly(
         {
@@ -446,6 +466,109 @@ def test_large_radius_crossing_disagreement_cannot_certify_continuity_or_clips(k
             assert sample["value"] is None and sample["margin"] is None
         else:
             assert sample["status"] == "fail" and sample["margin"] < 0
+
+
+@pytest.mark.parametrize("x", [0.20248452231273598, 0.20248453710752658])
+def test_nearly_tangent_cone_resolves_a_small_gap_or_overlap_in_both_directions(x):
+    radius, y = 10000, 9999.99999795
+    with localcontext() as ctx:
+        ctx.prec = 80
+        gap = float(Decimal(x) - (radius**2 - Decimal(y) ** 2).sqrt())
+    scene = _scene(a=_cone(radius), b=_part(op="box", origin=[x, y - 2, -1], size=[2, 4, 2]))
+    request = _both([-10004, y, 0], [10004, y, 0])
+    request["checks"][0]["minimum"] = 2.2
+    report = analyze_intervals(scene, request)
+    assert report["probe"] == probe_segments(scene, request["segments"])
+    _assert_join(report, gap)
+    for row in report["segments"]:
+        assert row["gaps_mm"] == [gap]
+
+
+@pytest.mark.parametrize("slope", [-1, 1])
+@pytest.mark.parametrize("dx,dz", [(2, 1), (1, 1.5)])
+def test_oblique_cone_crossing_matches_the_halfway_point_for_both_tapers(slope, dx, dz):
+    a, b = [10 - dx, 0, -slope * dz], [10 + dx, 0, slope * dz]
+    scene = _scene(a=_cone(10, slope))
+    request = _request(
+        {"id": "go", "start_mm": a, "end_mm": b},
+        {"id": "back", "start_mm": b, "end_mm": a},
+        checks=[_check("length", "total_mm", "a", minimum=1.8, maximum=2.3)],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "pass" and report["complete"]
+    widths = _values(_checks(report)["length"])
+    assert widths[0] == widths[1] == pytest.approx(math.hypot(dx, dz), abs=1e-13)
+
+
+def test_unresolved_cone_angle_cannot_promote_a_nearby_plane_to_a_join():
+    y, x = 9.9999989, 0.004690415632222607
+    scene = _scene(a=_cone(10), b=_part(op="box", origin=[x, y - 2, -1], size=[2, 4, 2]))
+    request = _request(
+        _segment("go", -14, 14, y, 0),
+        _segment("back", 14, -14, y, 0),
+        checks=[_check("joined", "union_continuous_mm", "a", "b", minimum=2.005)],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown" and not report["complete"]
+    for row in report["segments"]:
+        assert row["issues"][0]["reason"] == "station_precision"
+        assert row["layers"]["b"]["status"] == "ok" and row["union"]["spans"] is None
+
+
+def test_bracketed_torus_can_resolve_loose_bounds_but_not_a_limit_inside_the_bracket():
+    scene = _scene(ring=_torus())
+    width = 2 * math.sqrt((8 + math.sqrt(4 - 0.5**2)) ** 2 - 7.5**2)
+    request = _request(
+        _segment("go", -14, 14, 7.5, 9.5),
+        _segment("back", 14, -14, 7.5, 9.5),
+        checks=[
+            _check("broad", "total_mm", "ring", minimum=13, maximum=14),
+            _check("tight", "continuous_mm", "ring", minimum=width, maximum=width),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    checks = _checks(report)
+    assert checks["broad"]["status"] == "pass"
+    assert _values(checks["broad"]) == pytest.approx([width, width], abs=1e-12)
+    assert checks["tight"]["status"] == "unknown"
+    assert checks["tight"]["worst"]["reason"] == "station_precision"
+    assert _values(checks["tight"]) == [None, None]
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_unresolved_torus_neighbour_cannot_set_the_first_or_last_union_station(side):
+    x = side * (math.sqrt((8 + math.sqrt(4 - 0.5**2)) ** 2 - 7.5**2) + 1e-8)
+    scene = _scene(ring=_torus(), block=_box(x, x + 2, 5.5, 9.5))
+    request = _request(
+        _segment("go", -14, 14, 7.5, 9.5),
+        _segment("back", 14, -14, 7.5, 9.5),
+        checks=[
+            _check("all", "union_continuous_mm", "ring", "block", minimum=13),
+            _check("block", "total_mm", "block", minimum=1.9),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    checks = _checks(report)
+    assert report["status"] == checks["all"]["status"] == "unknown"
+    assert checks["block"]["status"] == "pass"
+    for row in report["segments"]:
+        assert row["issues"][0]["reason"] == "station_precision"
+        assert row["issues"][0]["instance"] == "ring"
+
+
+def test_shallow_or_clipped_torus_needs_strict_crossing_evidence():
+    scene = _scene(ring=_torus())
+    end = math.sqrt((8 + math.sqrt(4 - 0.5**2)) ** 2 - 7.5**2) + 1e-8
+    request = _request(
+        _segment("shallow", -14, 14, 0.5, 10.99),
+        _segment("clip", -14, end, 7.5, 9.5),
+        checks=[_check("count", "span_count", "ring", minimum=1)],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown" and not report["complete"]
+    assert report["probe"]["pairs"]["blocked"] == 2
+    for row in report["segments"]:
+        assert row["issues"][0]["reason"] == "station_precision"
 
 
 def test_ambiguous_local_crossings_remain_unknown_without_hiding_other_layers():
