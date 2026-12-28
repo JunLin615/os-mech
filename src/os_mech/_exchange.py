@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import math
+from collections import Counter
 from io import BytesIO
 
 from OCP.BRep import BRep_Builder, BRep_Tool
@@ -32,7 +33,7 @@ from ._finishing import _unique
 from ._kernel import _occt_errors
 from ._surfaces import bounds
 from .errors import KernelError
-from .exchange import _SCALES, _available
+from .exchange import _SCALES, _UNRESOLVED, _available, _unstable_instance
 from .frames import Frame
 
 
@@ -205,16 +206,22 @@ def _transfer(data: bytes, diagnostics: list, *, format: str, units: str | None,
             names.append(part)
             parts[part] = _design(part, body, repair, diagnostics)
     used, instances, occurrences = set(), [], []
+    names_used = Counter(row["name"] for row in rows)
     # Stabilize duplicate occurrence suffixes when STEP reorders subassemblies.
     for row in sorted(rows, key=lambda item: [(p["name"], p["product"]) for p in item["path"]]):
         names = keys[row["key"]]
         for i, part in enumerate(names, 1):
             label = row["name"] if len(names) == 1 else f"{row['name']}-{i}"
+            if not _unstable_instance(label) and (len(names) > 1 or names_used[row["name"]] > 1):
+                label = _UNRESOLVED + label
             instance = _available(label, used)
             used.add(instance)
             item = {"id": instance, "part": part, "frame": row["frame"]}
             instances.append(item)
-            occurrences.append({**item, "path": row["path"]})
+            identity = "source" if row["path"] else "derived"
+            if _unstable_instance(instance):
+                identity = "ambiguous"
+            occurrences.append({**item, "path": row["path"], "identity": identity})
     if not instances:
         raise KernelError("invalid_topology", "No CAD bodies found")
     if assembly or len(instances) > 1:

@@ -8,11 +8,13 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder
 from OCP.BRepTools import BRepTools
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeMap
+from OCP.ElSLib import ElSLib
 from OCP.GCPnts import GCPnts_AbscissaPoint
 from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Line
-from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
+from OCP.gp import gp_Ax2, gp_Dir, gp_Lin, gp_Pnt, gp_Pnt2d
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.IntCurveSurface import IntCurveSurface_Tangent
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_IN, TopAbs_OUT
@@ -21,7 +23,7 @@ from OCP.TopTools import TopTools_FormatVersion_VERSION_3
 
 from . import _surfaces
 from ._finishing import _unique
-from ._kernel import _occt_errors
+from ._kernel import _boolean, _occt_errors, _solids
 from .errors import KernelError
 from .frames import Frame, _cross, _dot, _unit
 
@@ -62,19 +64,37 @@ def _fingerprint(shape) -> str:
     return hashlib.sha256(stream.getvalue()).hexdigest()
 
 
-def _plane_witnesses(face, surface, centroid):
-    # A centroid can lie inside a bore. Retain an actual material witness when found.
-    def interior(point):
-        return BRepClass_FaceClassifier(face, gp_Pnt(*point), EPS).State() == TopAbs_IN
+def _inside(face, u, v):
+    # UV bounds enclose the trims. Do not include a seam or a boundary-only contact.
+    return BRepClass_FaceClassifier(face, gp_Pnt2d(u, v), EPS).State() == TopAbs_IN
 
-    points = [centroid] if interior(centroid) else []
+
+def _witnesses(face, surface, info):
+    """Store points on the *trimmed* source face in independent angular/axial strata."""
+    cylinder = info["type"] == "cylinder"
+    points = []
+    if not cylinder:
+        centroid = info["centroid_mm"]
+        if _inside(face, *ElSLib.Parameters_s(surface.Plane(), gp_Pnt(*centroid))):
+            points.append(centroid)
     u0, u1 = surface.FirstUParameter(), surface.LastUParameter()
     v0, v1 = surface.FirstVParameter(), surface.LastVParameter()
-    for u in (0.125, 0.5, 0.875):
-        for v in (0.125, 0.5, 0.875):
-            point = list(surface.Value(u0 + u * (u1 - u0), v0 + v * (v1 - v0)).Coord())
-            if point not in points and interior(point):
-                points.append(point)
+    us = (0.125, 0.375, 0.625, 0.875) if cylinder else (0.125, 0.5, 0.875)
+    vs = (0.0625, 0.5, 0.9375) if cylinder else us
+    for x in us:
+        for y in vs:
+            u, v = u0 + x * (u1 - u0), v0 + y * (v1 - v0)
+            if _inside(face, u, v):
+                point = list(surface.Value(u, v).Coord())
+                if point not in points:
+                    points.append(point)
+    # A narrow annular planar seat may miss every regular sample.
+    if not points and not cylinder:
+        for t in (1 / 32, 1 / 512, 1 / 8192):
+            u, v = (u0 + u1) / 2, v0 + t * (v1 - v0)
+            if _inside(face, u, v):
+                points.append(list(surface.Value(u, v).Coord()))
+                break
     return points
 
 
@@ -99,11 +119,12 @@ def _face(face):
     kind = info["type"]
     if kind == "plane":
         info.pop("point")
-        points = _plane_witnesses(face, surface, info["centroid_mm"])
+        points = _witnesses(face, surface, info)
         info["witness_mm"] = points[0] if points else None
         info["interior_mm"] = points
         info["frame"] = frame(info["centroid_mm"], info["normal"])
     elif kind == "cylinder":
+        info["interior_mm"] = _witnesses(face, surface, info)
         axis = _canonical(info["axis"])
         point = info.pop("point")
         # V is length along the underlying cylinder axis, independent of
@@ -193,12 +214,40 @@ def _components(indices, faces, adjacent):
         yield sorted(group)
 
 
-def _segments(faces, adjacent):
+def _regular_boundary(face, edges):
+    """A complete cylindrical patch has axial generators and planar end arcs only."""
+    if not edges:
+        return False
+    for edge in edges:
+        if edge["type"] == "line":
+            if math.hypot(*_cross(face["axis"], edge["axis"])) > ANGLE:
+                return False
+            radial = _radial(edge["witness_mm"], face["start_mm"], face["axis"])
+            mid = face["mid_radial"]
+            separation = math.atan2(math.hypot(*_cross(mid, radial)), _dot(mid, radial))
+            if abs(separation - face["sweep_rad"] / 2) > ANGLE + EPS / face["radius_mm"]:
+                return False
+        elif edge["type"] == "circle":
+            center = edge["center_mm"]
+            if (
+                math.hypot(*_cross(face["axis"], edge["axis"])) > ANGLE
+                or abs(face["radius_mm"] - edge["radius_mm"]) > EPS
+                or min(math.dist(center, face[key]) for key in ("start_mm", "end_mm")) > EPS
+            ):
+                return False
+        else:
+            return False
+    return True
+
+
+def _segments(faces, adjacent, boundaries):
     regular = []
     for i, face in enumerate(faces):
         if face["type"] != "cylinder" or face["length_mm"] <= EPS:
             continue
-        # Reject interrupted walls, e.g. a radial drilling or a slanted end.
+        # Area alone can miss a small cross-drilling in a much larger wall.
+        if not _regular_boundary(face, boundaries[i]):
+            continue
         expected = face["length_mm"] * face["radius_mm"] * face["sweep_rad"]
         if math.isclose(face["area_mm2"], expected, rel_tol=1e-8, abs_tol=EPS**2):
             regular.append(i)
@@ -228,11 +277,20 @@ def _segments(faces, adjacent):
 
 
 def _access(shape, segment, reach):
-    """Establish an empty center and report straight axial access in each direction."""
+    """Require an empty cylindrical stage, then classify axial access in each direction."""
     axis = segment["axis"]
     half = segment["length_mm"] / 2
     center = gp_Pnt(*offset(segment["start_mm"], axis, half))
     if BRepClass3d_SolidClassifier(shape, center, EPS).State() != TopAbs_OUT:
+        return None
+    # A centerline can miss an eccentric post standing on the floor of a
+    # circular pocket. In that case filling or resizing would affect the post.
+    bore = BRepPrimAPI_MakeCylinder(
+        gp_Ax2(gp_Pnt(*segment["start_mm"]), gp_Dir(*axis)),
+        segment["radius_mm"],
+        segment["length_mm"],
+    ).Shape()
+    if next(_solids(_boolean("common", shape, bore)), None) is not None:
         return None
     ray = IntCurvesFace_ShapeIntersector()
     ray.Load(shape, EPS)
@@ -266,7 +324,19 @@ def _axes(segments):
         axis = group[0]["axis"]
         points = [item[k] for item in group for k in ("start_mm", "end_mm")]
         start, *_, end = sorted(points, key=lambda p: _dot(axis, p))
-        yield {"type": "axis", **_span(start, end, axis)}
+        # Two blind drills can leave a web of stock on a common line. An
+        # unrelated axis confined to that gap does not overlap either wall.
+        intervals = sorted(
+            sorted(_dot(difference(item[k], start), axis) for k in ("start_mm", "end_mm"))
+            for item in group
+        )
+        spans = []
+        for lo, hi in intervals:
+            if spans and lo <= spans[-1][1] + EPS:
+                spans[-1][1] = max(spans[-1][1], hi)
+            else:
+                spans.append([lo, hi])
+        yield {"type": "axis", **_span(start, end, axis), "intervals_mm": spans}
 
 
 class Geometry:
@@ -280,35 +350,39 @@ class Geometry:
         topology = ShapeMap()
         incident = {}
         self.faces = []
-        self._planes = {}
+        self._trims = {}
         for index, raw in enumerate(_unique(shape, TopAbs_FACE)):
             face = TopoDS.Face(raw)
             self.faces.append(_face(face))
-            if self.faces[-1]["type"] == "plane":
-                self._planes[id(self.faces[-1])] = face
+            if self.faces[-1]["type"] in ("plane", "cylinder"):
+                self._trims[id(self.faces[-1])] = face
             for edge in _unique(face, TopAbs_EDGE):
                 if not BRep_Tool.Degenerated_s(TopoDS.Edge(edge)):
                     incident.setdefault(topology.Add(edge), []).append(index)
         self.edges = []
         self.adjacent = [set() for _ in self.faces]
+        boundaries = [[] for _ in self.faces]
         for number, ids in incident.items():
             edge = TopoDS.Edge(topology.FindKey(number))
             self.edges.append(_edge(edge, [self.faces[i] for i in ids]))
             for i in ids:
                 self.adjacent[i].update(set(ids) - {i})
+                boundaries[i].append(self.edges[-1])
         for face, neighbors in zip(self.faces, self.adjacent, strict=True):
             face["neighbors"] = sorted(self.faces[j]["type"] for j in neighbors)
 
-        segments = list(_segments(self.faces, self.adjacent))
+        segments = list(_segments(self.faces, self.adjacent, boundaries))
         self.caps = [w for w in segments if "radial" in w and w["side"] == "inner"]
         self.walls = [w for w in segments if "radial" not in w]
         self.axes = list(_axes(self.walls))
         self.holes = []
+        represented = set()
         box = _surfaces.bounds(shape)
         reach = math.dist(box["min"], box["max"]) + 1
         for wall in self.walls:
             if wall["side"] == "inner" and (access := _access(shape, wall, reach)):
                 wall["hole"] = len(self.holes)
+                represented.update(wall["members"])
                 self.holes.append(
                     {
                         "type": "hole",
@@ -326,15 +400,46 @@ class Geometry:
                         **access,
                     }
                 )
+        # Preserve conflicting evidence even if an interrupted cylinder did
+        # not qualify for a hole entry. A surviving counterbore is not by
+        # itself evidence that an old pilot hole should bind to that stage.
+        self.other_inner_walls = [
+            face
+            for i, face in enumerate(self.faces)
+            if face.get("side") == "inner" and i not in represented
+        ]
 
     def signatures(self):
         return {"face": self.faces, "edge": self.edges, "axis": self.axes, "hole": self.holes}
 
-    def intersects_witnesses(self, candidate, points):
-        """Confirm trim overlap rather than treating a bounding box as material."""
-        face = self._planes[id(candidate)]
+    def intersects_witnesses(self, candidate, source, tolerance):
+        """Project an old interior witness onto the new support and check its trim."""
+        face = self._trims[id(candidate)]
         with _occt_errors("reference_failed"):
-            return any(
-                BRepClass_FaceClassifier(face, gp_Pnt(*point), EPS).State() == TopAbs_IN
-                for point in points
-            )
+            surface = BRepAdaptor_Surface(face)
+            points = source.get("interior_mm", ())
+            if candidate["type"] == "plane":
+                plane = surface.Plane()
+                return any(
+                    plane.Distance(point) <= max(tolerance, EPS)
+                    and _inside(face, *ElSLib.Parameters_s(plane, point))
+                    for point in (gp_Pnt(*xyz) for xyz in points)
+                )
+            cylinder = surface.Cylinder()
+            middle = (surface.FirstUParameter() + surface.LastUParameter()) / 2
+            for point in points:
+                # Preserve angular direction and physical axial station when a
+                # diameter changes. OCCT may move the seam between revisions.
+                radial = _radial(point, source["start_mm"], source["axis"])
+                station = offset(point, radial, -source["radius_mm"])
+                depth = _dot(candidate["axis"], difference(station, candidate["start_mm"]))
+                center = offset(candidate["start_mm"], candidate["axis"], depth)
+                if math.dist(center, station) > max(tolerance, EPS):
+                    continue
+                radial = _unit(_cross(_cross(candidate["axis"], radial), candidate["axis"]))
+                projected = offset(center, radial, candidate["radius_mm"])
+                u, v = ElSLib.Parameters_s(cylinder, gp_Pnt(*projected))
+                u = middle + math.remainder(u - middle, math.tau)
+                if _inside(face, u, v):
+                    return True
+            return False

@@ -72,7 +72,7 @@ external document links. A STEP assembly with a single occurrence remains an ass
 | `versions` | Engine and OCCT binding versions used for transfer |
 | `diagnostics` | Per-definition shape type, counts, closure, validity, maximum topology tolerance, signed volume, Boolean suitability, bounds and failure reasons when available |
 | `repair_requested` | Whether the caller opted into extra repair of failed bodies |
-| `occurrences` | Instance ID, part key, world frame and original sequence of product and occurrence names |
+| `occurrences` | Instance ID, identity status, part key, world frame and source path with product names, occurrence names and usage IDs |
 | `document` | Rebuildable `os-mech/design/1` or `os-mech/assembly/1` in mm |
 
 The primitive `{"id": "imported", "op": "brep", "data": "...", "sha256": "..."}` stores
@@ -121,8 +121,17 @@ assert Assembly(assembly_doc).parts["plate"].volume_mm3 == build(candidate).volu
 
 STEP components sharing a product reuse one design. Nested placements compose from parent
 to child. Static leaf occurrences use world frames and retain their source paths in
-`occurrences`. Duplicate names get numeric suffixes, while the path preserves the supplied
-names. Geometry, names and rigid placements are in scope. Colors, annotations, materials,
+`occurrences`. Instance IDs combine the source `NEXT_ASSEMBLY_USAGE_OCCURRENCE` IDs along
+the path. Components escape `~` as `~0` and `/` as `~1` before joining with `/`. For example,
+parent `left/arm` and child `jaw~1` yield `left~1arm/jaw~01`. The display names remain in
+the path. Keep the original source record, since exporters can regenerate usage IDs.
+
+Missing or repeated sibling IDs and anonymous compound members receive local keys under
+the reserved `~2unresolved/` prefix and `identity="ambiguous"`. These keys allow local
+inspection. Cross-revision references withhold a match even if a key is reused.
+For reliable binding the supplier must preserve the same distinct IDs between revisions.
+
+Geometry, names and rigid placements are in scope. Colors, annotations, materials,
 hidden-state conventions, motion and constraints are outside this transfer. Edit a shared
 definition to affect all instances or copy it to a new key and redirect one occurrence.
 
@@ -137,13 +146,15 @@ wall can have several faces, in which case a datum selector may correctly report
 | --- | --- |
 | `planar_seat` | Planar face with outward normal and area. The frame origin is its centroid. `witness_mm` supplies a confirmed interior point when found, otherwise null. |
 | `shaft` | Complete outer cylindrical wall, including a hollow shaft or boss |
-| `hole` | Full inner cylindrical stage with an empty axis. Shared half-walls can form one bore. Straight axial access is `through`, `blind`, `enclosed` or `unknown`. |
+| `hole` | Full inner cylindrical stage with no solid material in the bore volume. Shared half-walls can form one bore. Straight axial access is `through`, `blind`, `enclosed` or `unknown`. |
 | `slot` | Two opposing inner semicylinders with matching radius and depth and two shared tangent planar flanks |
 | `stepped_bore` | Coaxial stages with different diameters sharing an actual planar shoulder at the common end |
 | `flange_pattern` | At least three like holes on a common pitch circle with even angular spacing. The report gives pitch and radial residuals. |
 
-Recognition uses part coordinates and canonical axis directions. Straight access checks
-the centerline only. Verify tool clearance separately. Interrupted walls, approximating
+Recognition uses part coordinates and canonical axis directions. Boundary curves and
+a Boolean intersection check the hole wall and cavity, including off-axis obstructions.
+Straight access beyond the stage checks the centerline only. Verify tool clearance
+separately. Interrupted walls, approximating
 splines, tapers, threads and partial bolt patterns may have no candidate. Ring centers
 come from group centroids and existing axes, plus isosceles triples for groups of up to
 16 holes. A geometric pattern alone cannot establish that the holes accept fasteners.
@@ -160,5 +171,7 @@ have unchanged material and several affected references.
 
 Assemblies compare named definitions once in part coordinates and list added, removed or
 changed occurrences in world coordinates. Reusing a definition does not duplicate its volume
-change. Renames appear as removal and addition. No geometric registration, automatic name
+change. Changes in source IDs appear as removal and addition. If identities are uncertain,
+the comparison reports `status="unknown"` with the affected keys in `instances.ambiguous`
+and withholds inferred moves for those keys. No geometric registration, automatic name
 association or union of potentially intersecting assembly volumes is implied.

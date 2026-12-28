@@ -50,12 +50,17 @@ renamed or reparented occurrence cannot silently bind to its sibling. Use
 To change a shared definition, [recognize its part](exchange.md) and edit the corresponding
 design in `parts`.
 
+For an [imported STEP assembly](exchange.md), take the instance ID from the returned
+document. It represents the source usage path. Repeated display names can designate
+different instances. Occurrences with missing or non-unique source identifiers still
+support local inspection. Their references remain ambiguous across edits.
+
 | Kind | Evidence |
 | --- | --- |
-| `face` | Oriented plane, inner or outer cylinder, trimmed area, centroid, bounds and neighbors. Planes also record available interior witnesses. |
+| `face` | Oriented plane, inner or outer cylinder, trimmed area, centroid, bounds, neighbors and available interior witnesses |
 | `edge` | Unique nondegenerate edge, length and witness. Lines use the supporting line and span. Circles use their center, axis, arc coverage and adjacent cylinder directions. |
-| `axis` | Canonically oriented line and extent of complete coaxial cylindrical walls |
-| `hole` | A complete empty-axis inner cylindrical stage, radius, axial ends, frame and access measurements |
+| `axis` | Canonically oriented line and occupied intervals of complete coaxial walls, excluding gaps between separate stages |
+| `hole` | An empty cylindrical stage, radius, axial ends, frame and centerline access measurements |
 
 Other face and edge geometries use exact trimmed BREP fingerprints. A new parameterization
 or translator change can make these references unavailable. A witness on an edge may locate
@@ -66,15 +71,25 @@ a [finishing operation](finishing.md). The operation performs its own uniqueness
 `resolve_reference(subject, reference, tolerance_mm=1e-5)` checks analytic support positions
 to the supplied linear tolerance, with a fixed 1e-8 angular cross-product limit. A line or
 cylinder needs positive shared axial extent. A shoulder touch alone does not qualify.
-Partial cylinders and circles must overlap in angle. A changed planar face requires
-at least one stored interior point to lie on the new trimmed face for a unique match.
-The finite witness set is conservative and can miss a small surviving fragment.
+Partial cylinders and circles must overlap in angle. On a new revision, each proposed
+planar or cylindrical face needs a stored witness in the interior of the new trim.
+For cylinders the test preserves the witness's angular direction and axial station,
+allowing a change in radius and a moved parameter seam. Overlap of separate angular
+and axial ranges alone cannot establish a match. Legacy cylinder records without
+witnesses and small fragments missed by the finite sample set can remain ambiguous.
+
+A single stage that differs in both radius and axial bounds, or a blind bore that now
+opens in the opposite direction, cannot establish a unique match on its own. An
+interrupted coaxial inner wall overlapping a former bore also blocks automatic selection.
+For example, a cross-drilling can interrupt the pilot while leaving the counterbore
+intact. Inspect the current geometry and select a fresh stage reference for an intentional
+counterbore edit.
 
 | `status` | Interpretation |
 | --- | --- |
 | `matched` | One compatible candidate. Use `match` to obtain the current measurements. |
 | `split` | Multiple compatible pieces fit within the original extent or measure. Inspect all `candidates`. |
-| `ambiguous` | A tie, overlapping alternatives or insufficient evidence of trim overlap. No automatic choice. |
+| `ambiguous` | A tie, uncertain instance identity, conflicting wall evidence or insufficient trim overlap. The list of eligible candidates may be empty. |
 | `deleted` | No compatible target in the requested scope. A move outside tolerance or a changed support type can also cause this result. |
 
 Only `matched` has a non-null `match`. Never select the first candidate after a failed
