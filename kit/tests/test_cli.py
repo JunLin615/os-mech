@@ -18,6 +18,24 @@ def test_resource_paths_and_version(examples):
     assert "name: os-mech-kit" in skill.read_text(encoding="utf-8")
 
 
+def test_catalog_json_keys_work_in_case_insensitive_readers():
+    def check(value):
+        if isinstance(value, dict):
+            assert len({key.casefold() for key in value}) == len(value)
+            for child in value.values():
+                check(child)
+        if isinstance(value, list):
+            for child in value:
+                check(child)
+
+    check(kit.capabilities())
+    check(kit.catalog())
+    for name in ("C", "CS", "T", "S"):
+        a, b = kit.thread(name + "-mount"), kit.thread(name + "-Mount")
+        assert a.pop("input") == name + "-mount" and b.pop("input") == name + "-Mount"
+        assert a == b
+
+
 def test_data_and_geometry_dispatch(examples, capsys):
     for command in ["capabilities", "catalog"]:
         assert main([command]) == 0

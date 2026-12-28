@@ -13,7 +13,13 @@ from ._data import ALIASES, INCH_MM, INCH_SOURCE, PILOTS, REVISIONS, THREADS
 
 def _spec(designation):
     if type(designation) is str:
-        key = ALIASES.get(designation, designation)
+        # Publish one spelling per key for case-insensitive JSON readers.
+        alias = (
+            designation.removesuffix("-Mount") + "-mount"
+            if designation.endswith("-Mount")
+            else designation
+        )
+        key = ALIASES.get(alias, designation)
         if key not in THREADS:
             invalid("designation", "Choose a catalog thread or supply dimensions", "unknown_thread")
         return key, THREADS[key], True

@@ -54,7 +54,7 @@ THREADS.update(
 )
 ALIASES = {
     **{key.split("x")[0]: key for key in THREADS if key.startswith("M") and key != "M6x0.75"},
-    **{key + suffix: key for key in ("C", "CS", "S", "T") for suffix in ("-mount", "-Mount")},
+    **{key + "-mount": key for key in ("C", "CS", "S", "T")},
     "M6x1.0": "M6x1",
     "1/4-20": "1/4-20 UNC",
     "1/4-28": "1/4-28 UNF",
