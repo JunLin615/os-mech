@@ -155,12 +155,21 @@ crossing on a shorter line bounded by the local solid, using the same
 direction for both cuts of a reversed pair. It matches the crossed faces
 to the raw evidence, uses their geometry where available and clips the
 result back to the requested segment. The original `probe` stays intact.
-If the crossings cannot be matched or the local measurement cannot
-distinguish separation from overlap, the affected layer returns `unknown`
-with an issue of `station_precision`.
+For a sphere or cylinder the native crossing selects the branch of the
+intersection. The analysis solves for the crossing on the original line
+and checks agreement with the local cut before clipping. If the crossings
+cannot be matched or the local measurement cannot distinguish separation
+from overlap, the affected layer returns `unknown` with an issue of
+`station_precision`.
 
-The analysis evaluates differences and bounds before rounding distances
-for JSON. Use `gaps_mm`, `thickness_mm` and the reported check `margin`
+The calculation keeps rational distances exact and bounds irrational
+square roots for curved crossings and oblique segment lengths. If the
+remaining numerical uncertainty straddles a check limit, that sample
+returns `unknown` with reason `station_precision`, no value and no margin.
+Other checks on the same segment can still give a verdict.
+
+Differences and limits are evaluated before rounding distances for JSON.
+Use `gaps_mm`, `thickness_mm` and the reported check `margin`
 directly. Subtracting two displayed distances can lose a small gap or
 violation. No design tolerance is added to join adjacent spans.
 

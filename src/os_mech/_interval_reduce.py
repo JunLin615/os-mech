@@ -187,7 +187,28 @@ def _quantity(metric, layers):
     return _statistics(layers[0])[metric], layers[0]
 
 
-def _sample(check, segment, groups, instances):
+def _measurement_error(metric, value, spans, errors):
+    """Bound the error of the selected distance before testing an inclusive limit."""
+    if not errors or not spans or metric == "span_count":
+        return 0
+
+    def difference(a, b=0):
+        drift_a, error_a = errors.get(a, (0, 0))
+        drift_b, error_b = errors.get(b, (0, 0))
+        return abs(drift_a - drift_b) + error_a + error_b
+
+    if metric in ("start_mm", "end_mm"):
+        return difference(value)
+    if metric == "gap_mm":
+        return difference(spans[1]["start_mm"], spans[0]["end_mm"])
+    widths = [difference(s["start_mm"], s["end_mm"]) for s in spans]
+    if metric == "shortest_mm" or metric.endswith("continuous_mm"):
+        # Another candidate could become the extremum within its enclosure.
+        return max(e - abs(s["thickness_mm"] - value) for e, s in zip(widths, spans, strict=True))
+    return sum(widths)
+
+
+def _sample(check, segment, groups, instances, errors):
     metric, targets = check["metric"], check["targets"]
     names = [t["id"] if isinstance(t, dict) else t for t in targets]
     unresolved = {
@@ -233,6 +254,9 @@ def _sample(check, segment, groups, instances):
         margins["maximum"] = limit("maximum") - value
     bound = min(margins, key=margins.get)
     margin = margins[bound]
+    error = _measurement_error(metric, value, spans, errors)
+    if error and abs(margin) <= error:
+        return {**row, "status": "unknown", "reason": "station_precision", "value": None}
     return {**row, "status": "pass" if margin >= 0 else "fail", "margin": margin, "limiting": bound}
 
 
@@ -243,9 +267,9 @@ def _status(rows, complete=True):
     return next((s for s in ("fail", "unknown", "pass") if s in states), "ok")
 
 
-def _check(check, segments, groups, instances):
+def _check(check, segments, groups, instances, refined):
     samples = [
-        _sample(check, segments[name], groups, instances)
+        _sample(check, segments[name], groups, instances, refined.get(name, {}).get("errors"))
         for name in check.get("segments", segments)
     ]
     status = _status(samples)
@@ -281,7 +305,7 @@ def reduce_report(probe: dict, request: dict, *, omissions: dict, refined: dict)
         )
         for row, path in zip(request["segments"], probe["paths"], strict=True)
     }
-    checks = [_check(c, segments, groups, instances) for c in request.get("checks", [])]
+    checks = [_check(c, segments, groups, instances, refined) for c in request.get("checks", [])]
     unresolved = sum(len(s["issues"]) for s in segments.values())
     complete = not unresolved and all(c["complete"] for c in checks)
     identity = {
