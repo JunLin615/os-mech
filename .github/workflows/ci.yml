@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Run Linux checks alone or add cross-platform wheel tests
+        description: Run Linux checks alone or add wheel and optomechanical flights
         type: choice
         required: true
         default: focus
@@ -38,6 +38,30 @@ jobs:
       - run: uv run --no-sync pytest -q kit/tests
       - run: uv run --no-sync ruff check src tests examples benchmarks kit tools .github/scripts
       - run: uv run --no-sync ruff format --check src tests examples benchmarks kit tools .github/scripts
+
+  optomechanical:
+    if: inputs.suite == 'flight'
+    name: Six optomechanical designs / Linux / Python 3.14
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: uv sync --frozen --python 3.14
+      - name: Rebuild the six assemblies, replay the finite rays and challenge the controls
+        run: uv run --no-sync python -I -B benchmarks/optomech/flight.py --kit-source --out out/optomech
+      - name: Exercise optional numerical inputs outside the base environment
+        run: |
+          uv run --no-sync --with numpy python -m pytest -q tests/test_numbers.py
+          uv run --no-sync --with numpy python -m pytest -q kit/tests/test_numbers.py
 
   flight:
     if: inputs.suite == 'flight'

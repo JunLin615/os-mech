@@ -170,7 +170,8 @@ def edit_bore(design: dict, reference: dict, *, diameter_mm: float) -> dict:
     target = model._literal(diameter_mm, "diameter_mm")
     if target < 0:
         raise model.ModelError("invalid_number", "diameter_mm", "Expected a nonnegative diameter")
-    before = build(design)
+    candidate = model.normalize_numbers(design)
+    before = build(candidate)
     binding = resolve_reference(before, reference)
     if reference["kind"] != "hole":
         raise model.ModelError("invalid_reference", "reference.kind", "Expected a hole reference")
@@ -179,10 +180,9 @@ def edit_bore(design: dict, reference: dict, *, diameter_mm: float) -> dict:
     old = binding["match"]["signature"]
     radius, length = old["radius_mm"], old["length_mm"]
     if target == 2 * radius:
-        return deepcopy(design)
+        return candidate
 
-    candidate = deepcopy(design)
-    nodes = candidate["features"] = list(candidate["features"])
+    nodes = candidate["features"]
     names = {f["id"] for f in nodes}
 
     def tool(operation: str, dimension: float | str) -> None:

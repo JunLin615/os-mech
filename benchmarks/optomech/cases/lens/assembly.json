@@ -1,0 +1,2222 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "L1": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              0.0
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    6.9,
+                    0.8938128014023395
+                  ],
+                  "to": [
+                    13.8,
+                    3.7800772533469558
+                  ]
+                }
+              },
+              {
+                "line": [
+                  13.8,
+                  5.629016006454956
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    6.9,
+                    4.6827972865359575
+                  ],
+                  "to": [
+                    0.0,
+                    4.37
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 13.8,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "L2": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              4.62
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    5.9,
+                    5.6155836132058985
+                  ],
+                  "to": [
+                    11.8,
+                    9.033850951725467
+                  ]
+                }
+              },
+              {
+                "line": [
+                  11.8,
+                  11.620000000000001
+                ]
+              },
+              {
+                "line": [
+                  0.0,
+                  11.620000000000001
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 11.8,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "flat4": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            11.620000000000001
+          ]
+        }
+      }
+    },
+    "L3": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              11.620000000000001
+            ],
+            "segments": [
+              {
+                "line": [
+                  11.8,
+                  11.620000000000001
+                ]
+              },
+              {
+                "line": [
+                  11.8,
+                  18.084971439513765
+                ]
+              },
+              {
+                "line": [
+                  9.0,
+                  18.084971439513765
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    4.5,
+                    14.459337607397645
+                  ],
+                  "to": [
+                    0.0,
+                    13.510000000000002
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 11.8,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "flat4": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            11.620000000000001
+          ]
+        },
+        "flat5": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            18.084971439513765
+          ]
+        }
+      }
+    },
+    "L4": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              26.85
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    4.75,
+                    25.93908630197636
+                  ],
+                  "to": [
+                    9.5,
+                    22.648032183315827
+                  ]
+                }
+              },
+              {
+                "line": [
+                  12.0,
+                  22.648032183315827
+                ]
+              },
+              {
+                "line": [
+                  12.0,
+                  28.740000000000002
+                ]
+              },
+              {
+                "line": [
+                  0.0,
+                  28.740000000000002
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 12.0,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "flat7": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            22.648032183315827
+          ]
+        },
+        "flat8": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            28.740000000000002
+          ]
+        }
+      }
+    },
+    "L5": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              28.740000000000002
+            ],
+            "segments": [
+              {
+                "line": [
+                  12.0,
+                  28.740000000000002
+                ]
+              },
+              {
+                "line": [
+                  12.0,
+                  29.736986173306637
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    6.0,
+                    33.1594282353655
+                  ],
+                  "to": [
+                    0.0,
+                    34.160000000000004
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 12.0,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "flat8": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            28.740000000000002
+          ]
+        }
+      }
+    },
+    "L6": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              0.0,
+              34.41
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    6.3,
+                    34.61227530444347
+                  ],
+                  "to": [
+                    12.6,
+                    35.22162167674453
+                  ]
+                }
+              },
+              {
+                "line": [
+                  12.6,
+                  36.35566968586728
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    6.3,
+                    38.21354848966061
+                  ],
+                  "to": [
+                    0.0,
+                    38.809999999999995
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "edge": {
+          "type": "cylinder",
+          "radius": 12.6,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "barrel": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              17.2,
+              -1.0
+            ],
+            "segments": [
+              {
+                "line": [
+                  17.2,
+                  2.95
+                ]
+              },
+              {
+                "line": [
+                  13.82,
+                  2.95
+                ]
+              },
+              {
+                "line": [
+                  13.82,
+                  8.23
+                ]
+              },
+              {
+                "line": [
+                  11.82,
+                  8.23
+                ]
+              },
+              {
+                "line": [
+                  11.82,
+                  18.084971439513765
+                ]
+              },
+              {
+                "line": [
+                  9.35,
+                  18.084971439513765
+                ]
+              },
+              {
+                "line": [
+                  9.35,
+                  19.1
+                ]
+              },
+              {
+                "line": [
+                  6.55,
+                  19.900000000000002
+                ]
+              },
+              {
+                "line": [
+                  5.1,
+                  20.64
+                ]
+              },
+              {
+                "line": [
+                  6.55,
+                  21.38
+                ]
+              },
+              {
+                "line": [
+                  9.85,
+                  21.96
+                ]
+              },
+              {
+                "line": [
+                  9.85,
+                  22.648032183315827
+                ]
+              },
+              {
+                "line": [
+                  12.02,
+                  22.648032183315827
+                ]
+              },
+              {
+                "line": [
+                  12.02,
+                  33.0
+                ]
+              },
+              {
+                "line": [
+                  12.62,
+                  33.0
+                ]
+              },
+              {
+                "line": [
+                  12.62,
+                  37.05
+                ]
+              },
+              {
+                "line": [
+                  15.3,
+                  37.05
+                ]
+              },
+              {
+                "line": [
+                  15.3,
+                  40.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  40.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  33.0
+                ]
+              },
+              {
+                "line": [
+                  25.5,
+                  33.0
+                ]
+              },
+              {
+                "line": [
+                  25.5,
+                  31.0
+                ]
+              },
+              {
+                "line": [
+                  35.0,
+                  31.0
+                ]
+              },
+              {
+                "line": [
+                  35.0,
+                  27.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  27.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  -1.0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tie0",
+          "op": "cylinder",
+          "origin": [
+            20.65,
+            0.0,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie1",
+          "op": "cylinder",
+          "origin": [
+            -10.324999999999994,
+            17.883424588148657,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie2",
+          "op": "cylinder",
+          "origin": [
+            -10.325000000000008,
+            -17.883424588148653,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "fix0",
+          "op": "cylinder",
+          "origin": [
+            15.250000000000004,
+            26.413774815425377,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "fix1",
+          "op": "cylinder",
+          "origin": [
+            -30.5,
+            3.7351727373994275e-15,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "fix2",
+          "op": "cylinder",
+          "origin": [
+            15.250000000000004,
+            -26.413774815425377,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "clearance",
+          "op": "combine",
+          "mode": "cut",
+          "source": "turn",
+          "tools": [
+            "tie0",
+            "tie1",
+            "tie2",
+            "fix0",
+            "fix1",
+            "fix2"
+          ]
+        }
+      ],
+      "result": "clearance",
+      "datums": {
+        "pilotF": {
+          "type": "cylinder",
+          "radius": 17.2,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "pilotR": {
+          "type": "cylinder",
+          "radius": 15.3,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "boreA": {
+          "type": "cylinder",
+          "radius": 13.82,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "boreB": {
+          "type": "cylinder",
+          "radius": 11.82,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "boreC": {
+          "type": "cylinder",
+          "radius": 12.02,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "boreD": {
+          "type": "cylinder",
+          "radius": 12.62,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "landF": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            18.084971439513765
+          ]
+        },
+        "landR": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            22.648032183315827
+          ]
+        },
+        "endF": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        "endR": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            40.0
+          ]
+        },
+        "flange": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            31.0
+          ]
+        },
+        "register": {
+          "type": "cylinder",
+          "radius": 25.5,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "standoffF": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              12.44,
+              5.391485926421965
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    13.0,
+                    5.486220483662122
+                  ],
+                  "to": [
+                    13.56,
+                    5.585253348418852
+                  ]
+                }
+              },
+              {
+                "line": [
+                  13.755,
+                  5.8
+                ]
+              },
+              {
+                "line": [
+                  13.755,
+                  7.95
+                ]
+              },
+              {
+                "line": [
+                  11.71,
+                  7.95
+                ]
+              },
+              {
+                "line": [
+                  11.71,
+                  8.956089270300836
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    11.535,
+                    8.807821963156073
+                  ],
+                  "to": [
+                    11.36,
+                    8.663328948418133
+                  ]
+                }
+              },
+              {
+                "line": [
+                  11.36,
+                  8.03
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "pilot": {
+          "type": "cylinder",
+          "radius": 13.755,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "standoffR": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              10.9,
+              30.60553146024607
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    11.355,
+                    30.262603434617144
+                  ],
+                  "to": [
+                    11.81,
+                    29.896875974717716
+                  ]
+                }
+              },
+              {
+                "line": [
+                  11.92,
+                  30.25
+                ]
+              },
+              {
+                "line": [
+                  11.92,
+                  33.2
+                ]
+              },
+              {
+                "line": [
+                  12.555,
+                  33.2
+                ]
+              },
+              {
+                "line": [
+                  12.555,
+                  34.94
+                ]
+              },
+              {
+                "line": [
+                  12.45,
+                  35.202334250917296
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    12.149999999999999,
+                    35.16446347179653
+                  ],
+                  "to": [
+                    11.85,
+                    35.127530547226364
+                  ]
+                }
+              },
+              {
+                "line": [
+                  11.03,
+                  32.85
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "pilot": {
+          "type": "cylinder",
+          "radius": 12.555,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "shoeF": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              14.6,
+              0.3
+            ],
+            "segments": [
+              {
+                "line": [
+                  17.14,
+                  0.3
+                ]
+              },
+              {
+                "line": [
+                  17.14,
+                  2.8
+                ]
+              },
+              {
+                "line": [
+                  13.71,
+                  2.8
+                ]
+              },
+              {
+                "line": [
+                  13.71,
+                  3.7270066158532913
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    13.455,
+                    3.579162248975038
+                  ],
+                  "to": [
+                    13.2,
+                    3.434992070206447
+                  ]
+                }
+              },
+              {
+                "line": [
+                  13.35,
+                  2.8
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "pilot": {
+          "type": "cylinder",
+          "radius": 17.14,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "pad": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            0.3
+          ]
+        }
+      }
+    },
+    "shoeR": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              12.17,
+              36.526354853194384
+            ],
+            "segments": [
+              {
+                "arc": {
+                  "through": [
+                    12.335,
+                    36.46166995854001
+                  ],
+                  "to": [
+                    12.5,
+                    36.39597695467115
+                  ]
+                }
+              },
+              {
+                "line": [
+                  12.5,
+                  37.3
+                ]
+              },
+              {
+                "line": [
+                  15.24,
+                  37.3
+                ]
+              },
+              {
+                "line": [
+                  15.24,
+                  38.7
+                ]
+              },
+              {
+                "line": [
+                  12.8,
+                  38.7
+                ]
+              },
+              {
+                "line": [
+                  12.35,
+                  37.3
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "pilot": {
+          "type": "cylinder",
+          "radius": 15.24,
+          "side": "outer",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "pad": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            38.7
+          ]
+        }
+      }
+    },
+    "padF": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              15.5,
+              -1.0
+            ],
+            "segments": [
+              {
+                "line": [
+                  16.84,
+                  -1.0
+                ]
+              },
+              {
+                "line": [
+                  16.84,
+                  0.3
+                ]
+              },
+              {
+                "line": [
+                  15.5,
+                  0.3
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0.3
+          ]
+        }
+      }
+    },
+    "padR": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              13.55,
+              38.7
+            ],
+            "segments": [
+              {
+                "line": [
+                  14.9,
+                  38.7
+                ]
+              },
+              {
+                "line": [
+                  14.9,
+                  40.0
+                ]
+              },
+              {
+                "line": [
+                  13.55,
+                  40.0
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "result": "turn",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            38.7
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            40.0
+          ]
+        }
+      }
+    },
+    "retainerF": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              16.35,
+              -4.0
+            ],
+            "segments": [
+              {
+                "line": [
+                  24.5,
+                  -4.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  -1.0
+                ]
+              },
+              {
+                "line": [
+                  15.1,
+                  -1.0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tie0",
+          "op": "cylinder",
+          "origin": [
+            20.65,
+            0.0,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie1",
+          "op": "cylinder",
+          "origin": [
+            -10.324999999999994,
+            17.883424588148657,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie2",
+          "op": "cylinder",
+          "origin": [
+            -10.325000000000008,
+            -17.883424588148653,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "clearance",
+          "op": "combine",
+          "mode": "cut",
+          "source": "turn",
+          "tools": [
+            "tie0",
+            "tie1",
+            "tie2"
+          ]
+        }
+      ],
+      "result": "clearance",
+      "datums": {
+        "seat": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            -1.0
+          ]
+        }
+      }
+    },
+    "retainerR": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              13.2,
+              40.0
+            ],
+            "segments": [
+              {
+                "line": [
+                  24.5,
+                  40.0
+                ]
+              },
+              {
+                "line": [
+                  24.5,
+                  43.0
+                ]
+              },
+              {
+                "line": [
+                  13.8,
+                  43.0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tie0",
+          "op": "cylinder",
+          "origin": [
+            20.65,
+            0.0,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie1",
+          "op": "cylinder",
+          "origin": [
+            -10.324999999999994,
+            17.883424588148657,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "tie2",
+          "op": "cylinder",
+          "origin": [
+            -10.325000000000008,
+            -17.883424588148653,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "clearance",
+          "op": "combine",
+          "mode": "cut",
+          "source": "turn",
+          "tools": [
+            "tie0",
+            "tie1",
+            "tie2"
+          ]
+        }
+      ],
+      "result": "clearance",
+      "datums": {
+        "seat": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            40.0
+          ]
+        }
+      }
+    },
+    "receiver": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "turn",
+          "op": "revolve",
+          "profile": {
+            "start": [
+              25.525,
+              31.0
+            ],
+            "segments": [
+              {
+                "line": [
+                  35.0,
+                  31.0
+                ]
+              },
+              {
+                "line": [
+                  35.0,
+                  37.0
+                ]
+              },
+              {
+                "line": [
+                  25.525,
+                  37.0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "fix0",
+          "op": "cylinder",
+          "origin": [
+            15.250000000000004,
+            26.413774815425377,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "fix1",
+          "op": "cylinder",
+          "origin": [
+            -30.5,
+            3.7351727373994275e-15,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "fix2",
+          "op": "cylinder",
+          "origin": [
+            15.250000000000004,
+            -26.413774815425377,
+            -10.0
+          ],
+          "height": 70.0,
+          "radius": 1.7
+        },
+        {
+          "id": "clearance",
+          "op": "combine",
+          "mode": "cut",
+          "source": "turn",
+          "tools": [
+            "fix0",
+            "fix1",
+            "fix2"
+          ]
+        }
+      ],
+      "result": "clearance",
+      "datums": {
+        "register": {
+          "type": "cylinder",
+          "radius": 25.525,
+          "side": "inner",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "flange": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            31.0
+          ]
+        }
+      }
+    },
+    "nut": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "hex",
+          "op": "extrude",
+          "profile": [
+            [
+              3.1754264805429417,
+              0.0
+            ],
+            [
+              1.5877132402714713,
+              2.75
+            ],
+            [
+              -1.5877132402714702,
+              2.7500000000000004
+            ],
+            [
+              -3.1754264805429417,
+              3.888775875324659e-16
+            ],
+            [
+              -1.5877132402714722,
+              -2.7499999999999996
+            ],
+            [
+              1.5877132402714713,
+              -2.75
+            ]
+          ],
+          "z": 0,
+          "height": 2.4
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "radius": 1.5,
+          "height": 2.4
+        },
+        {
+          "id": "nut",
+          "op": "cut",
+          "left": "hex",
+          "right": "bore"
+        }
+      ],
+      "result": "nut"
+    },
+    "bolt50": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "solid",
+          "op": "revolve",
+          "profile": [
+            [
+              0,
+              -50.0
+            ],
+            [
+              1.5,
+              -50.0
+            ],
+            [
+              1.5,
+              0
+            ],
+            [
+              2.75,
+              0
+            ],
+            [
+              2.75,
+              3.0
+            ],
+            [
+              0,
+              3.0
+            ]
+          ]
+        },
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "z": 1.4,
+          "height": 2.0
+        },
+        {
+          "id": "drive",
+          "op": "cut",
+          "left": "solid",
+          "right": "recess"
+        }
+      ],
+      "result": "drive",
+      "datums": {}
+    },
+    "bolt14": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "solid",
+          "op": "revolve",
+          "profile": [
+            [
+              0,
+              -14.0
+            ],
+            [
+              1.5,
+              -14.0
+            ],
+            [
+              1.5,
+              0
+            ],
+            [
+              2.75,
+              0
+            ],
+            [
+              2.75,
+              3.0
+            ],
+            [
+              0,
+              3.0
+            ]
+          ]
+        },
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "z": 1.4,
+          "height": 2.0
+        },
+        {
+          "id": "drive",
+          "op": "cut",
+          "left": "solid",
+          "right": "recess"
+        }
+      ],
+      "result": "drive",
+      "datums": {}
+    }
+  },
+  "instances": [
+    {
+      "id": "L1",
+      "part": "L1"
+    },
+    {
+      "id": "L2",
+      "part": "L2"
+    },
+    {
+      "id": "L3",
+      "part": "L3"
+    },
+    {
+      "id": "L4",
+      "part": "L4"
+    },
+    {
+      "id": "L5",
+      "part": "L5"
+    },
+    {
+      "id": "L6",
+      "part": "L6"
+    },
+    {
+      "id": "barrel",
+      "part": "barrel"
+    },
+    {
+      "id": "standoffF",
+      "part": "standoffF"
+    },
+    {
+      "id": "standoffR",
+      "part": "standoffR"
+    },
+    {
+      "id": "shoeF",
+      "part": "shoeF"
+    },
+    {
+      "id": "shoeR",
+      "part": "shoeR"
+    },
+    {
+      "id": "padF",
+      "part": "padF"
+    },
+    {
+      "id": "padR",
+      "part": "padR"
+    },
+    {
+      "id": "retainerF",
+      "part": "retainerF"
+    },
+    {
+      "id": "retainerR",
+      "part": "retainerR"
+    },
+    {
+      "id": "receiver",
+      "part": "receiver"
+    },
+    {
+      "id": "tie0",
+      "part": "bolt50",
+      "frame": {
+        "origin": [
+          20.65,
+          0.0,
+          -4.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "tieN0",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          20.65,
+          0.0,
+          43.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tie1",
+      "part": "bolt50",
+      "frame": {
+        "origin": [
+          -10.324999999999994,
+          17.883424588148657,
+          -4.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "tieN1",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          -10.324999999999994,
+          17.883424588148657,
+          43.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "tie2",
+      "part": "bolt50",
+      "frame": {
+        "origin": [
+          -10.325000000000008,
+          -17.883424588148653,
+          -4.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "tieN2",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          -10.325000000000008,
+          -17.883424588148653,
+          43.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "fix0",
+      "part": "bolt14",
+      "frame": {
+        "origin": [
+          15.250000000000004,
+          26.413774815425377,
+          27.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "fixN0",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          15.250000000000004,
+          26.413774815425377,
+          37.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "fix1",
+      "part": "bolt14",
+      "frame": {
+        "origin": [
+          -30.5,
+          3.7351727373994275e-15,
+          27.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "fixN1",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          -30.5,
+          3.7351727373994275e-15,
+          37.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "fix2",
+      "part": "bolt14",
+      "frame": {
+        "origin": [
+          15.250000000000004,
+          -26.413774815425377,
+          27.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "fixN2",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          15.250000000000004,
+          -26.413774815425377,
+          37.0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .advanced import curve_point, flat_pattern, helix_point, surface_point
 from .assembly import Assembly
 from .audit import audit
+from .axial import axial_profile
 from .batch import evaluate_batch
 from .cache import FeatureCache
 from .diagnosis import diagnose, sensitivity
@@ -12,13 +13,15 @@ from .engine import Part, build, capabilities
 from .errors import KernelError
 from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
+from .gauges import check_gauges
 from .impact import change_impact
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
 from .optimization import optimize
 from .parameters import resolve_parameters
-from .planning import check_tool, plan_assembly
+from .planning import check_group_motion, check_tool, plan_assembly
+from .probes import check_paths, probe_segments
 from .project import compile_project, evaluate, explain, instantiate
 from .recipes import describe_feature
 from .references import catalog, resolve_reference
@@ -60,12 +63,16 @@ __all__ = [
     "WorkerError",
     "array_frames",
     "audit",
+    "axial_profile",
     "body_assembly",
     "build",
     "build_bodies",
     "capabilities",
     "catalog",
     "change_impact",
+    "check_gauges",
+    "check_group_motion",
+    "check_paths",
     "check_tool",
     "compare",
     "compare_cad",
@@ -93,6 +100,7 @@ __all__ = [
     "optimize",
     "pick",
     "plan_assembly",
+    "probe_segments",
     "propose",
     "recognize",
     "repair",

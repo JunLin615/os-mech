@@ -12,7 +12,6 @@ from ._structural import lookup
 from .assembly import Assembly
 from .documentation import guide_links
 from .errors import KernelError
-from .isolation import _check_json
 from .project import instantiate
 
 TASK = "os-mech/task/1"
@@ -52,6 +51,13 @@ def _probe(document, start, end, *, overrides=None):
     from .sections import material_intervals
 
     return material_intervals(_part(document, overrides), start, end)
+
+
+def _axial_profile(document, *, overrides=None, radius_mm=None):
+    """Compare a central local Z measurement with independent off-axis sphere or plane fits."""
+    from .axial import axial_profile
+
+    return axial_profile(_part(document, overrides), radius_mm=radius_mm)
 
 
 def _observe(document, *, overrides=None, positions=None, deflection_mm=0.05, angle_deg=15.0):
@@ -95,6 +101,9 @@ def _operations():
         body_assembly,
         catalog,
         change_impact,
+        check_gauges,
+        check_group_motion,
+        check_paths,
         check_tool,
         compare_cad,
         compile_project,
@@ -109,6 +118,7 @@ def _operations():
         merge_designs,
         optimize,
         plan_assembly,
+        probe_segments,
         propose,
         recognize,
         repair,
@@ -129,6 +139,9 @@ def _operations():
         "session": [evaluate_series],
         "parameters": [_resolve_parameters],
         "audit": [audit, check_tool, plan_assembly],
+        "group-motion": [check_group_motion],
+        "gauges": [check_gauges],
+        "probes": [check_paths, probe_segments],
         "workspace": [workspace, propose, merge_designs, rollback, change_impact],
         "references": [catalog, resolve_reference],
         "exchange": [recognize, edit_bore, compare_cad],
@@ -139,6 +152,7 @@ def _operations():
         "tolerances": [tolerance_report, robustness],
         "repair": [diagnose, sensitivity, repair, optimize],
         "sections": [_probe, _section],
+        "axial-profile": [_axial_profile],
         "observation": [_observe, _pick],
         "interfaces": [_inspect],
     }
@@ -204,6 +218,7 @@ _GUIDES = (
     "portable",
     "tasks",
     "protocol",
+    "numbers",
     "frames",
     "profiles",
     "finishing",
@@ -253,6 +268,11 @@ def verdict(value):
         return "ok"
     if value.get("schema") == "os-mech/cad-comparison/1" and status in ("changed", "unchanged"):
         return "ok"
+    if value.get("schema") in ("os-mech/path-report/1", "os-mech/probe-report/1"):
+        if status == "blocked":
+            return "fail"
+        if status == "clear":
+            return "pass"
     if status == "deleted":
         return "fail"
     return status if status in ("pass", "fail", "unknown", "error") else "unknown"
@@ -379,10 +399,7 @@ def _workflow(request):
 
 def run_task(request: dict) -> dict:
     """Execute one JSON task or a bounded, acyclic workflow in this process."""
-    try:
-        _check_json(request, "")
-    except RecursionError as exc:
-        raise model.ModelError("nested_document", "request", "Input hierarchy too deep") from exc
+    request = model.normalize_numbers(request)
     if model._object(request, "request").get("schema") == WORKFLOW:
         return _workflow(request)
     doc = model._document(request, "", TASK, ("op", "args"))
@@ -402,14 +419,12 @@ def isolated_task(request: dict, *, timeout_s=120.0, max_output_bytes=67108864):
         raise model.ModelError(
             "invalid_timeout", "timeout_s", "Expected at most one day and positive"
         )
+    max_output_bytes = model._scalar(max_output_bytes, "max_output_bytes")
     if type(max_output_bytes) is not int or not 1 <= max_output_bytes <= 2**30:
         raise model.ModelError(
             "invalid_limit", "max_output_bytes", "Expected 1 to 1073741824 bytes"
         )
-    try:
-        _check_json(request, "")
-    except RecursionError as exc:
-        raise model.ModelError("nested_document", "request", "Input hierarchy too deep") from exc
+    request = model.normalize_numbers(request)
     encoded = (_encoded(request) + "\n").encode("ascii")
     token = engine._identity(request)
     deadline = time.monotonic() + seconds
@@ -429,7 +444,7 @@ def isolated_task(request: dict, *, timeout_s=120.0, max_output_bytes=67108864):
         _stop(process)
     try:
         data = model.loads(line.decode("ascii"))
-        _check_json(data, "")
+        model.normalize_numbers(data)
     except (UnicodeError, RecursionError, model.ModelError) as exc:
         raise WorkerError("worker_protocol", "Malformed task reply") from exc
     if type(data) is not dict or data.get("request_id") != token:

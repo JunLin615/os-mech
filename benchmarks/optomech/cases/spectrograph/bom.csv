@@ -1,0 +1,30 @@
+item,quantity,material,unit_volume_mm3,instances,process_and_scope
+M2x6,4,"Steel, nominal",39.58329772194209,imager_lock0 imager_lock1 imager_lock2 imager_lock3,M2 x 0.4 or M3 x 0.5 screw; name ends in length
+M2x8,4,"Steel, nominal",45.86648302912168,disperser_lock0 disperser_lock1 disperser_lock2 disperser_lock3,M2 x 0.4 or M3 x 0.5 screw; name ends in length
+M3x10,14,"Steel, nominal",133.8417298736097,cam_clamp0 cam_clamp1 col_clamp0 col_clamp1 disperser_clamp0 disperser_clamp1 imager_clamp0 imager_clamp1 mask_clamp0 mask_clamp1 port0 port1 port2 port3,M2 x 0.4 or M3 x 0.5 screw; name ends in length
+M3x6,4,"Steel, nominal",105.56739599130152,io0 io1 io2 io3,M2 x 0.4 or M3 x 0.5 screw; name ends in length
+M3x8,20,"Steel, nominal",119.7045629324556,cam_lock0 cam_lock1 cam_lock2 cam_lock3 col_lock0 col_lock1 col_lock2 col_lock3 cover0 cover1 cover10 cover11 cover2 cover3 cover4 cover5 cover6 cover7 cover8 cover9,M2 x 0.4 or M3 x 0.5 screw; name ends in length
+bezel,2,"6061, blackened",1250.6346783757228,cam_bezel col_bezel,Rigid front plate over compliant annulus
+board_header,1,Insulating body and contacts,646.8000000000001,board_header,Integrated header envelope only
+bulkhead,1,Insulated connector module,2371.3663778490045,bulkhead,Rear flange and socket; contacts and seal pending
+carriage,1,"6061, blackened",9602.551664285698,imager_body,"Slotted focus adjustment, attach under PCB"
+cell,2,"6061, blackened",10556.212645679214,cam_body col_body,Two recessed lens seats; jig-center and cure at rim
+ceramic,1,Ceramic,91.20000000000002,ceramic,Idealized package support
+crown,2,CROWN,1190.8339577655956,cam_crown col_crown,"Positive spherical optical element, CT 5"
+dowel,5,304L assumption,49.480084294039244,cam_pin0 cam_pin1 col_pin0 col_pin1 disperser_pin0,"3 x 7 round locating pin, fit screening only"
+flint,2,FLINT,1132.5750075583123,cam_flint col_flint,"Plano rear optical element, CT 3"
+grating_cell,1,"6061, blackened",11370.153879491165,disperser_body,Rear shelf and pin-centered yaw slot
+grating_mask,1,"6061, blackened",1044.8751934406473,grating_mask,Hold only unruled upper and lower margins
+input_flange,1,"6061, blackened",6975.1830099239405,input_flange,"16 diameter male pilot, four M3 tapped pattern at R13"
+lid,1,"6061, blackened",117093.14870032054,lid,Removable 3 mm plate
+lip,2,Compliant silicone candidate,19.8,g_pad0 g_pad1,"0.45 installed thickness, 0.50 free assumption"
+order_baffle,1,Blackened sheet or machined 6061,5511.5279723112535,order_baffle,Mask alternative reflected orders; 13.6 x 14.4 aperture
+pcb,1,FR-4,1554.2095597800158,pcb,38 x 26 x 1.6 board outline; electronics excluded
+pressure_pad,2,Low-outgassing silicone candidate,59.85734981032847,cam_pressure_pad col_pressure_pad,Compressed annulus with matching spherical seat
+radial_bond,2,Low-shrink cement candidate,5.669003943402856,cam_radial_bond col_radial_bond,Cured 50 micrometre nominal radial layer at aligned OD
+rear_shim,1,Stainless shim,57.5999999999998,rear_shim,"0.10 reference, selectable after measuring substrate"
+ribbon,1,Polyimide flex,20.260000000000026,ribbon,Free span at nominal focus; release before shifting
+ruled_glass,1,Ruled reflecting glass,3124.999999999999,ruled_glass,"25 x 25 x 5, active front, 600 grooves/mm"
+silicon,1,Sensor active area proxy,5.1380224000000005,silicon,2048 x 128 at 7 micrometre pitch; unwindowed
+slit_foil,1,Black 25 micrometre metal foil,27.444557421760425,slit_foil,44 x 360 micrometre through slit
+tray,1,"6061, blackened",522125.84168026067,tray,Mill pocket and fixture bores; finish mating faces after coating

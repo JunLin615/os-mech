@@ -1,0 +1,16 @@
+{
+  "moving": ["lid"],
+  "descendants": true,
+  "fixed": ["base", "rail"],
+  "removed": ["clamp"],
+  "direction": "assembly",
+  "approach": [0,0,8],
+  "segments": 1,
+  "refine": 4,
+  "seats": [{
+    "id": "lid_seat",
+    "moving": {"instance":"lid", "datum":"land"},
+    "fixed": {"instance":"base", "datum":"top"},
+    "stations_mm": [[1,1,2], [7,1,2], [2,5,2]]
+  }]
+}

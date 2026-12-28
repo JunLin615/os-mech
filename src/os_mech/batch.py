@@ -2,7 +2,6 @@
 
 from collections import Counter
 from contextlib import nullcontext
-from copy import deepcopy
 
 from . import engine, model
 from .cache import FeatureCache
@@ -31,8 +30,9 @@ def _candidates(document: dict) -> list[dict]:
 def _attempt(evaluator, design: dict, criteria: dict | None, row: dict, index: int) -> dict:
     try:
         overrides = model._object(row["overrides"], "overrides")
-        for key, value in overrides.items():
-            model._literal(value, f"overrides.{key}")
+        overrides = {
+            key: model._literal(value, f"overrides.{key}") for key, value in overrides.items()
+        }
         report, stats = evaluator.evaluate(design, requirements=criteria, overrides=overrides)
         return {"id": row["id"], "status": report["status"], "report": report, "cache": stats}
     except model.ModelError as exc:
@@ -68,16 +68,20 @@ def evaluate_batch(
     """
     if type(isolated) is not bool:
         raise model.ModelError("invalid_type", "isolated", "Expected a Boolean")
+    max_features = model._scalar(max_features, "max_features")
     rows = _candidates(batch)
     base = model.resolve(design)
     requirements_id = None
     if requirements is not None:
         requirements_id = engine._identity(model.resolve_requirements(requirements))
-    design, criteria = deepcopy(design), deepcopy(requirements)
+    design = model.normalize_numbers(design)
+    criteria = model.normalize_numbers(requirements, "requirements")
     if isolated:
         budget = {
-            "timeout_s": 30.0 if timeout_s is None else timeout_s,
-            "max_output_bytes": 8388608 if max_output_bytes is None else max_output_bytes,
+            "timeout_s": 30.0 if timeout_s is None else model._scalar(timeout_s, "timeout_s"),
+            "max_output_bytes": 8388608
+            if max_output_bytes is None
+            else model._scalar(max_output_bytes, "max_output_bytes"),
         }
         context = IsolatedWorker(max_features=max_features, **budget)
     else:

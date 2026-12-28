@@ -227,6 +227,7 @@ def tolerance_report(spec: dict) -> dict:
     doc = model._document(
         spec, "", "os-mech/tolerances/1", ("dimensions",), (*COMMON, "fits", "stacks")
     )
+    doc = model.normalize_numbers(doc)
     inputs = Inputs(doc)
     if not inputs.dims:
         raise model.ModelError("missing_dimension", "dimensions", "Expected at least one dimension")

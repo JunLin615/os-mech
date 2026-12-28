@@ -1,0 +1,129 @@
+{
+  "supplement": {},
+  "request": {
+    "moving": [
+      "lid"
+    ],
+    "fixed": [
+      "board_header",
+      "bulkhead",
+      "cam_bezel",
+      "cam_body",
+      "cam_clamp0",
+      "cam_clamp1",
+      "cam_crown",
+      "cam_flint",
+      "cam_lock0",
+      "cam_lock1",
+      "cam_lock2",
+      "cam_lock3",
+      "cam_pin0",
+      "cam_pin1",
+      "cam_pressure_pad",
+      "cam_radial_bond",
+      "ceramic",
+      "col_bezel",
+      "col_body",
+      "col_clamp0",
+      "col_clamp1",
+      "col_crown",
+      "col_flint",
+      "col_lock0",
+      "col_lock1",
+      "col_lock2",
+      "col_lock3",
+      "col_pin0",
+      "col_pin1",
+      "col_pressure_pad",
+      "col_radial_bond",
+      "disperser_body",
+      "disperser_clamp0",
+      "disperser_clamp1",
+      "disperser_lock0",
+      "disperser_lock1",
+      "disperser_lock2",
+      "disperser_lock3",
+      "disperser_pin0",
+      "g_pad0",
+      "g_pad1",
+      "grating_mask",
+      "imager_body",
+      "imager_clamp0",
+      "imager_clamp1",
+      "imager_lock0",
+      "imager_lock1",
+      "imager_lock2",
+      "imager_lock3",
+      "input_flange",
+      "io0",
+      "io1",
+      "io2",
+      "io3",
+      "mask_clamp0",
+      "mask_clamp1",
+      "order_baffle",
+      "pcb",
+      "port0",
+      "port1",
+      "port2",
+      "port3",
+      "rear_shim",
+      "ribbon",
+      "ruled_glass",
+      "silicon",
+      "slit_foil",
+      "tray"
+    ],
+    "removed": [
+      "cover0",
+      "cover1",
+      "cover2",
+      "cover3",
+      "cover4",
+      "cover5",
+      "cover6",
+      "cover7",
+      "cover8",
+      "cover9",
+      "cover10",
+      "cover11"
+    ],
+    "approach": [
+      0,
+      0,
+      20
+    ],
+    "segments": 1,
+    "refine": 4,
+    "seats": [
+      {
+        "id": "tray",
+        "moving": {
+          "instance": "lid",
+          "datum": "deck"
+        },
+        "fixed": {
+          "instance": "tray",
+          "datum": "rim"
+        },
+        "stations_mm": [
+          [
+            -145,
+            0,
+            46
+          ],
+          [
+            -145,
+            145,
+            46
+          ],
+          [
+            39,
+            88,
+            46
+          ]
+        ]
+      }
+    ]
+  }
+}

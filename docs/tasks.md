@@ -11,6 +11,18 @@ and [workspace](workspace.md) for collaboration. Use [repair](repair.md) for
 diagnosis and search, [tolerances](tolerances.md) for analytical or rebuilt
 variation and [session](session.md) for repeated candidates and poses.
 
+For posed assemblies use [check_paths or probe_segments](probes.md),
+[check_gauges](gauges.md) and [check_group_motion](group-motion.md).
+For a single part use [axial_profile](axial-profile.md). Each name works
+with `example`, `describe` and `task`. To try a finite check from an installed
+wheel, run `os-mech example check_paths | os-mech task -`.
+
+A path report keeps its original `clear`, `blocked` or `unknown` status.
+Workflow steps retain that value in `result_status` and use `pass`, `fail`
+or `unknown` for control flow. A blocked sample stops a default workflow.
+Use the packet manifest and the producer's exclusion counts to check coverage
+before drawing a conclusion from a clear result.
+
 Every guide also returns `links`, a map for the relative paths in its Markdown.
 Drop the fragment after `#` when looking up a link. A `guide` value is a topic
 for `os-mech guide`. An `example` value names an installed input for `os-mech example`.

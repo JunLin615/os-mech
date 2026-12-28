@@ -1,0 +1,546 @@
+{
+  "design": "OS Optics double_gauss_6.csv test prescription, 52.023 mm, two-ended barrel and shaped spacers.",
+  "source_assembly_sha256": "ce272b94ff6624a20e8d0e39db787a5a4e3f974bce99e8323634cde4dc1d05f6",
+  "assembly_id": "sha256:8031eeb7cf6f4e439b850d276811107dbe3547584f5108e84677002b85c8b1bf",
+  "instances": 28,
+  "products": 19,
+  "pairs": 378,
+  "contact_components": [
+    28
+  ],
+  "volume_mm3": {
+    "L1": 1887.5850313133149,
+    "L2": 2141.685066619582,
+    "L3": 2195.775273106938,
+    "L4": 2121.405061256951,
+    "L5": 1496.7938463916453,
+    "L6": 1388.099763381753,
+    "barrel": 63263.53887371989,
+    "bolt14": 161.57479787855326,
+    "nut": 45.908843985359006,
+    "padF": 176.9856433785776,
+    "padR": 156.8589357955746,
+    "receiver": 10646.311651292244,
+    "retainerF": 3243.7651006662454,
+    "retainerR": 3857.561619342964,
+    "shoeF": 802.1247342884092,
+    "shoeR": 342.05566710323114,
+    "standoffF": 386.44915531154436,
+    "standoffR": 356.4613748297795,
+    "bolt50": 416.04380281932646
+  },
+  "contacts": [
+    [
+      "L1",
+      "shoeF"
+    ],
+    [
+      "L1",
+      "standoffF"
+    ],
+    [
+      "L2",
+      "L3"
+    ],
+    [
+      "L2",
+      "standoffF"
+    ],
+    [
+      "L3",
+      "barrel"
+    ],
+    [
+      "L4",
+      "L5"
+    ],
+    [
+      "L4",
+      "barrel"
+    ],
+    [
+      "L5",
+      "standoffR"
+    ],
+    [
+      "L6",
+      "shoeR"
+    ],
+    [
+      "L6",
+      "standoffR"
+    ],
+    [
+      "barrel",
+      "fix0"
+    ],
+    [
+      "barrel",
+      "fix1"
+    ],
+    [
+      "barrel",
+      "fix2"
+    ],
+    [
+      "barrel",
+      "receiver"
+    ],
+    [
+      "barrel",
+      "retainerF"
+    ],
+    [
+      "barrel",
+      "retainerR"
+    ],
+    [
+      "fix0",
+      "fixN0"
+    ],
+    [
+      "fix1",
+      "fixN1"
+    ],
+    [
+      "fix2",
+      "fixN2"
+    ],
+    [
+      "fixN0",
+      "receiver"
+    ],
+    [
+      "fixN1",
+      "receiver"
+    ],
+    [
+      "fixN2",
+      "receiver"
+    ],
+    [
+      "padF",
+      "retainerF"
+    ],
+    [
+      "padF",
+      "shoeF"
+    ],
+    [
+      "padR",
+      "retainerR"
+    ],
+    [
+      "padR",
+      "shoeR"
+    ],
+    [
+      "retainerF",
+      "tie0"
+    ],
+    [
+      "retainerF",
+      "tie1"
+    ],
+    [
+      "retainerF",
+      "tie2"
+    ],
+    [
+      "retainerR",
+      "tieN0"
+    ],
+    [
+      "retainerR",
+      "tieN1"
+    ],
+    [
+      "retainerR",
+      "tieN2"
+    ],
+    [
+      "tie0",
+      "tieN0"
+    ],
+    [
+      "tie1",
+      "tieN1"
+    ],
+    [
+      "tie2",
+      "tieN2"
+    ]
+  ],
+  "axial_intervals_mm": {
+    "L1": [
+      -2.42861286636753e-16,
+      4.3699999999999894
+    ],
+    "L2": [
+      4.62,
+      11.62
+    ],
+    "L3": [
+      11.62,
+      13.509999999999996
+    ],
+    "L4": [
+      26.849999999999998,
+      28.74
+    ],
+    "L5": [
+      28.74,
+      34.16
+    ],
+    "L6": [
+      34.40999999999199,
+      38.81
+    ]
+  },
+  "poses": {
+    "nominal": {
+      "positions": {},
+      "records": 168,
+      "segments": 2016,
+      "source_project_sha256": "7d1c9cb248e5a294192293f9d6c964b9b9c889cd142067ef25cd7db890f17aa7",
+      "blocked": {
+        "10/14563": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.9105495992142991
+          }
+        ],
+        "10/15357": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.3447432432587973
+          }
+        ],
+        "10/14236": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.6454443270122923
+          }
+        ],
+        "11/15951": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.9105495992142991
+          }
+        ],
+        "11/16745": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.3447432432587973
+          }
+        ],
+        "11/15624": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.6454443270122923
+          }
+        ],
+        "12/17036": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.2179602871438746
+          }
+        ],
+        "12/18228": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.2179602871438746
+          }
+        ],
+        "12/17625": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.990350166009062
+          }
+        ],
+        "13/18729": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.9105495992142991
+          }
+        ],
+        "13/19523": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.3447432432587973
+          }
+        ],
+        "13/18402": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.6454443270122923
+          }
+        ],
+        "14/20117": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.9105495992142991
+          }
+        ],
+        "14/20911": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.3447432432587973
+          }
+        ],
+        "14/19790": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.6454443270122923
+          }
+        ],
+        "15/22268": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "15/21122": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "15/21855": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.41847317380887
+          }
+        ],
+        "15/21418": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.0280098749972097
+          }
+        ],
+        "16/23439": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "16/22291": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "16/23026": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.41847317380887
+          }
+        ],
+        "16/22587": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.0280098749972097
+          }
+        ],
+        "17/24610": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "17/23462": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.8634995601292061
+          }
+        ],
+        "17/24197": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.41847317380887
+          }
+        ],
+        "17/23758": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.0280098749972097
+          }
+        ],
+        "18/24919": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.2944596658677767
+          }
+        ],
+        "18/24628": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "18/25208": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "18/25082": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "18/24741": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "18/24892": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.745302893824743
+          }
+        ],
+        "19/25504": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.2944596658677767
+          }
+        ],
+        "19/25210": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "19/25797": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "19/25324": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "19/25669": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "19/25513": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.745302893824743
+          }
+        ],
+        "20/26094": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 0.2944596658677767
+          }
+        ],
+        "20/25798": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "20/26389": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.5718075844935697
+          }
+        ],
+        "20/26260": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "20/25913": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.561403295584384
+          }
+        ],
+        "20/26067": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 2.745302893824743
+          }
+        ],
+        "9/12870": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.2179602871438746
+          }
+        ],
+        "9/14062": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.2179602871438746
+          }
+        ],
+        "9/13459": [
+          {
+            "obstacle": "retainerF",
+            "segment": 0,
+            "length_mm": 1.990350166009062
+          }
+        ]
+      }
+    }
+  }
+}

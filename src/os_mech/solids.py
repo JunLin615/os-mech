@@ -70,6 +70,7 @@ def array_frames(
     from . import model
     from .frames import Frame, _triple
 
+    count = model._scalar(count, "count")
     if type(count) is not int or not 1 <= count <= 100_000:
         raise model.ModelError("invalid_count", "count", "Expected 1 to 100000 placements")
     delta = _triple(step, "step")
@@ -122,15 +123,16 @@ def body_assembly(design: dict, outputs: dict, *, overrides=None) -> dict:
 
     doc = model.resolve(design, overrides)
     choices = _outputs(doc, outputs)
+    source = model.normalize_numbers(design)
+    if overrides:
+        source["parameters"].update(model.normalize_numbers(overrides, "overrides"))
     parts = {}
     instances = []
     for label, key in choices.items():
         instances.append({"id": label, "part": key})
         if key in parts:
             continue
-        part = deepcopy(design)
-        if overrides:
-            part["parameters"].update(overrides)
+        part = deepcopy(source)
         if part["result"] != key:
             part.pop("datums", None)
         part["result"] = key

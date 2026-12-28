@@ -1,0 +1,598 @@
+{
+  "design": "OS Optics Lens lens-10e970334502 revision 3, 299.981 mm objective with two-sided installation.",
+  "source_assembly_sha256": "6dbfdc66303d3053d1f6c023c144e4c558e407ac6ddf78b7a23b0bb95efc98ad",
+  "assembly_id": "sha256:870bff9050220e183f8eb174a7c07d714f1641f5f5c93c470ec8944293bff095",
+  "instances": 24,
+  "products": 14,
+  "pairs": 276,
+  "contact_components": [
+    24
+  ],
+  "volume_mm3": {
+    "L1": 10448.909706406534,
+    "L2": 7324.007873440647,
+    "L3": 2558.8456930105117,
+    "L4a": 1396.5970160426364,
+    "L4b": 1037.7948121925592,
+    "barrel": 123824.60302282161,
+    "M3x12": 147.97889681476448,
+    "front_cap": 7800.23595295692,
+    "hex_nut": 45.90884398535904,
+    "front_pad": 80.16193058253612,
+    "front_spacer": 599.0648989133342,
+    "rear_cap": 10235.71522631662,
+    "rear_pad": 67.50580466606306,
+    "rear_spacer": 767.3770958484033
+  },
+  "contacts": [
+    [
+      "L1",
+      "front_pad"
+    ],
+    [
+      "L1",
+      "front_spacer"
+    ],
+    [
+      "L2",
+      "barrel"
+    ],
+    [
+      "L2",
+      "front_spacer"
+    ],
+    [
+      "L3",
+      "barrel"
+    ],
+    [
+      "L3",
+      "rear_spacer"
+    ],
+    [
+      "L4a",
+      "L4b"
+    ],
+    [
+      "L4a",
+      "rear_spacer"
+    ],
+    [
+      "L4b",
+      "rear_pad"
+    ],
+    [
+      "barrel",
+      "front_cap"
+    ],
+    [
+      "barrel",
+      "front_nut0"
+    ],
+    [
+      "barrel",
+      "front_nut1"
+    ],
+    [
+      "barrel",
+      "front_nut2"
+    ],
+    [
+      "barrel",
+      "rear_cap"
+    ],
+    [
+      "barrel",
+      "rear_nut0"
+    ],
+    [
+      "barrel",
+      "rear_nut1"
+    ],
+    [
+      "barrel",
+      "rear_nut2"
+    ],
+    [
+      "front_bolt0",
+      "front_cap"
+    ],
+    [
+      "front_bolt0",
+      "front_nut0"
+    ],
+    [
+      "front_bolt1",
+      "front_cap"
+    ],
+    [
+      "front_bolt1",
+      "front_nut1"
+    ],
+    [
+      "front_bolt2",
+      "front_cap"
+    ],
+    [
+      "front_bolt2",
+      "front_nut2"
+    ],
+    [
+      "front_cap",
+      "front_pad"
+    ],
+    [
+      "rear_bolt0",
+      "rear_cap"
+    ],
+    [
+      "rear_bolt0",
+      "rear_nut0"
+    ],
+    [
+      "rear_bolt1",
+      "rear_cap"
+    ],
+    [
+      "rear_bolt1",
+      "rear_nut1"
+    ],
+    [
+      "rear_bolt2",
+      "rear_cap"
+    ],
+    [
+      "rear_bolt2",
+      "rear_nut2"
+    ],
+    [
+      "rear_cap",
+      "rear_pad"
+    ]
+  ],
+  "axial_intervals_mm": {
+    "L1": [
+      3.4312830354821244e-15,
+      9.642000000000015
+    ],
+    "L2": [
+      12.867000000001989,
+      17.139000000000024
+    ],
+    "L3": [
+      93.348,
+      97.416
+    ],
+    "L4a": [
+      105.662999999992,
+      107.28899999999999
+    ],
+    "L4b": [
+      107.28899999999999,
+      109.344
+    ]
+  },
+  "poses": {
+    "nominal": {
+      "positions": {},
+      "records": 144,
+      "segments": 1584,
+      "source_project_sha256": "474a5284241293f90aada0e25f46c45d47f48275572ae833c23a7b33989b3b0e",
+      "blocked": {
+        "F0W086/241": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/225": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/230": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.2633898121977865
+          }
+        ],
+        "F0W086/235": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/245": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/238": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/247": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/243": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W086/233": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/478": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/494": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/484": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/489": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/474": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W188/481": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.2633898121977865
+          }
+        ],
+        "F0W188/496": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/727": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/743": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/733": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/738": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/723": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F0W256/730": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.2633898121977865
+          }
+        ],
+        "F0W256/745": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.263389812197815
+          }
+        ],
+        "F10W086/1588": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W086/1578": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W086/1592": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635885
+          }
+        ],
+        "F10W086/1598": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635899
+          }
+        ],
+        "F10W086/1595": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.580413615438047
+          }
+        ],
+        "F10W188/1769": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W188/1779": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W188/1783": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635885
+          }
+        ],
+        "F10W188/1789": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635899
+          }
+        ],
+        "F10W188/1786": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.580413615438047
+          }
+        ],
+        "F10W256/1970": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W256/1960": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.658185747274487
+          }
+        ],
+        "F10W256/1974": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635885
+          }
+        ],
+        "F10W256/1980": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.459740933635899
+          }
+        ],
+        "F10W256/1977": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.580413615438047
+          }
+        ],
+        "F7W086/946": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 2.073050926945953
+          }
+        ],
+        "F7W086/954": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 2.073050926945953
+          }
+        ],
+        "F7W086/958": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W086/966": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W086/962": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.30432756707566
+          }
+        ],
+        "F7W086/944": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356307
+          }
+        ],
+        "F7W086/956": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356165
+          }
+        ],
+        "F7W188/1167": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 1.9971821841807582
+          }
+        ],
+        "F7W188/1175": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 1.9971821841807582
+          }
+        ],
+        "F7W188/1187": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W188/1179": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W188/1183": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.30432756707566
+          }
+        ],
+        "F7W188/1165": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356307
+          }
+        ],
+        "F7W188/1177": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356165
+          }
+        ],
+        "F7W256/1388": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 1.9971821841807582
+          }
+        ],
+        "F7W256/1396": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 1.9971821841807582
+          }
+        ],
+        "F7W256/1400": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W256/1408": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.067292885890595
+          }
+        ],
+        "F7W256/1404": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 4.30432756707566
+          }
+        ],
+        "F7W256/1386": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356307
+          }
+        ],
+        "F7W256/1398": [
+          {
+            "obstacle": "front_cap",
+            "segment": 0,
+            "length_mm": 3.7114943274356165
+          }
+        ]
+      }
+    }
+  }
+}

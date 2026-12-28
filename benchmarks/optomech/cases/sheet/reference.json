@@ -1,0 +1,330 @@
+{
+  "design": "OS Optics Kit cylindrical-light-sheet case, keyed cylindrical lens module at 488 nm.",
+  "source_assembly_sha256": "2d600a9b512d06b0747ec54c69510f5c4df03b3674c21f8cd06c71f1319a5fbe",
+  "assembly_id": "sha256:1e7b8cc746d3ff2aeb2c877226e1b6ec5817c178fd7e2ccd698b6699e383e9a5",
+  "instances": 15,
+  "products": 8,
+  "pairs": 105,
+  "contact_components": [
+    15
+  ],
+  "volume_mm3": {
+    "CYL": 189.85002378788,
+    "z-pad": 1.9140000000000004,
+    "screw": 162.6573296332838,
+    "housing": 5683.291939611404,
+    "lid": 1840.8397459121072,
+    "nut": 45.45343871429462,
+    "x-pad": 2.783999999999999,
+    "y-pad": 3.8399999999999985
+  },
+  "contacts": [
+    [
+      "CYL",
+      "axial-L"
+    ],
+    [
+      "CYL",
+      "axial-R"
+    ],
+    [
+      "CYL",
+      "housing"
+    ],
+    [
+      "CYL",
+      "side-X"
+    ],
+    [
+      "CYL",
+      "side-Y"
+    ],
+    [
+      "axial-L",
+      "lid"
+    ],
+    [
+      "axial-R",
+      "lid"
+    ],
+    [
+      "bolt0",
+      "lid"
+    ],
+    [
+      "bolt1",
+      "lid"
+    ],
+    [
+      "bolt2",
+      "lid"
+    ],
+    [
+      "bolt3",
+      "lid"
+    ],
+    [
+      "housing",
+      "lid"
+    ],
+    [
+      "housing",
+      "nut0"
+    ],
+    [
+      "housing",
+      "nut1"
+    ],
+    [
+      "housing",
+      "nut2"
+    ],
+    [
+      "housing",
+      "nut3"
+    ],
+    [
+      "housing",
+      "side-X"
+    ],
+    [
+      "housing",
+      "side-Y"
+    ]
+  ],
+  "axial_intervals_mm": {},
+  "poses": {
+    "nominal": {
+      "positions": {},
+      "records": 97,
+      "segments": 582,
+      "source_project_sha256": "4fbc8e57519bd4cdfd61aea960914a0b91764ea4935d45292c6e59ae399a6185",
+      "blocked": {
+        "LASER#0/88": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 3.093362617868852
+          }
+        ],
+        "LASER#0/94": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 3.093362617868852
+          }
+        ],
+        "LASER#0/92": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.5542897069650188
+          }
+        ],
+        "LASER#0/75": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.3636761493186604
+          }
+        ],
+        "LASER#0/69": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.104558861367373
+          }
+        ],
+        "LASER#0/89": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.5542897069650152
+          }
+        ],
+        "LASER#0/59": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.30170859172111975
+          }
+        ],
+        "LASER#0/52": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.6798853864519856
+          }
+        ],
+        "LASER#0/86": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.5542897069650188
+          }
+        ],
+        "LASER#0/93": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 3.093362617868852
+          }
+        ],
+        "LASER#0/77": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.3636761493186604
+          }
+        ],
+        "LASER#0/87": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 3.093362617868852
+          }
+        ],
+        "LASER#0/95": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.5542897069650188
+          }
+        ],
+        "LASER#0/81": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.3636761493186533
+          }
+        ],
+        "LASER#0/82": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.952917429710869
+          }
+        ],
+        "LASER#0/83": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.3636761493186604
+          }
+        ],
+        "LASER#0/53": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.30170859172111264
+          }
+        ],
+        "LASER#0/76": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.952917429710869
+          }
+        ],
+        "LASER#0/62": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.22610651028729478
+          }
+        ],
+        "LASER#0/71": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.22610651028729478
+          }
+        ],
+        "LASER#0/63": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.104558861367373
+          }
+        ],
+        "LASER#0/57": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.30170859172111975
+          }
+        ],
+        "LASER#0/64": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.104558861367373
+          }
+        ],
+        "LASER#0/70": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 1.104558861367373
+          }
+        ],
+        "LASER#0/51": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.30170859172111975
+          }
+        ],
+        "LASER#0/65": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.22610651028729478
+          }
+        ],
+        "LASER#0/68": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.22610651028728768
+          }
+        ],
+        "LASER#0/58": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.6798853864519856
+          }
+        ],
+        "LASER#0/40": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.1354582971367435
+          }
+        ],
+        "LASER#0/45": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.1354582971367435
+          }
+        ],
+        "LASER#0/46": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.1354582971367435
+          }
+        ],
+        "LASER#0/39": [
+          {
+            "obstacle": "housing",
+            "segment": 4,
+            "length_mm": 0.1354582971367435
+          }
+        ]
+      }
+    }
+  }
+}

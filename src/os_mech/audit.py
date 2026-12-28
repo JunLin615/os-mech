@@ -238,6 +238,7 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
     if policy is None:
         policy = {"schema": AUDIT, "units": "mm"}
     doc = model._document(policy, "", AUDIT, (), _COMMON + (_ASSEMBLY if multi else ()))
+    doc = model.normalize_numbers(doc)
     required = set()
     if "required" in doc:
         for i, name in enumerate(model._array(doc["required"], "required")):

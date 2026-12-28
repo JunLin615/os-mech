@@ -91,6 +91,23 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     assembly = actions.add_parser(
         "assembly", help="Place an assembly and check motion", allow_abbrev=False
     )
+    for name, help_text in (
+        ("paths", "Check finite paths against designated obstacles"),
+        ("probes", "Measure world segments on selected occurrences"),
+        ("gauges", "Check temporary solids against posed targets"),
+        ("group-motion", "Check insertion or removal of a rigid group"),
+    ):
+        query = actions.add_parser(name, help=help_text, allow_abbrev=False)
+        query.add_argument("design", help="Assembly JSON file, or - for stdin")
+        query.add_argument("request", help="Query JSON file, or - for stdin")
+        query.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
+        query.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
+        if name != "group-motion":
+            query.add_argument("--no-accelerate", action="store_true")
+        if name == "probes":
+            query.add_argument("--instance", action="append", help="Select a target by ID")
+        if name == "paths":
+            query.add_argument("--roles", action=_Once, required=True, help="Instance role map")
     batch = actions.add_parser("batch", help="Evaluate parameter candidates", allow_abbrev=False)
     batch.add_argument(
         "--out",
@@ -136,6 +153,11 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     plane.add_argument("--plane", action=_Once, help="Plane frame JSON file, or - for stdin")
     section.add_argument("--deflection-mm", action=_Once, type=float)
     probe = actions.add_parser("probe", help="Trace material along a line", allow_abbrev=False)
+    axial = actions.add_parser(
+        "axial-profile", help="Cross-check a local Z probe with off-axis chords", allow_abbrev=False
+    )
+    axial.add_argument("--radius-mm", type=float, action=_Once)
+    axial.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
     for option in ("--start", "--end"):
         probe.add_argument(
             option, nargs=3, action=_Once, required=True, type=float, metavar=("X", "Y", "Z")
@@ -147,6 +169,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         assembly,
         section,
         probe,
+        axial,
         batch,
         observe,
         pick,
@@ -165,6 +188,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         diff,
         section,
         probe,
+        axial,
         observe,
         pick,
         audit,
@@ -326,6 +350,25 @@ def _batch(args, design, requirements) -> dict:
     }
 
 
+def _assembly_query(args, design):
+    from . import check_gauges, check_group_motion, check_paths, probe_segments
+
+    request = _read(args.request)
+    pose = _overrides(args.position, "--position")
+    if args.action == "group-motion":
+        return check_group_motion(design, request, positions=pose)
+    options = {"positions": pose, "accelerate": not args.no_accelerate}
+    if args.action == "paths":
+        return check_paths(design, request, _read(args.roles), **options)
+    if args.action == "gauges":
+        if set(request) != {"gauges"}:
+            raise _UsageError("Expected a JSON object containing only 'gauges'")
+        return check_gauges(design, request["gauges"], **options)
+    if set(request) != {"segments"}:
+        raise _UsageError("Expected a JSON object containing only 'segments'")
+    return probe_segments(design, request["segments"], instances=args.instance, **options)
+
+
 def _run(argv: list[str] | None) -> dict:
     args = _parse(argv)
     if args.action == "capabilities":
@@ -345,7 +388,16 @@ def _run(argv: list[str] | None) -> dict:
     if args.action == "import":
         return _transfer(args)
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
-    inputs = ("design", "requirements", "after", "plane", "candidates", "packet")
+    inputs = (
+        "design",
+        "requirements",
+        "after",
+        "plane",
+        "candidates",
+        "packet",
+        "request",
+        "roles",
+    )
     if sum(getattr(args, k, None) == "-" for k in inputs) > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
@@ -360,6 +412,8 @@ def _run(argv: list[str] | None) -> dict:
         return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
         return _observation(args, design)
+    if args.action in ("paths", "probes", "group-motion", "gauges"):
+        return _save(args, _assembly_query(args, design))
     if args.action == "assembly":
         from .assembly import Assembly
 
@@ -427,6 +481,10 @@ def _run(argv: list[str] | None) -> dict:
         from .sections import material_intervals
 
         return material_intervals(part, args.start, args.end)
+    if args.action == "axial-profile":
+        from .axial import axial_profile
+
+        return _save(args, axial_profile(part, radius_mm=args.radius_mm))
     raise _UsageError("Unknown action")
 
 

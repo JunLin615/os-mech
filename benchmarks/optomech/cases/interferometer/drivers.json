@@ -1,0 +1,52 @@
+[
+  {
+    "target": "input_bolt0",
+    "item": {
+      "kind": "cap_screw",
+      "name": "M2_len8",
+      "source": "Study dimensions for interferometer_M2",
+      "designation": "M2x0.4",
+      "length_mm": 8,
+      "head_mm": 3.8,
+      "head_height_mm": 2,
+      "socket_af_mm": 1.5
+    },
+    "socket_depth_mm": 1.12,
+    "driver": {
+      "bit_af_mm": 1.45,
+      "reach_mm": 55.92,
+      "holder_mm": 24,
+      "holder_height_mm": 140
+    },
+    "minimum_engagement_mm": 0.8,
+    "maximum_af_gap_mm": 0.08,
+    "insertion_mm": 0.92,
+    "travel_mm": 8,
+    "minimum_mm": 0.015
+  },
+  {
+    "target": "foot0",
+    "item": {
+      "kind": "cap_screw",
+      "name": "M4_len14",
+      "source": "Study dimensions for interferometer_M4",
+      "designation": "M4x0.7",
+      "length_mm": 14,
+      "head_mm": 7,
+      "head_height_mm": 4,
+      "socket_af_mm": 3
+    },
+    "socket_depth_mm": 2.24,
+    "driver": {
+      "bit_af_mm": 2.95,
+      "reach_mm": 56.84,
+      "holder_mm": 24,
+      "holder_height_mm": 140
+    },
+    "minimum_engagement_mm": 1.6,
+    "maximum_af_gap_mm": 0.08,
+    "insertion_mm": 1.84,
+    "travel_mm": 8,
+    "minimum_mm": 0.015
+  }
+]

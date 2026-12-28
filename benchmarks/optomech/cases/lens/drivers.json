@@ -1,0 +1,29 @@
+[
+  {
+    "target": "tie0",
+    "item": {
+      "kind": "cap_screw",
+      "name": "bolt50",
+      "source": "Study dimensions for lens_M3",
+      "designation": "M3x0.5",
+      "length_mm": 50,
+      "head_mm": 5.5,
+      "head_height_mm": 3,
+      "socket_af_mm": 2.5
+    },
+    "socket_depth_mm": 1.6,
+    "driver": {
+      "bit_af_mm": 2.42,
+      "reach_mm": 11.4,
+      "tip_length_mm": 1.6,
+      "extension_mm": 3.2,
+      "holder_mm": 12,
+      "holder_height_mm": 73
+    },
+    "minimum_engagement_mm": 1.2,
+    "maximum_af_gap_mm": 0.08,
+    "insertion_mm": 1.4,
+    "travel_mm": 8,
+    "minimum_mm": 0.025
+  }
+]

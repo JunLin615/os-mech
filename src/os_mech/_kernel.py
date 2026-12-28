@@ -26,6 +26,7 @@ from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
 from . import advanced
 from . import solids as composition
 from ._quadrature import signed_volume
+from ._sphere_gap import refine_distance
 from .errors import KernelError
 
 _BOOLEAN = {"cut": BRepAlgoAPI_Cut, "fuse": BRepAlgoAPI_Fuse, "common": BRepAlgoAPI_Common}
@@ -184,6 +185,8 @@ def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
         points = [list(distance.PointOnShape1(1).Coord()), list(distance.PointOnShape2(1).Coord())]
         if gap < 0 or not all(map(math.isfinite, (gap, *points[0], *points[1]))):
             raise KernelError("measurement_failed", "Invalid surface distance or closest points")
+        if gap > 0:
+            gap, points = refine_distance(a, b, gap, points)
         return {"interference_mm3": 0.0, "gap_mm": gap, "nearest_mm": points}
 
 

@@ -1,0 +1,112 @@
+[
+  {
+    "instance": "Cell_L1",
+    "station": "Wide",
+    "angle_deg": 3.945,
+    "wave": "F",
+    "uv": [
+      -0.10163037885458354,
+      -0.7719593681625179
+    ]
+  },
+  {
+    "instance": "Cell_L13",
+    "station": "Tele",
+    "angle_deg": 0.1315625,
+    "wave": "F",
+    "uv": [
+      0.30067572892432265,
+      0.9536215790531521
+    ]
+  },
+  {
+    "instance": "Cell_L14",
+    "station": "Tele",
+    "angle_deg": 0.1315625,
+    "wave": "F",
+    "uv": [
+      0.30067572892432265,
+      0.9536215790531521
+    ]
+  },
+  {
+    "instance": "Cell_L15",
+    "station": "Tele",
+    "angle_deg": 0.1315625,
+    "wave": "F",
+    "uv": [
+      0.30067572892432265,
+      0.9536215790531521
+    ]
+  },
+  {
+    "instance": "Cell_L16",
+    "station": "Middle",
+    "angle_deg": 2.99,
+    "wave": "d",
+    "uv": [
+      0.017111053898298284,
+      0.07718297632567386
+    ]
+  },
+  {
+    "instance": "Cell_L19",
+    "station": "Middle",
+    "angle_deg": 2.99,
+    "wave": "d",
+    "uv": [
+      0.017111053898298284,
+      0.07718297632567386
+    ]
+  },
+  {
+    "instance": "STOP",
+    "station": "Wide",
+    "angle_deg": 2.7121874999999998,
+    "wave": "d",
+    "uv": [
+      0.25474289988518284,
+      -0.9507134452389362
+    ]
+  },
+  {
+    "instance": "Cell_L12",
+    "station": "Tele",
+    "angle_deg": 0.136,
+    "wave": "d",
+    "uv": [
+      0.0868644973,
+      0.9928657475
+    ]
+  },
+  {
+    "instance": "Cell_L16",
+    "station": "Wide",
+    "angle_deg": 3.945,
+    "wave": "d",
+    "uv": [
+      0.0,
+      0.15
+    ]
+  },
+  {
+    "instance": "Cell_L16",
+    "station": "Middle",
+    "angle_deg": 2.99,
+    "wave": "d",
+    "uv": [
+      0.0,
+      0.06
+    ]
+  },
+  {
+    "instance": "Cell_L16",
+    "station": "Tele",
+    "angle_deg": 2.105,
+    "wave": "d",
+    "uv": [
+      0.0,
+      0.06
+    ]
+  }
+]

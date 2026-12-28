@@ -7,11 +7,13 @@ from pathlib import Path
 
 from os_mech import loads
 from os_mech.documentation import guide_links
+from os_mech.model import normalize_numbers
 
 from ._base import choice, digest, fields, invalid, packet
 from ._data import ALIASES, HARDWARE, MATERIALS, REVISIONS, THREADS
 from .access import machining_access
 from .drawing import annotate
+from .drivers import driver_access, driver_fields, hex_driver
 from .hardware import hardware
 from .holes import KINDS, cut_hole, hole_tool
 from .joint import fastener_group, fastener_joint, joint_fields
@@ -27,6 +29,8 @@ _OPERATIONS = {
         thread_pair,
         thread_solid,
         hardware,
+        hex_driver,
+        driver_access,
         hole_tool,
         cut_hole,
         fastener_joint,
@@ -42,7 +46,7 @@ _OPERATIONS = {
 }
 
 _SKILL = "skills/os-mech-kit/SKILL.md"
-_GUIDES = ("skill", "usage", "processes", "sources")
+_GUIDES = ("skill", "usage", "drivers", "processes", "sources")
 _EXAMPLES = {op: op + ".json" for op in _OPERATIONS}
 _EXAMPLES.update(
     fastener_group="group.json",
@@ -84,6 +88,7 @@ def _arguments(fn):
         "defaults": {k: v.default for k, v in params if v.default is not Parameter.empty},
         "description": fn.__doc__,
         **({"joint_fields": joint_fields()} if fn is fastener_group else {}),
+        **({"driver_fields": driver_fields()} if fn is driver_access else {}),
     }
 
 
@@ -113,6 +118,7 @@ def capabilities():
 
 def run(request):
     """Run one data-only request, without evaluating code, file paths or expressions."""
+    request = normalize_numbers(request)
     fields(request, "$", ("schema", "units", "op", "args"))
     if request["schema"] != _REQUEST:
         invalid("schema", f"Expected {_REQUEST}", "unsupported_schema")

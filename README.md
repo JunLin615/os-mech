@@ -26,6 +26,11 @@ for a self-contained runtime.
 | Can I build a nonstandard component? | Use [multi-body outputs and patterns](docs/solids.md), [rational surfaces, threads, draft, offsets and bent sheet](docs/advanced.md). |
 | Which checks did I miss? | An [audit](docs/audit.md) reports coverage, static pairs, sampling, residual risk and counterexamples. Specify keep-outs, tools and allowed approaches. |
 | How does the assembly move? | Solve [closed linkages](docs/linkage.md) and check [continuous interval bounds](docs/motion.md) on prescribed joint paths. |
+| Will this cover seat, and can I remove it? | [Move a rigid group](docs/group-motion.md) in either direction. Name the fixed and removed bodies, and supply support stations for intended endpoint contact. |
+| What obstructs a ray? | [Trace finite centerlines through a pose](docs/probes.md) and inspect the instance ID, segment index, entry and exit. Run `os-mech example check_paths` to start. |
+| Does a beam envelope fit through a slit? | [Check temporary solid gauges](docs/gauges.md) against selected products or the entire assembly. |
+| Can I trust this center thickness? | [Cross-check the local axis](docs/axial-profile.md) against independent sphere and plane fits and held-out chords. |
+| Can a driver reach this installed screw? | Use [internal hex and driver access](kit/docs/drivers.md) to check the socket, engagement and straight approach with the holder in place. |
 | Which candidate survives variation? | [Tolerance stacks and rebuilt cases](docs/tolerances.md) cover explicit deviations and thermal expansion. [Diagnosis and repair](docs/repair.md) rank feasible changes against fixed criteria. |
 | Can two agents edit independently? | [Workspaces](docs/workspace.md) replay proposals, compare material and motion, then recheck a merged candidate or roll back. |
 | Can I reuse earlier work? | [Design sessions](docs/session.md) cache unchanged geometry. [Seven design challenges](benchmarks/agent_exam/README.md) check designs and deliberately defective controls. |
@@ -41,6 +46,11 @@ from 0.2 to 0.5 mm.
 os-mech example repair --out trial.json
 os-mech task trial.json
 ```
+
+The [six optomechanical flights](benchmarks/optomech/README.md) reproduce actual
+assemblies, including a zoom that passes the coarse ray set even with undersized
+cells. They run on demand. Python callers can supply [NumPy numeric scalars](docs/numbers.md)
+without adding a runtime dependency.
 
 ## Try a design change
 

@@ -1,0 +1,5316 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "M3_len10": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "radius": 1.5,
+          "height": 10.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 2.75,
+          "height": 3.0
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head"
+          ]
+        },
+        {
+          "id": "extrude_4",
+          "op": "extrude",
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "z": 1.32,
+          "height": 2.1799999999999997
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_4"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.5,
+          "side": "outer"
+        }
+      }
+    },
+    "lid": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "sheet",
+          "op": "box",
+          "origin": [
+            -30.0,
+            -30.0,
+            0.0
+          ],
+          "size": [
+            91.0,
+            88.1,
+            3.0
+          ]
+        },
+        {
+          "id": "cylinder_2",
+          "op": "cylinder",
+          "origin": [
+            -26.0,
+            -26.0,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 5
+        },
+        {
+          "id": "cylinder_3",
+          "op": "cylinder",
+          "origin": [
+            -26.0,
+            54.1,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 5
+        },
+        {
+          "id": "cylinder_4",
+          "op": "cylinder",
+          "origin": [
+            57.0,
+            -26.0,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 5
+        },
+        {
+          "id": "cylinder_5",
+          "op": "cylinder",
+          "origin": [
+            57.0,
+            54.1,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 5
+        },
+        {
+          "id": "cleared",
+          "op": "combine",
+          "mode": "cut",
+          "source": "sheet",
+          "tools": [
+            "cylinder_2",
+            "cylinder_3",
+            "cylinder_4",
+            "cylinder_5"
+          ]
+        }
+      ],
+      "result": "cleared",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    "M4_len14": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "radius": 2.0,
+          "height": 14.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 3.5,
+          "height": 4.0
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head"
+          ]
+        },
+        {
+          "id": "extrude_4",
+          "op": "extrude",
+          "profile": [
+            [
+              1.7320508075688774,
+              0.0
+            ],
+            [
+              0.8660254037844389,
+              1.5
+            ],
+            [
+              -0.8660254037844384,
+              1.5000000000000002
+            ],
+            [
+              -1.7320508075688774,
+              2.1211504774498138e-16
+            ],
+            [
+              -0.8660254037844395,
+              -1.4999999999999998
+            ],
+            [
+              0.8660254037844389,
+              -1.5
+            ]
+          ],
+          "z": 1.76,
+          "height": 2.74
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_4"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 2.0,
+          "side": "outer"
+        }
+      }
+    },
+    "port_flange": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "rim",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 15.0,
+          "height": 5
+        },
+        {
+          "id": "register",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -2.0
+          ],
+          "radius": 6.0,
+          "height": 2.1
+        },
+        {
+          "id": "turned",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "rim",
+          "tools": [
+            "register"
+          ]
+        },
+        {
+          "id": "clear",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -3
+          ],
+          "radius": 4.0,
+          "height": 9
+        },
+        {
+          "id": "receiver_register",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            3.4
+          ],
+          "radius": 4.5,
+          "height": 2.6
+        },
+        {
+          "id": "cylinder_6",
+          "op": "cylinder",
+          "origin": [
+            11.5,
+            0.0,
+            -1.0
+          ],
+          "radius": 1.2,
+          "height": 7.0
+        },
+        {
+          "id": "cylinder_7",
+          "op": "cylinder",
+          "origin": [
+            11.5,
+            0.0,
+            2.8
+          ],
+          "radius": 2.2,
+          "height": 3.2
+        },
+        {
+          "id": "cylinder_8",
+          "op": "cylinder",
+          "origin": [
+            7.041719095097281e-16,
+            11.5,
+            -1.0
+          ],
+          "radius": 1.2,
+          "height": 7.0
+        },
+        {
+          "id": "cylinder_9",
+          "op": "cylinder",
+          "origin": [
+            7.041719095097281e-16,
+            11.5,
+            2.8
+          ],
+          "radius": 2.2,
+          "height": 3.2
+        },
+        {
+          "id": "cylinder_10",
+          "op": "cylinder",
+          "origin": [
+            -11.5,
+            1.4083438190194562e-15,
+            -1.0
+          ],
+          "radius": 1.2,
+          "height": 7.0
+        },
+        {
+          "id": "cylinder_11",
+          "op": "cylinder",
+          "origin": [
+            -11.5,
+            1.4083438190194562e-15,
+            2.8
+          ],
+          "radius": 2.2,
+          "height": 3.2
+        },
+        {
+          "id": "cylinder_12",
+          "op": "cylinder",
+          "origin": [
+            -2.112515728529184e-15,
+            -11.5,
+            -1.0
+          ],
+          "radius": 1.2,
+          "height": 7.0
+        },
+        {
+          "id": "cylinder_13",
+          "op": "cylinder",
+          "origin": [
+            -2.112515728529184e-15,
+            -11.5,
+            2.8
+          ],
+          "radius": 2.2,
+          "height": 3.2
+        },
+        {
+          "id": "cylinder_14",
+          "op": "cylinder",
+          "origin": [
+            7.4246212024587495,
+            7.4246212024587495,
+            1.0
+          ],
+          "radius": 1.04,
+          "height": 5.0
+        },
+        {
+          "id": "cylinder_15",
+          "op": "cylinder",
+          "origin": [
+            -7.424621202458749,
+            7.4246212024587495,
+            1.0
+          ],
+          "radius": 1.04,
+          "height": 5.0
+        },
+        {
+          "id": "cylinder_16",
+          "op": "cylinder",
+          "origin": [
+            -7.42462120245875,
+            -7.424621202458749,
+            1.0
+          ],
+          "radius": 1.04,
+          "height": 5.0
+        },
+        {
+          "id": "cylinder_17",
+          "op": "cylinder",
+          "origin": [
+            7.424621202458747,
+            -7.42462120245875,
+            1.0
+          ],
+          "radius": 1.04,
+          "height": 5.0
+        },
+        {
+          "id": "machined",
+          "op": "combine",
+          "mode": "cut",
+          "source": "turned",
+          "tools": [
+            "clear",
+            "receiver_register",
+            "cylinder_6",
+            "cylinder_7",
+            "cylinder_8",
+            "cylinder_9",
+            "cylinder_10",
+            "cylinder_11",
+            "cylinder_12",
+            "cylinder_13",
+            "cylinder_14",
+            "cylinder_15",
+            "cylinder_16",
+            "cylinder_17"
+          ]
+        }
+      ],
+      "result": "machined",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outboard": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "pilot": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 6.0,
+          "side": "outer"
+        },
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 4.0,
+          "side": "inner"
+        }
+      }
+    },
+    "M2_len8": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -8
+          ],
+          "radius": 1.0,
+          "height": 8.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 1.9,
+          "height": 2.0
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head"
+          ]
+        },
+        {
+          "id": "extrude_4",
+          "op": "extrude",
+          "profile": [
+            [
+              0.8660254037844387,
+              0.0
+            ],
+            [
+              0.43301270189221946,
+              0.75
+            ],
+            [
+              -0.4330127018922192,
+              0.7500000000000001
+            ],
+            [
+              -0.8660254037844387,
+              1.0605752387249069e-16
+            ],
+            [
+              -0.43301270189221974,
+              -0.7499999999999999
+            ],
+            [
+              0.43301270189221946,
+              -0.75
+            ]
+          ],
+          "z": 0.88,
+          "height": 1.62
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_4"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.0,
+          "side": "outer"
+        }
+      }
+    },
+    "M2_len12": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -12
+          ],
+          "radius": 1.0,
+          "height": 12.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 1.9,
+          "height": 2.0
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head"
+          ]
+        },
+        {
+          "id": "extrude_4",
+          "op": "extrude",
+          "profile": [
+            [
+              0.8660254037844387,
+              0.0
+            ],
+            [
+              0.43301270189221946,
+              0.75
+            ],
+            [
+              -0.4330127018922192,
+              0.7500000000000001
+            ],
+            [
+              -0.8660254037844387,
+              1.0605752387249069e-16
+            ],
+            [
+              -0.43301270189221974,
+              -0.7499999999999999
+            ],
+            [
+              0.43301270189221946,
+              -0.75
+            ]
+          ],
+          "z": 0.88,
+          "height": 1.62
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_4"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.0,
+          "side": "outer"
+        }
+      }
+    },
+    "receiver": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 13.5,
+          "height": 9
+        },
+        {
+          "id": "spigot",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1.4
+          ],
+          "radius": 4.45,
+          "height": 1.5
+        },
+        {
+          "id": "combine_3",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "head",
+          "tools": [
+            "spigot"
+          ]
+        },
+        {
+          "id": "cylinder_4",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -2.0
+          ],
+          "radius": 3.6,
+          "height": 8.1
+        },
+        {
+          "id": "cylinder_5",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            5.9
+          ],
+          "radius": 1.43,
+          "height": 4.1
+        },
+        {
+          "id": "cylinder_6",
+          "op": "cylinder",
+          "origin": [
+            7.4246212024587495,
+            7.4246212024587495,
+            -1
+          ],
+          "radius": 1.2,
+          "height": 11
+        },
+        {
+          "id": "cylinder_7",
+          "op": "cylinder",
+          "origin": [
+            -7.424621202458749,
+            7.4246212024587495,
+            -1
+          ],
+          "radius": 1.2,
+          "height": 11
+        },
+        {
+          "id": "cylinder_8",
+          "op": "cylinder",
+          "origin": [
+            -7.42462120245875,
+            -7.424621202458749,
+            -1
+          ],
+          "radius": 1.2,
+          "height": 11
+        },
+        {
+          "id": "cylinder_9",
+          "op": "cylinder",
+          "origin": [
+            7.424621202458747,
+            -7.42462120245875,
+            -1
+          ],
+          "radius": 1.2,
+          "height": 11
+        },
+        {
+          "id": "receiver",
+          "op": "combine",
+          "mode": "cut",
+          "source": "combine_3",
+          "tools": [
+            "cylinder_4",
+            "cylinder_5",
+            "cylinder_6",
+            "cylinder_7",
+            "cylinder_8",
+            "cylinder_9"
+          ]
+        }
+      ],
+      "result": "receiver",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "seat": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            6.1
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    "detector_die": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 3.5,
+          "height": 1.0
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            1.0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 3.5,
+          "side": "outer"
+        }
+      }
+    },
+    "detector_glue": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 3.3,
+          "height": 0.1
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1
+          ],
+          "radius": 1.6,
+          "height": 2.1
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.6,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 3.3,
+          "side": "outer"
+        }
+      }
+    },
+    "signal_tail": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 1.4,
+          "height": 12.0
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            12.0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.4,
+          "side": "outer"
+        }
+      }
+    },
+    "locating_pin": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 1.0,
+          "height": 7.0
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            7.0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.0,
+          "side": "outer"
+        }
+      }
+    },
+    "splitter_saddle": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "sole",
+          "op": "box",
+          "origin": [
+            -14.0,
+            -20.0,
+            -8.0
+          ],
+          "size": [
+            28.0,
+            5.0,
+            15.0
+          ]
+        },
+        {
+          "id": "upright",
+          "op": "box",
+          "origin": [
+            -14.0,
+            -15.1,
+            -4.0
+          ],
+          "size": [
+            28.0,
+            26.1,
+            5.0
+          ]
+        },
+        {
+          "id": "carrier",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "sole",
+          "tools": [
+            "upright"
+          ]
+        },
+        {
+          "id": "optical_bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -5.0
+          ],
+          "radius": 6.8,
+          "height": 7.0
+        },
+        {
+          "id": "cell",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -2.1
+          ],
+          "radius": 8.15,
+          "height": 4.1
+        },
+        {
+          "id": "cylinder_6",
+          "op": "cylinder",
+          "origin": [
+            -10.5,
+            -4.3,
+            -21.0
+          ],
+          "radius": 1.7,
+          "height": 7.0,
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_7",
+          "op": "cylinder",
+          "origin": [
+            -10.5,
+            5.5,
+            -21
+          ],
+          "radius": 1.02,
+          "height": 7,
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_8",
+          "op": "cylinder",
+          "origin": [
+            10.5,
+            -4.3,
+            -21.0
+          ],
+          "radius": 1.7,
+          "height": 7.0,
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_9",
+          "op": "cylinder",
+          "origin": [
+            10.35,
+            5.5,
+            -21
+          ],
+          "radius": 1.02,
+          "height": 7,
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_10",
+          "op": "cylinder",
+          "origin": [
+            10.65,
+            5.5,
+            -21
+          ],
+          "radius": 1.02,
+          "height": 7,
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "box_11",
+          "op": "box",
+          "origin": [
+            10.35,
+            4.48,
+            -21
+          ],
+          "size": [
+            0.3,
+            2.04,
+            7.0
+          ],
+          "frame": {
+            "origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "slot",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "box_11",
+          "tools": [
+            "cylinder_9",
+            "cylinder_10"
+          ]
+        },
+        {
+          "id": "milled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "carrier",
+          "tools": [
+            "optical_bore",
+            "cell",
+            "cylinder_6",
+            "cylinder_7",
+            "cylinder_8",
+            "slot"
+          ]
+        }
+      ],
+      "result": "milled",
+      "datums": {
+        "sole": {
+          "type": "plane",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "point": [
+            0,
+            -20,
+            0
+          ]
+        },
+        "shoulder": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -2.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "cell": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 8.15,
+          "side": "inner"
+        },
+        "clear": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 6.8,
+          "side": "inner"
+        }
+      }
+    },
+    "plate": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -2.0
+          ],
+          "radius": 8.0,
+          "height": 2.0
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -2.0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 8.0,
+          "side": "outer"
+        }
+      }
+    },
+    "plate_dot": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 0.4,
+          "height": 0.1
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.4,
+          "side": "outer"
+        }
+      }
+    },
+    "fine_jack": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -10.0
+          ],
+          "radius": 1.5,
+          "height": 10.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 2.75,
+          "height": 3.0
+        },
+        {
+          "id": "sphere_3",
+          "op": "sphere",
+          "center": [
+            0,
+            0,
+            -10.0
+          ],
+          "radius": 1.5
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head",
+            "sphere_3"
+          ]
+        },
+        {
+          "id": "extrude_5",
+          "op": "extrude",
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "z": 1.32,
+          "height": 2.1799999999999997
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_5"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.5,
+          "side": "outer"
+        }
+      }
+    },
+    "washer": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 2.5,
+          "height": 0.5
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1
+          ],
+          "radius": 1.2,
+          "height": 2.5
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.2,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 2.5,
+          "side": "outer"
+        }
+      }
+    },
+    "M2_len14": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "thread_major",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "radius": 1.0,
+          "height": 14.1
+        },
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 1.9,
+          "height": 2.0
+        },
+        {
+          "id": "screw",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "thread_major",
+          "tools": [
+            "head"
+          ]
+        },
+        {
+          "id": "extrude_4",
+          "op": "extrude",
+          "profile": [
+            [
+              0.8660254037844387,
+              0.0
+            ],
+            [
+              0.43301270189221946,
+              0.75
+            ],
+            [
+              -0.4330127018922192,
+              0.7500000000000001
+            ],
+            [
+              -0.8660254037844387,
+              1.0605752387249069e-16
+            ],
+            [
+              -0.43301270189221974,
+              -0.7499999999999999
+            ],
+            [
+              0.43301270189221946,
+              -0.75
+            ]
+          ],
+          "z": 0.88,
+          "height": 1.62
+        },
+        {
+          "id": "socket",
+          "op": "combine",
+          "mode": "cut",
+          "source": "screw",
+          "tools": [
+            "extrude_4"
+          ]
+        }
+      ],
+      "result": "socket",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "shank": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.0,
+          "side": "outer"
+        }
+      }
+    },
+    "aligner": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "plate",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -5.0
+          ],
+          "radius": 12.5,
+          "height": 5.0
+        },
+        {
+          "id": "cylinder_2",
+          "op": "cylinder",
+          "origin": [
+            -7.794228634059948,
+            4.499999999999999,
+            -4.2
+          ],
+          "radius": 1.04,
+          "height": 5.2
+        },
+        {
+          "id": "cylinder_3",
+          "op": "cylinder",
+          "origin": [
+            -1.6532731788489267e-15,
+            -9.0,
+            -4.2
+          ],
+          "radius": 1.04,
+          "height": 5.2
+        },
+        {
+          "id": "cylinder_4",
+          "op": "cylinder",
+          "origin": [
+            7.794228634059947,
+            4.5,
+            -4.2
+          ],
+          "radius": 1.04,
+          "height": 5.2
+        },
+        {
+          "id": "tapped",
+          "op": "combine",
+          "mode": "cut",
+          "source": "plate",
+          "tools": [
+            "cylinder_2",
+            "cylinder_3",
+            "cylinder_4"
+          ]
+        }
+      ],
+      "result": "tapped",
+      "datums": {
+        "back": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "seat": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -5
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      }
+    },
+    "flat": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -3.0
+          ],
+          "radius": 6.35,
+          "height": 3.0
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -3.0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 6.35,
+          "side": "outer"
+        }
+      }
+    },
+    "mirror_dot": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 0.8,
+          "height": 0.1
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.8,
+          "side": "outer"
+        }
+      }
+    },
+    "pin_insulator": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 0.8,
+          "height": 5.56
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1
+          ],
+          "radius": 0.35,
+          "height": 7.56
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.35,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            5.56
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.8,
+          "side": "outer"
+        }
+      }
+    },
+    "drive_pin": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 0.35,
+          "height": 9.56
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            9.56
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 0.35,
+          "side": "outer"
+        }
+      }
+    },
+    "piezo_flange": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "rim",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 16.0,
+          "height": 4
+        },
+        {
+          "id": "pilot",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1.46
+          ],
+          "radius": 8.2,
+          "height": 1.56
+        },
+        {
+          "id": "combine_3",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "rim",
+          "tools": [
+            "pilot"
+          ]
+        },
+        {
+          "id": "cylinder_4",
+          "op": "cylinder",
+          "origin": [
+            8.838834764831844,
+            8.838834764831844,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cylinder_5",
+          "op": "cylinder",
+          "origin": [
+            -8.838834764831843,
+            8.838834764831844,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cylinder_6",
+          "op": "cylinder",
+          "origin": [
+            -8.838834764831846,
+            -8.838834764831843,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cylinder_7",
+          "op": "cylinder",
+          "origin": [
+            8.838834764831843,
+            -8.838834764831846,
+            -1
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cylinder_8",
+          "op": "cylinder",
+          "origin": [
+            0,
+            -3.5,
+            -2.0
+          ],
+          "radius": 0.8,
+          "height": 7.0
+        },
+        {
+          "id": "cylinder_9",
+          "op": "cylinder",
+          "origin": [
+            0,
+            3.5,
+            -2.0
+          ],
+          "radius": 0.8,
+          "height": 7.0
+        },
+        {
+          "id": "bored",
+          "op": "combine",
+          "mode": "cut",
+          "source": "combine_3",
+          "tools": [
+            "cylinder_4",
+            "cylinder_5",
+            "cylinder_6",
+            "cylinder_7",
+            "cylinder_8",
+            "cylinder_9"
+          ]
+        }
+      ],
+      "result": "bored",
+      "datums": {
+        "land": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "inner": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -1.46
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "pilot": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 8.2,
+          "side": "outer"
+        }
+      }
+    },
+    "heel_bond": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 5.0,
+          "height": 0.1
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1
+          ],
+          "radius": 2.1,
+          "height": 2.1
+        },
+        {
+          "id": "cylinder_3",
+          "op": "cylinder",
+          "origin": [
+            0,
+            -3.5,
+            -1
+          ],
+          "radius": 1.0,
+          "height": 2.1
+        },
+        {
+          "id": "cylinder_4",
+          "op": "cylinder",
+          "origin": [
+            0,
+            3.5,
+            -1
+          ],
+          "radius": 1.0,
+          "height": 2.1
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore",
+            "cylinder_3",
+            "cylinder_4"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 2.1,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 5.0,
+          "side": "outer"
+        }
+      }
+    },
+    "active_annulus": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -16.0
+          ],
+          "radius": 5.0,
+          "height": 16.0
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -17.0
+          ],
+          "radius": 2.1,
+          "height": 18.0
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 2.1,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            -16.0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 5.0,
+          "side": "outer"
+        }
+      }
+    },
+    "front_cap": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 6.35,
+          "height": 1.5
+        }
+      ],
+      "result": "blank",
+      "datums": {
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            1.5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 6.35,
+          "side": "outer"
+        }
+      }
+    },
+    "nose_bond": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radius": 5.0,
+          "height": 0.1
+        },
+        {
+          "id": "bore",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -1
+          ],
+          "radius": 2.1,
+          "height": 2.1
+        },
+        {
+          "id": "drilled",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "bore"
+          ]
+        }
+      ],
+      "result": "drilled",
+      "datums": {
+        "bore": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 2.1,
+          "side": "inner"
+        },
+        "front": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0.1
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rear": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "outer": {
+          "type": "cylinder",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 5.0,
+          "side": "outer"
+        }
+      }
+    },
+    "billet": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "footprint",
+          "op": "box",
+          "origin": [
+            -40.0,
+            -29.0,
+            0.0
+          ],
+          "size": [
+            111.0,
+            86.1,
+            7.0
+          ]
+        },
+        {
+          "id": "case",
+          "op": "box",
+          "origin": [
+            -30.0,
+            -30.0,
+            0.0
+          ],
+          "size": [
+            91.0,
+            88.1,
+            48.0
+          ]
+        },
+        {
+          "id": "billet",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "footprint",
+          "tools": [
+            "case"
+          ]
+        },
+        {
+          "id": "pocket",
+          "op": "box",
+          "origin": [
+            -22.0,
+            -22.0,
+            8.0
+          ],
+          "size": [
+            75.0,
+            72.1,
+            41.0
+          ]
+        },
+        {
+          "id": "corner_radii",
+          "op": "fillet",
+          "source": "pocket",
+          "edges": [
+            [
+              -22.0,
+              -22.0,
+              24.0
+            ],
+            [
+              -22.0,
+              50.1,
+              24.0
+            ],
+            [
+              53.0,
+              -22.0,
+              24.0
+            ],
+            [
+              53.0,
+              50.1,
+              24.0
+            ]
+          ],
+          "radius": 4.0
+        },
+        {
+          "id": "pocketed",
+          "op": "combine",
+          "mode": "cut",
+          "source": "billet",
+          "tools": [
+            "corner_radii"
+          ]
+        },
+        {
+          "id": "cylinder_7",
+          "op": "cylinder",
+          "origin": [
+            -26.0,
+            -26.0,
+            39.5
+          ],
+          "radius": 1.54,
+          "height": 9.5
+        },
+        {
+          "id": "cylinder_8",
+          "op": "cylinder",
+          "origin": [
+            -26.0,
+            54.1,
+            39.5
+          ],
+          "radius": 1.54,
+          "height": 9.5
+        },
+        {
+          "id": "cylinder_9",
+          "op": "cylinder",
+          "origin": [
+            57.0,
+            -26.0,
+            39.5
+          ],
+          "radius": 1.54,
+          "height": 9.5
+        },
+        {
+          "id": "cylinder_10",
+          "op": "cylinder",
+          "origin": [
+            57.0,
+            54.1,
+            39.5
+          ],
+          "radius": 1.54,
+          "height": 9.5
+        },
+        {
+          "id": "cylinder_11",
+          "op": "cylinder",
+          "origin": [
+            -35.0,
+            -21.0,
+            -1.0
+          ],
+          "radius": 2.25,
+          "height": 10.0
+        },
+        {
+          "id": "cylinder_12",
+          "op": "cylinder",
+          "origin": [
+            -35.0,
+            49.1,
+            -1.0
+          ],
+          "radius": 2.25,
+          "height": 10.0
+        },
+        {
+          "id": "cylinder_13",
+          "op": "cylinder",
+          "origin": [
+            66.0,
+            -21.0,
+            -1.0
+          ],
+          "radius": 2.25,
+          "height": 10.0
+        },
+        {
+          "id": "cylinder_14",
+          "op": "cylinder",
+          "origin": [
+            66.0,
+            49.1,
+            -1.0
+          ],
+          "radius": 2.25,
+          "height": 10.0
+        },
+        {
+          "id": "inlet",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -9
+          ],
+          "radius": 6.05,
+          "height": 10,
+          "frame": {
+            "origin": [
+              -30.0,
+              0.0,
+              28.0
+            ],
+            "x": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "z": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_16",
+          "op": "cylinder",
+          "origin": [
+            11.5,
+            0.0,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              -30.0,
+              0.0,
+              28.0
+            ],
+            "x": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "z": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_17",
+          "op": "cylinder",
+          "origin": [
+            7.041719095097281e-16,
+            11.5,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              -30.0,
+              0.0,
+              28.0
+            ],
+            "x": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "z": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_18",
+          "op": "cylinder",
+          "origin": [
+            -11.5,
+            1.4083438190194562e-15,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              -30.0,
+              0.0,
+              28.0
+            ],
+            "x": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "z": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_19",
+          "op": "cylinder",
+          "origin": [
+            -2.112515728529184e-15,
+            -11.5,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              -30.0,
+              0.0,
+              28.0
+            ],
+            "x": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "z": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "outlet",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -9
+          ],
+          "radius": 6.05,
+          "height": 10,
+          "frame": {
+            "origin": [
+              0.6676075888351567,
+              -30.0,
+              28.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_21",
+          "op": "cylinder",
+          "origin": [
+            11.5,
+            0.0,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              0.6676075888351567,
+              -30.0,
+              28.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_22",
+          "op": "cylinder",
+          "origin": [
+            7.041719095097281e-16,
+            11.5,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              0.6676075888351567,
+              -30.0,
+              28.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_23",
+          "op": "cylinder",
+          "origin": [
+            -11.5,
+            1.4083438190194562e-15,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              0.6676075888351567,
+              -30.0,
+              28.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_24",
+          "op": "cylinder",
+          "origin": [
+            -2.112515728529184e-15,
+            -11.5,
+            -6.4
+          ],
+          "radius": 1.04,
+          "height": 7.4,
+          "frame": {
+            "origin": [
+              0.6676075888351567,
+              -30.0,
+              28.0
+            ],
+            "x": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_25",
+          "op": "cylinder",
+          "origin": [
+            4.384062043356595,
+            10.465180361560904,
+            1.5
+          ],
+          "radius": 1.54,
+          "height": 7.5
+        },
+        {
+          "id": "cylinder_26",
+          "op": "cylinder",
+          "origin": [
+            11.313708498984761,
+            3.5355339059327378,
+            3.8
+          ],
+          "radius": 1.0,
+          "height": 5.2
+        },
+        {
+          "id": "cylinder_27",
+          "op": "cylinder",
+          "origin": [
+            -10.465180361560904,
+            -4.384062043356595,
+            1.5
+          ],
+          "radius": 1.54,
+          "height": 7.5
+        },
+        {
+          "id": "cylinder_28",
+          "op": "cylinder",
+          "origin": [
+            -3.5355339059327378,
+            -11.313708498984761,
+            3.8
+          ],
+          "radius": 1.0,
+          "height": 5.2
+        },
+        {
+          "id": "cylinder_29",
+          "op": "cylinder",
+          "origin": [
+            5.51091059616309e-16,
+            9.0,
+            -9.0
+          ],
+          "radius": 1.54,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_30",
+          "op": "cylinder",
+          "origin": [
+            -7.794228634059947,
+            -4.500000000000001,
+            -9.0
+          ],
+          "radius": 1.54,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_31",
+          "op": "cylinder",
+          "origin": [
+            7.794228634059945,
+            -4.5000000000000036,
+            -9.0
+          ],
+          "radius": 1.54,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_32",
+          "op": "cylinder",
+          "origin": [
+            -7.794228634059948,
+            4.499999999999999,
+            -9.0
+          ],
+          "radius": 1.25,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_33",
+          "op": "cylinder",
+          "origin": [
+            -1.6532731788489267e-15,
+            -9.0,
+            -9.0
+          ],
+          "radius": 1.25,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_34",
+          "op": "cylinder",
+          "origin": [
+            7.794228634059947,
+            4.5,
+            -9.0
+          ],
+          "radius": 1.25,
+          "height": 10.0,
+          "frame": {
+            "origin": [
+              0.0,
+              58.1,
+              28.0
+            ],
+            "x": [
+              -1.0,
+              0.0,
+              0.0
+            ],
+            "z": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "scanner_opening",
+          "op": "cylinder",
+          "origin": [
+            0.0,
+            0.0,
+            -9
+          ],
+          "radius": 8.25,
+          "height": 10,
+          "frame": {
+            "origin": [
+              61.0,
+              -0.6676075888351567,
+              28.0
+            ],
+            "x": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "z": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_36",
+          "op": "cylinder",
+          "origin": [
+            8.838834764831844,
+            8.838834764831844,
+            -7.0
+          ],
+          "radius": 1.54,
+          "height": 8.0,
+          "frame": {
+            "origin": [
+              61.0,
+              -0.6676075888351567,
+              28.0
+            ],
+            "x": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "z": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_37",
+          "op": "cylinder",
+          "origin": [
+            -8.838834764831843,
+            8.838834764831844,
+            -7.0
+          ],
+          "radius": 1.54,
+          "height": 8.0,
+          "frame": {
+            "origin": [
+              61.0,
+              -0.6676075888351567,
+              28.0
+            ],
+            "x": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "z": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_38",
+          "op": "cylinder",
+          "origin": [
+            -8.838834764831846,
+            -8.838834764831843,
+            -7.0
+          ],
+          "radius": 1.54,
+          "height": 8.0,
+          "frame": {
+            "origin": [
+              61.0,
+              -0.6676075888351567,
+              28.0
+            ],
+            "x": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "z": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "cylinder_39",
+          "op": "cylinder",
+          "origin": [
+            8.838834764831843,
+            -8.838834764831846,
+            -7.0
+          ],
+          "radius": 1.54,
+          "height": 8.0,
+          "frame": {
+            "origin": [
+              61.0,
+              -0.6676075888351567,
+              28.0
+            ],
+            "x": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "z": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "id": "interfaces",
+          "op": "combine",
+          "mode": "cut",
+          "source": "pocketed",
+          "tools": [
+            "cylinder_7",
+            "cylinder_8",
+            "cylinder_9",
+            "cylinder_10",
+            "cylinder_11",
+            "cylinder_12",
+            "cylinder_13",
+            "cylinder_14",
+            "inlet",
+            "cylinder_16",
+            "cylinder_17",
+            "cylinder_18",
+            "cylinder_19",
+            "outlet",
+            "cylinder_21",
+            "cylinder_22",
+            "cylinder_23",
+            "cylinder_24",
+            "cylinder_25",
+            "cylinder_26",
+            "cylinder_27",
+            "cylinder_28",
+            "cylinder_29",
+            "cylinder_30",
+            "cylinder_31",
+            "cylinder_32",
+            "cylinder_33",
+            "cylinder_34",
+            "scanner_opening",
+            "cylinder_36",
+            "cylinder_37",
+            "cylinder_38",
+            "cylinder_39"
+          ]
+        }
+      ],
+      "result": "interfaces",
+      "datums": {
+        "floor": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            8.0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "rim": {
+          "type": "plane",
+          "point": [
+            0,
+            0,
+            48.0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "inlet": {
+          "type": "plane",
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "point": [
+            -30.0,
+            0.0,
+            28.0
+          ]
+        },
+        "outlet": {
+          "type": "plane",
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "point": [
+            0.6676075888351567,
+            -30.0,
+            28.0
+          ]
+        },
+        "xwall": {
+          "type": "plane",
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "point": [
+            61.0,
+            -0.6676075888351567,
+            28.0
+          ]
+        },
+        "inlet_bore": {
+          "type": "cylinder",
+          "axis": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "point": [
+            -30.0,
+            0.0,
+            28.0
+          ],
+          "radius": 6.05,
+          "side": "inner"
+        },
+        "outlet_bore": {
+          "type": "cylinder",
+          "axis": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "point": [
+            0.6676075888351567,
+            -30.0,
+            28.0
+          ],
+          "radius": 6.05,
+          "side": "inner"
+        },
+        "x_bore": {
+          "type": "cylinder",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "point": [
+            61.0,
+            -0.6676075888351567,
+            28.0
+          ],
+          "radius": 8.25,
+          "side": "inner"
+        }
+      }
+    }
+  },
+  "instances": [
+    {
+      "id": "cover0",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          -26.0,
+          -26.0,
+          51.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cover1",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          -26.0,
+          54.1,
+          51.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cover2",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          57.0,
+          -26.0,
+          51.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "cover3",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          57.0,
+          54.1,
+          51.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lid",
+      "part": "lid",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          48.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "foot0",
+      "part": "M4_len14",
+      "frame": {
+        "origin": [
+          -35.0,
+          -21.0,
+          7.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "foot1",
+      "part": "M4_len14",
+      "frame": {
+        "origin": [
+          -35.0,
+          49.1,
+          7.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "foot2",
+      "part": "M4_len14",
+      "frame": {
+        "origin": [
+          66.0,
+          -21.0,
+          7.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "foot3",
+      "part": "M4_len14",
+      "frame": {
+        "origin": [
+          66.0,
+          49.1,
+          7.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "input",
+      "part": "port_flange",
+      "frame": {
+        "origin": [
+          -30.0,
+          0.0,
+          28.0
+        ],
+        "x": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "z": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "input_bolt0",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          -32.8,
+          -11.5,
+          28.0
+        ],
+        "x": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "z": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "input_bolt1",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          -32.8,
+          -7.041719095097281e-16,
+          39.5
+        ],
+        "x": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "z": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "input_bolt2",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          -32.8,
+          11.5,
+          28.0
+        ],
+        "x": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "z": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "input_bolt3",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          -32.8,
+          2.112515728529184e-15,
+          16.5
+        ],
+        "x": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "z": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "output",
+      "part": "port_flange",
+      "frame": {
+        "origin": [
+          0.6676075888351567,
+          -30.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "output_bolt0",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          12.167607588835157,
+          -32.8,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "output_bolt1",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          0.6676075888351574,
+          -32.8,
+          39.5
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "output_bolt2",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          -10.832392411164843,
+          -32.8,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "output_bolt3",
+      "part": "M2_len8",
+      "frame": {
+        "origin": [
+          0.6676075888351546,
+          -32.8,
+          16.5
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "receiver_bolt0",
+      "part": "M2_len12",
+      "frame": {
+        "origin": [
+          8.092228791293905,
+          -44.0,
+          35.42462120245875
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "receiver_bolt1",
+      "part": "M2_len12",
+      "frame": {
+        "origin": [
+          -6.757013613623592,
+          -44.0,
+          35.42462120245875
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "receiver_bolt2",
+      "part": "M2_len12",
+      "frame": {
+        "origin": [
+          -6.757013613623593,
+          -44.0,
+          20.57537879754125
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "receiver_bolt3",
+      "part": "M2_len12",
+      "frame": {
+        "origin": [
+          8.092228791293904,
+          -44.0,
+          20.575378797541248
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "receiver",
+      "part": "receiver",
+      "frame": {
+        "origin": [
+          0.6676075888351567,
+          -35.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "PD",
+      "part": "detector_die",
+      "frame": {
+        "origin": [
+          0.6676075888351567,
+          -40.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "detector_glue",
+      "part": "detector_glue",
+      "frame": {
+        "origin": [
+          0.6676075888351567,
+          -41.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "signal",
+      "part": "signal_tail",
+      "frame": {
+        "origin": [
+          0.6676075888351567,
+          -41.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "bs_hold0",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          4.384062043356595,
+          10.465180361560904,
+          13.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "pin0",
+      "part": "locating_pin",
+      "frame": {
+        "origin": [
+          11.313708498984761,
+          3.5355339059327378,
+          4.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "bs_hold1",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          -10.465180361560904,
+          -4.384062043356595,
+          13.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "pin1",
+      "part": "locating_pin",
+      "frame": {
+        "origin": [
+          -3.5355339059327378,
+          -11.313708498984761,
+          4.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "saddle",
+      "part": "splitter_saddle",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          28.0
+        ],
+        "x": [
+          -0.7071067811865476,
+          -0.7071067811865476,
+          0.0
+        ],
+        "z": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "BS",
+      "part": "plate",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          28.0
+        ],
+        "x": [
+          -0.7071067811865476,
+          -0.7071067811865476,
+          0.0
+        ],
+        "z": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "bs_dot0",
+      "part": "plate_dot",
+      "frame": {
+        "origin": [
+          -3.747665940288702,
+          -6.717514421272202,
+          28.0
+        ],
+        "x": [
+          -0.7071067811865476,
+          -0.7071067811865476,
+          0.0
+        ],
+        "z": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "bs_dot1",
+      "part": "plate_dot",
+      "frame": {
+        "origin": [
+          4.101219330881975,
+          1.1313708498984747,
+          34.40858798800485
+        ],
+        "x": [
+          -0.7071067811865476,
+          -0.7071067811865476,
+          0.0
+        ],
+        "z": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "bs_dot2",
+      "part": "plate_dot",
+      "frame": {
+        "origin": [
+          4.101219330881978,
+          1.1313708498984782,
+          21.591412011995153
+        ],
+        "x": [
+          -0.7071067811865476,
+          -0.7071067811865476,
+          0.0
+        ],
+        "z": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "jack0",
+      "part": "fine_jack",
+      "frame": {
+        "origin": [
+          -5.51091059616309e-16,
+          59.6,
+          37.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "jack1",
+      "part": "fine_jack",
+      "frame": {
+        "origin": [
+          7.794228634059947,
+          59.6,
+          23.5
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "jack2",
+      "part": "fine_jack",
+      "frame": {
+        "origin": [
+          -7.794228634059945,
+          59.6,
+          23.499999999999996
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "spring0",
+      "part": "washer",
+      "frame": {
+        "origin": [
+          7.794228634059948,
+          58.1,
+          32.5
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "pull0",
+      "part": "M2_len14",
+      "frame": {
+        "origin": [
+          7.794228634059948,
+          58.6,
+          32.5
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "spring1",
+      "part": "washer",
+      "frame": {
+        "origin": [
+          1.6532731788489267e-15,
+          58.1,
+          19.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "pull1",
+      "part": "M2_len14",
+      "frame": {
+        "origin": [
+          1.6532731788489267e-15,
+          58.6,
+          19.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "spring2",
+      "part": "washer",
+      "frame": {
+        "origin": [
+          -7.794228634059947,
+          58.1,
+          32.5
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "pull2",
+      "part": "M2_len14",
+      "frame": {
+        "origin": [
+          -7.794228634059947,
+          58.6,
+          32.5
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "aligner",
+      "part": "aligner",
+      "frame": {
+        "origin": [
+          0.0,
+          48.1,
+          28.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "MY",
+      "part": "flat",
+      "frame": {
+        "origin": [
+          0.0,
+          40.0,
+          28.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "y_dot0",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          -3.9,
+          43.0,
+          28.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "y_dot1",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          1.949999999999999,
+          43.0,
+          31.37749907475931
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "y_dot2",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          1.9500000000000017,
+          43.0,
+          24.62250092524069
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "x_hold0",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          65.0,
+          8.171227175996687,
+          36.838834764831844
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "x_hold1",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          65.0,
+          -9.506442353667,
+          36.838834764831844
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "x_hold2",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          65.0,
+          -9.506442353667003,
+          19.161165235168156
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "x_hold3",
+      "part": "M3_len10",
+      "frame": {
+        "origin": [
+          65.0,
+          8.171227175996686,
+          19.161165235168156
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "insulator0",
+      "part": "pin_insulator",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          24.5
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "lead0",
+      "part": "drive_pin",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          24.5
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "insulator1",
+      "part": "pin_insulator",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          31.5
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "lead1",
+      "part": "drive_pin",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          31.5
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "actuator_flange",
+      "part": "piezo_flange",
+      "frame": {
+        "origin": [
+          61.0,
+          -0.6676075888351567,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "heel_bond",
+      "part": "heel_bond",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "piezo",
+      "part": "active_annulus",
+      "frame": {
+        "origin": [
+          59.44,
+          -0.6676075888351567,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "piston",
+      "part": "front_cap",
+      "frame": {
+        "origin": [
+          41.84,
+          -0.6676075888351567,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "joint": {
+        "type": "prismatic",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "value": 0.0,
+        "limits": [
+          -0.004,
+          0.004
+        ]
+      }
+    },
+    {
+      "id": "nose_bond",
+      "part": "nose_bond",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          1.5
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "parent": "piston"
+    },
+    {
+      "id": "MX",
+      "part": "flat",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          -3.1
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      "parent": "piston"
+    },
+    {
+      "id": "x_dot0",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          3.9,
+          0.0,
+          -0.1
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "parent": "piston"
+    },
+    {
+      "id": "x_dot1",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          -1.949999999999999,
+          3.377499074759311,
+          -0.1
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "parent": "piston"
+    },
+    {
+      "id": "x_dot2",
+      "part": "mirror_dot",
+      "frame": {
+        "origin": [
+          -1.9500000000000017,
+          -3.37749907475931,
+          -0.1
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "parent": "piston"
+    },
+    {
+      "id": "body",
+      "part": "billet",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  ]
+}

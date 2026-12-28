@@ -1,0 +1,15 @@
+part,qty,material_basis,each_mm3,instances
+L1,1,M-1.5891-61.10,10448.909706418826,L1
+L2,1,M-1.6727-32.10,7324.007873370571,L2
+L3,1,M-1.5891-61.10,2558.845693011412,L3
+L4a,1,M-1.7130-53.90,1396.5970160402767,L4a
+L4b,1,M-1.8052-25.40,1037.7948121923023,L4b
+M3x12,6,"steel, major diameter / socket envelopes",147.97889681476374,front_bolt0 front_bolt1 front_bolt2 rear_bolt0 rear_bolt1 rear_bolt2
+barrel,1,6061-T6 black finish (assumption),123824.60302281368,barrel
+front_cap,1,6061-T6 black finish (assumption),7800.235952957444,front_cap
+front_pad,1,die-cut compliant silicone annulus (provisional),80.16193058253612,front_pad
+front_spacer,1,6061-T6 black finish (assumption),599.0648989134047,front_spacer
+hex_nut,6,"steel, major diameter / socket envelopes",45.908843985365365,front_nut0 front_nut1 front_nut2 rear_nut0 rear_nut1 rear_nut2
+rear_cap,1,6061-T6 black finish (assumption),10235.715226315846,rear_cap
+rear_pad,1,die-cut compliant silicone annulus (provisional),67.50580466606453,rear_pad
+rear_spacer,1,6061-T6 black finish (assumption),767.3770958491089,rear_spacer

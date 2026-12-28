@@ -1,0 +1,116 @@
+{
+  "supplement": {},
+  "request": {
+    "moving": [
+      "lid"
+    ],
+    "fixed": [
+      "BS",
+      "MX",
+      "MY",
+      "PD",
+      "actuator_flange",
+      "aligner",
+      "body",
+      "bs_dot0",
+      "bs_dot1",
+      "bs_dot2",
+      "bs_hold0",
+      "bs_hold1",
+      "detector_glue",
+      "foot0",
+      "foot1",
+      "foot2",
+      "foot3",
+      "heel_bond",
+      "input",
+      "input_bolt0",
+      "input_bolt1",
+      "input_bolt2",
+      "input_bolt3",
+      "insulator0",
+      "insulator1",
+      "jack0",
+      "jack1",
+      "jack2",
+      "lead0",
+      "lead1",
+      "nose_bond",
+      "output",
+      "output_bolt0",
+      "output_bolt1",
+      "output_bolt2",
+      "output_bolt3",
+      "piezo",
+      "pin0",
+      "pin1",
+      "piston",
+      "pull0",
+      "pull1",
+      "pull2",
+      "receiver",
+      "receiver_bolt0",
+      "receiver_bolt1",
+      "receiver_bolt2",
+      "receiver_bolt3",
+      "saddle",
+      "signal",
+      "spring0",
+      "spring1",
+      "spring2",
+      "x_dot0",
+      "x_dot1",
+      "x_dot2",
+      "x_hold0",
+      "x_hold1",
+      "x_hold2",
+      "x_hold3",
+      "y_dot0",
+      "y_dot1",
+      "y_dot2"
+    ],
+    "removed": [
+      "cover0",
+      "cover1",
+      "cover2",
+      "cover3"
+    ],
+    "approach": [
+      0,
+      0,
+      20
+    ],
+    "segments": 1,
+    "refine": 4,
+    "seats": [
+      {
+        "id": "body",
+        "moving": {
+          "instance": "lid",
+          "datum": "land"
+        },
+        "fixed": {
+          "instance": "body",
+          "datum": "rim"
+        },
+        "stations_mm": [
+          [
+            -26,
+            0,
+            48
+          ],
+          [
+            -26,
+            35,
+            48
+          ],
+          [
+            57,
+            10,
+            48
+          ]
+        ]
+      }
+    ]
+  }
+}

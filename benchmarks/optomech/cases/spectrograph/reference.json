@@ -1,0 +1,588 @@
+{
+  "design": "Folded reflection grating spectrograph, 540 to 660 nm, entrance slit, doublets and detector tray.",
+  "source_assembly_sha256": "34eb052c1a5f9ff363fc1af595470d5bfceb6c3c7f68ac9eecaed9db2b4dd5c5",
+  "assembly_id": "sha256:3b555901d7c650de683897854c210aa864899cb34080d89a7c45ce8c78b975c5",
+  "instances": 81,
+  "products": 29,
+  "pairs": 3240,
+  "contact_components": [
+    81
+  ],
+  "volume_mm3": {
+    "board_header": 646.7999999999997,
+    "bulkhead": 2371.3663778490045,
+    "bezel": 1250.6346783757228,
+    "cell": 10556.212645679212,
+    "M3x10": 133.84172987361046,
+    "crown": 1190.8339577669688,
+    "flint": 1132.57500755802,
+    "M3x8": 119.70456293245635,
+    "dowel": 49.48008429403923,
+    "pressure_pad": 59.857349810377286,
+    "radial_bond": 5.669003943402856,
+    "ceramic": 91.19999999999935,
+    "grating_cell": 11370.153879491349,
+    "M2x8": 45.866483029122804,
+    "lip": 19.8,
+    "grating_mask": 1044.875193440647,
+    "carriage": 9602.551664285687,
+    "M2x6": 39.58329772194321,
+    "input_flange": 6975.183009923941,
+    "M3x6": 105.56739599130225,
+    "lid": 117093.14870032054,
+    "order_baffle": 5511.5279723112535,
+    "pcb": 1554.209559780023,
+    "rear_shim": 57.599999999999824,
+    "ribbon": 20.26,
+    "ruled_glass": 3125.0,
+    "silicon": 5.138022400000026,
+    "slit_foil": 27.444557421762504,
+    "tray": 522125.84168026014
+  },
+  "contacts": [
+    [
+      "board_header",
+      "pcb"
+    ],
+    [
+      "board_header",
+      "ribbon"
+    ],
+    [
+      "bulkhead",
+      "io0"
+    ],
+    [
+      "bulkhead",
+      "io1"
+    ],
+    [
+      "bulkhead",
+      "io2"
+    ],
+    [
+      "bulkhead",
+      "io3"
+    ],
+    [
+      "bulkhead",
+      "ribbon"
+    ],
+    [
+      "bulkhead",
+      "tray"
+    ],
+    [
+      "cam_bezel",
+      "cam_body"
+    ],
+    [
+      "cam_bezel",
+      "cam_lock0"
+    ],
+    [
+      "cam_bezel",
+      "cam_lock1"
+    ],
+    [
+      "cam_bezel",
+      "cam_lock2"
+    ],
+    [
+      "cam_bezel",
+      "cam_lock3"
+    ],
+    [
+      "cam_bezel",
+      "cam_pressure_pad"
+    ],
+    [
+      "cam_body",
+      "cam_clamp0"
+    ],
+    [
+      "cam_body",
+      "cam_clamp1"
+    ],
+    [
+      "cam_body",
+      "cam_flint"
+    ],
+    [
+      "cam_body",
+      "cam_radial_bond"
+    ],
+    [
+      "cam_body",
+      "tray"
+    ],
+    [
+      "cam_crown",
+      "cam_flint"
+    ],
+    [
+      "cam_crown",
+      "cam_pressure_pad"
+    ],
+    [
+      "cam_flint",
+      "cam_radial_bond"
+    ],
+    [
+      "cam_pin0",
+      "tray"
+    ],
+    [
+      "cam_pin1",
+      "tray"
+    ],
+    [
+      "ceramic",
+      "pcb"
+    ],
+    [
+      "ceramic",
+      "silicon"
+    ],
+    [
+      "col_bezel",
+      "col_body"
+    ],
+    [
+      "col_bezel",
+      "col_lock0"
+    ],
+    [
+      "col_bezel",
+      "col_lock1"
+    ],
+    [
+      "col_bezel",
+      "col_lock2"
+    ],
+    [
+      "col_bezel",
+      "col_lock3"
+    ],
+    [
+      "col_bezel",
+      "col_pressure_pad"
+    ],
+    [
+      "col_body",
+      "col_clamp0"
+    ],
+    [
+      "col_body",
+      "col_clamp1"
+    ],
+    [
+      "col_body",
+      "col_flint"
+    ],
+    [
+      "col_body",
+      "col_radial_bond"
+    ],
+    [
+      "col_body",
+      "tray"
+    ],
+    [
+      "col_crown",
+      "col_flint"
+    ],
+    [
+      "col_crown",
+      "col_pressure_pad"
+    ],
+    [
+      "col_flint",
+      "col_radial_bond"
+    ],
+    [
+      "col_pin0",
+      "tray"
+    ],
+    [
+      "col_pin1",
+      "tray"
+    ],
+    [
+      "cover0",
+      "lid"
+    ],
+    [
+      "cover1",
+      "lid"
+    ],
+    [
+      "cover10",
+      "lid"
+    ],
+    [
+      "cover11",
+      "lid"
+    ],
+    [
+      "cover2",
+      "lid"
+    ],
+    [
+      "cover3",
+      "lid"
+    ],
+    [
+      "cover4",
+      "lid"
+    ],
+    [
+      "cover5",
+      "lid"
+    ],
+    [
+      "cover6",
+      "lid"
+    ],
+    [
+      "cover7",
+      "lid"
+    ],
+    [
+      "cover8",
+      "lid"
+    ],
+    [
+      "cover9",
+      "lid"
+    ],
+    [
+      "disperser_body",
+      "disperser_clamp0"
+    ],
+    [
+      "disperser_body",
+      "disperser_clamp1"
+    ],
+    [
+      "disperser_body",
+      "grating_mask"
+    ],
+    [
+      "disperser_body",
+      "rear_shim"
+    ],
+    [
+      "disperser_body",
+      "tray"
+    ],
+    [
+      "disperser_lock0",
+      "grating_mask"
+    ],
+    [
+      "disperser_lock1",
+      "grating_mask"
+    ],
+    [
+      "disperser_lock2",
+      "grating_mask"
+    ],
+    [
+      "disperser_lock3",
+      "grating_mask"
+    ],
+    [
+      "disperser_pin0",
+      "tray"
+    ],
+    [
+      "g_pad0",
+      "grating_mask"
+    ],
+    [
+      "g_pad0",
+      "ruled_glass"
+    ],
+    [
+      "g_pad1",
+      "grating_mask"
+    ],
+    [
+      "g_pad1",
+      "ruled_glass"
+    ],
+    [
+      "imager_body",
+      "imager_clamp0"
+    ],
+    [
+      "imager_body",
+      "imager_clamp1"
+    ],
+    [
+      "imager_body",
+      "pcb"
+    ],
+    [
+      "imager_body",
+      "tray"
+    ],
+    [
+      "imager_lock0",
+      "pcb"
+    ],
+    [
+      "imager_lock1",
+      "pcb"
+    ],
+    [
+      "imager_lock2",
+      "pcb"
+    ],
+    [
+      "imager_lock3",
+      "pcb"
+    ],
+    [
+      "input_flange",
+      "port0"
+    ],
+    [
+      "input_flange",
+      "port1"
+    ],
+    [
+      "input_flange",
+      "port2"
+    ],
+    [
+      "input_flange",
+      "port3"
+    ],
+    [
+      "input_flange",
+      "slit_foil"
+    ],
+    [
+      "lid",
+      "tray"
+    ],
+    [
+      "mask_clamp0",
+      "order_baffle"
+    ],
+    [
+      "mask_clamp1",
+      "order_baffle"
+    ],
+    [
+      "order_baffle",
+      "tray"
+    ],
+    [
+      "rear_shim",
+      "ruled_glass"
+    ],
+    [
+      "slit_foil",
+      "tray"
+    ]
+  ],
+  "axial_intervals_mm": {
+    "cam_crown": [
+      -5.551115123125783e-17,
+      5.0
+    ],
+    "cam_flint": [
+      4.999999999999996,
+      8.0
+    ],
+    "col_crown": [
+      -5.551115123125783e-17,
+      5.0
+    ],
+    "col_flint": [
+      4.999999999999996,
+      8.0
+    ]
+  },
+  "poses": {
+    "nominal": {
+      "positions": {},
+      "records": 128,
+      "segments": 1536,
+      "source_project_sha256": "70bd15a2dee3bae62727a9873eed8ecee2c9f298b8a1da06887da19c255d1225",
+      "blocked": {
+        "slit#0.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.252014326494799
+          }
+        ],
+        "slit#0.13.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2519992726354654
+          }
+        ],
+        "slit#0.4.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2520092893892647
+          }
+        ],
+        "slit#1.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.25198052084781
+          }
+        ],
+        "slit#1.13.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.25196558523202
+          }
+        ],
+        "slit#1.4.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2519755204004652
+          }
+        ],
+        "slit#2.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2513939490768458
+          }
+        ],
+        "slit#3.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.250889756167661
+          }
+        ],
+        "slit#4.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.250500042797707
+          }
+        ],
+        "slit#5.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2502231946368525
+          }
+        ],
+        "slit#6.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.250057683684619
+          }
+        ],
+        "slit#7.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2500020643045513
+          }
+        ],
+        "slit#8.3.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2500021431436963
+          }
+        ],
+        "slit#9.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2500553216655974
+          }
+        ],
+        "slit#10.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2502169018510974
+          }
+        ],
+        "slit#11.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2504845122927413
+          }
+        ],
+        "slit#12.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2508570155080925
+          }
+        ],
+        "slit#12.26.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.250861788604271
+          }
+        ],
+        "slit#13.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2513333389289816
+          }
+        ],
+        "slit#13.26.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.251339333778352
+          }
+        ],
+        "slit#14.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2518810891107974
+          }
+        ],
+        "slit#14.26.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.251888223495511
+          }
+        ],
+        "slit#15.20.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.2519124726445847
+          }
+        ],
+        "slit#15.26.0": [
+          {
+            "obstacle": "cam_bezel",
+            "segment": 8,
+            "length_mm": 2.251919666422463
+          }
+        ]
+      }
+    }
+  }
+}

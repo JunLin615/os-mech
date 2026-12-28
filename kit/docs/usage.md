@@ -45,6 +45,15 @@ or `KernelError` for invalid requests and failed builds. Use `os_mech.loads` to 
 duplicate JSON keys and nonfinite numbers. Requests accept only the stated fields.
 Numerical inputs must be finite and exclude booleans.
 
+Python calls can also use NumPy integer and floating scalars. Dimensions must
+convert exactly to a finite Python float. Counts such as `starts` and
+`perimeters` require integers. Use lists or tuples for coordinates, or call
+`.tolist()` on an array. The kit converts scalars before geometry calculations
+and records plain numbers in its results. For example, a `numpy.uint8(12)`
+screw length places the shank end at −12 mm. The corresponding request ID
+matches the one obtained with the Python integer `12`. See `os-mech guide numbers`
+for precision, replay and error handling.
+
 All model distances are mm. Fields ending in `_in` or `tpi` describe a source thread,
 `_deg` denotes degrees and `_c` denotes °C. A `frame` gives local axes in the containing
 coordinates with `origin`, `x` and `z`. Python can use `os_mech.Frame` for direct calls.
@@ -123,6 +132,11 @@ extend from the under-head plane toward −Z. Flat screws extend from the head t
 −Z with length including the ideal countersunk head. Other components start at Z=0
 and extend along +Z. Rotational placement follows the frame. See
 [model simplifications](sources.md#hardware-dimensions) before checking tight fits.
+
+Cap screws have a solid head by default. For a blind internal hex, supply
+`socket_depth_mm` and optionally `socket_phase_deg` to `hardware`. Use
+[`hex_driver` and `driver_access`](drivers.md) to check insertion into an installed
+socket. The through-bolt and group checks retain their external tool envelopes.
 
 ```python
 from os_mech_kit import hardware

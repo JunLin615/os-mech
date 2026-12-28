@@ -31,6 +31,11 @@ description: Build hardware and hole features, check nominal fits and tool acces
    cutter pairs and final `audit.checks` even if each local check passes. Check the
    seats on the finished plate and each tool against its neighbors. Record untested
    nut sockets and the assumption that all hardware is already installed.
+   For actual hex insertion, use `os-mech-kit guide drivers`. Supply `socket_depth_mm`
+   to `hardware` for a cap screw. Use `hex_driver` for the tool and `driver_access`
+   for the posed assembly. Keep the target installed. Set `maximum_af_gap_mm`
+   and `minimum_engagement_mm` explicitly. Check `match`, `profile`, `engagement`,
+   `endpoint` and all `access.pairs`. Report torque and preload as unchecked.
    For repeated cuts keep each `operation_id` with its result. Check the whole passage
    or protected floor in `footprint` and inspect holder access. For a milled pocket
    inspect both `section_entry` and `floor_entry` at the requested probe position.
