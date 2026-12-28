@@ -62,7 +62,10 @@ ordered `intervals` list. Each interval contains the following measurements.
 | `thickness_mm` | Distance traversed inside this particular material interval |
 
 The kernel checks alternating entry and exit hits against the segment clipped to
-the solid and classifies the midpoint of every material interval and gap. A smooth
+the solid and classifies the midpoint of every material interval and gap. For a
+short probe far from the world origin it computes intersections near the segment
+midpoint to reduce round-off. Reported points stay in world coordinates, and the
+precision checks still use the original endpoints and segment length. A smooth
 parameter seam on a cylinder can be crossed. A transverse probe measures thickness
 along its direction. An oblique path can exceed the normal wall thickness. A rule
 about the minimum on this probe cannot establish a global minimum over the part.

@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from os_mech import Frame, build, section
+from os_mech import Frame, build, evaluate, section
 
 
 def blank(width=20.0, x=-10.0):
@@ -85,3 +85,59 @@ def test_remote_endpoints_cannot_change_wall_failure_to_success(minimum, maximum
     assert result["status"] in ("fail", "unknown")
     if result["status"] == "unknown":
         assert result["reason"] == "probe_precision"
+
+
+@pytest.mark.parametrize("tilt", [0, 37])
+@pytest.mark.parametrize(
+    "delta,reason",
+    [(0, "wall_within_limits"), (-1e-10, "wall_too_thin"), (1e-10, "wall_too_thick")],
+)
+def test_short_rim_probe_preserves_world_witnesses_and_limits_in_both_directions(
+    tilt, delta, reason
+):
+    # The 3:4:5 direction puts the bore 12.15 mm from the disc axis. The
+    # stock left along that line is 16 - 12.15 - (3.35 - delta) mm.
+    pose = Frame.axis_angle((3, -1, 2), tilt, (1230.413, -784.235, 0))
+    body = dict(
+        schema="os-mech/design/1",
+        units="mm",
+        features=[
+            dict(id="disc", op="cylinder", origin=[0, 0, 0], radius=16, height=7),
+            dict(id="bore", op="cylinder", origin=[7.29, 9.72, -1], radius=3.35 - delta, height=10),
+            dict(id="rim", op="cut", left="disc", right="bore", frame=pose.to_dict()),
+        ],
+        result="rim",
+    )
+
+    def radial(r):
+        return list(pose.point((0.6 * r, 0.8 * r, 3)))
+
+    a, b = radial(12.15), radial(20)
+    checks = [
+        dict(
+            id=name,
+            kind="wall",
+            start=start,
+            end=end,
+            interval_count=1,
+            minimum_mm=0.5,
+            maximum_mm=0.5,
+        )
+        for name, start, end in (("out", a, b), ("in", b, a))
+    ]
+    result = evaluate(body, dict(schema="os-mech/requirements/1", units="mm", checks=checks))
+    assert result["status"] == ("fail" if delta else "pass")
+    for row in result["checks"]:
+        assert row["reason"] == reason
+        measurement = row["measurement"]
+        (span,) = measurement["intervals"]
+        assert span["thickness_mm"] == pytest.approx(0.5 + delta, abs=5e-13)
+        ends = [radial(15.5 - delta), radial(16)]
+        if row["id"] == "in":
+            ends.reverse()
+        assert span["entry_mm"] == pytest.approx(ends[0], abs=1e-11)
+        assert span["exit_mm"] == pytest.approx(ends[1], abs=1e-11)
+        assert span["start_mm"] == pytest.approx(
+            math.dist(measurement["start"], ends[0]), abs=1e-11
+        )
+        assert span["end_mm"] == pytest.approx(math.dist(measurement["start"], ends[1]), abs=1e-11)
