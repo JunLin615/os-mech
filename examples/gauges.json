@@ -1,0 +1,31 @@
+{
+  "gauges": [
+    {
+      "id": "bore",
+      "design": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [
+          {"id": "pin", "op": "cylinder", "origin": [0, 0, 0], "radius": 6, "height": 23}
+        ],
+        "result": "pin"
+      },
+      "frame": {"origin": [0, 0, -1], "x": [1, 0, 0], "z": [0, 0, 1]},
+      "minimum_mm": 0.75
+    },
+    {
+      "id": "ring_stop",
+      "design": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [
+          {"id": "stop", "op": "box", "origin": [0, 0, 0], "size": [1, 1, 1]}
+        ],
+        "result": "stop"
+      },
+      "frame": {"origin": [7.5, -0.5, 2], "x": [1, 0, 0], "z": [0, 0, 1]},
+      "instances": ["ring"],
+      "minimum_mm": 0.5
+    }
+  ]
+}
