@@ -50,7 +50,9 @@ combined proposal, even when all three fixed mounting datums still pass.
    an existing field, `add` for a new object member, `append` to extend an array or
    `remove` to delete an existing value. Every operation except `remove` needs `value`.
 3. `merge_designs(base, branches)` takes at least two distinct descendant snapshots.
-   Keep only the latest accepted tip per branch. Each source is rebuilt against the
+   Keep only the latest accepted tip per branch. Use the most recent common base.
+   A pair sharing a newer revision must be reconciled there first so that an
+   explicit reversal cannot disappear against a stale ancestor. Each source is rebuilt against the
    caller's contract. Divergent changes to a scalar, anonymous vector, competing
    definitions or delete-and-edit are conflicts. Arrays of named entries are
    merged by ID and ordered by their combined precedence constraints. The result
@@ -59,6 +61,8 @@ combined proposal, even when all three fixed mounting datums still pass.
    against the base. Overlap, lost stock and non-additive deltas are reported with
    numeric tolerances. Incompatible world transforms, separate reshaping and placement
    of the same occurrence also require explicit review. This conservative test can
+   detect a new instance shifted by a concurrent parent edit, or built from a new
+   version of a shared part that its proposer never saw. It can
    decline intentional coupling. Propose that combined design explicitly after review.
 5. Inspect `accepted` before advancing. A rejected, invalid or unresolved proposal
    returns the original `snapshot` alongside its diagnostics. `rollback(current, ancestor)`
@@ -68,7 +72,11 @@ combined proposal, even when all three fixed mounting datums still pass.
 
 `change_impact(before, after, positions=...)` works separately. It lists affected
 features and occurrence IDs, part-local volume deltas and bounds, and before/after
-world frames of affected instances. Physical checks cover the installed pose and
+world frames of affected instances. A change in a joint or an ancestor can produce
+`motion_changed` even at an identical pose. The motion identity covers the complete
+chain of local frames, parent IDs, axes, pivots, limits and rest coordinates.
+Combinations absent from the input proposals require review even at zero travel.
+Physical checks cover the installed pose and
 specified trajectories. Material accounting compares solid volumes in the part
 definition's coordinates and uses the same native tolerance limitations as
 [part revisions](revisions.md). Unspecified design intent remains outside the contract.

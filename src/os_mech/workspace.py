@@ -245,6 +245,8 @@ def merge_designs(base, branches):
     states = []
     parts = []
     seen = set()
+    lineage = set()
+    known = set(root["ancestors"]) | {root["revision_id"]}
     try:
         for i, raw in enumerate(branches):
             branch = _load(raw, f"branches[{i}]")
@@ -253,6 +255,17 @@ def merge_designs(base, branches):
             seen.add(branch["revision_id"])
             if root["revision_id"] not in branch["ancestors"]:
                 raise model.ModelError("unrelated_branch", f"branches[{i}]", "Missing common base")
+            # Two tips with a newer shared node need a merge at that node
+            # first. Otherwise an explicit reversal could compare equal to
+            # the old root, disappearing from the edit set.
+            trail = (set(branch["ancestors"]) | {branch["revision_id"]}) - known
+            if not known <= set(branch["ancestors"]) or lineage & trail:
+                raise model.ModelError(
+                    "stale_merge_base",
+                    f"branches[{i}]",
+                    "Use the most recent common revision for each pair of branches",
+                )
+            lineage.update(trail)
             if engine._identity(branch["contract"]) != engine._identity(root["contract"]):
                 raise model.ModelError(
                     "contract_mismatch", f"branches[{i}]", "Fixed acceptance changed"

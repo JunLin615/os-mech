@@ -327,3 +327,20 @@ def test_measured_face_seats_orientation_and_gap():
     assert bad["measurements"][0]["signed_gap_mm"] == pytest.approx(0.5)
     direction["relation"] = "parallel"
     assert audit(d, policy(mates=[direction]))["status"] == "fail"
+
+
+def test_no_actual_pair_or_occurrence_cannot_fulfill_required_scope():
+    doc = read("barrel")
+    doc["instances"] = doc["instances"][1:]
+    doc["parts"]["orphan"] = read("bracket")
+    required = ["static_pairs", "path_pairs", "assembly_sequence", "interfaces"]
+    rules = policy(
+        required=required,
+        part_requirements={"orphan": read("mount")},
+        sequence={"approaches": {"ring": [[0, 0, -12]]}},
+        paths=[dict(id="open", start={"ring": -4}, end={"ring": 8}, segments=4)],
+    )
+    result = audit(doc, rules)
+    assert result["status"] == "unknown"
+    assert result["coverage"]["required_missing"] == sorted(required)
+    assert result["coverage"]["unused_definitions"] == ["housing", "orphan"]

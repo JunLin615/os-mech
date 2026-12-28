@@ -171,7 +171,9 @@ def test_ordered_operations_and_protected_members():
         ],
     )
     assert result["accepted"]
-    assert result["impact"]["instances"] == [{"instance": "extra", "change": "added"}]
+    (record,) = result["impact"]["instances"]
+    assert (record["instance"], record["change"]) == ("extra", "added")
+    assert record["after"] == node["frame"] and record["solid_volume_mm3"] == pytest.approx(8)
     assert rollback(result["snapshot"], root)["accepted"]
     lost = propose(root, edits=[dict(op="remove", path=["instances", 1])])
     assert not lost["accepted"] and lost["conflicts"][0]["code"] == "lost_occurrence"
@@ -185,10 +187,17 @@ def test_change_propagation_and_coupled_motion():
     a, b = move(root, "b", 13), move(root, "c", 25)
     assert [x["instance"] for x in a["impact"]["instances"]] == ["b", "c"]
     result = merge_designs(root, [a["snapshot"], b["snapshot"]])
+    merged = deepcopy(doc)
+    merged["instances"][1]["frame"]["origin"][0] = 13
+    merged["instances"][2]["frame"]["origin"][0] = 25
     assert result["conflicts"] == [
         {
             "kind": "coupled_motion",
             "instance": "c",
+            "merged_motion_id": change_impact(doc, merged)["instances"][-1]["after_motion_id"],
+            "proposed_motion_ids": sorted(
+                x["impact"]["instances"][-1]["after_motion_id"] for x in (a, b)
+            ),
             "frame": {"origin": [38.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
         }
     ]
@@ -226,3 +235,74 @@ def test_three_way_array_order_and_delete_conflicts():
         reconcile([a, b], [[a, c, b], [a, {**c, "x": 2}, b]])[1][0]["kind"] == "competing_additions"
     )
     assert reconcile([1, 2], [[1, 3], [3, 2]])[1][0]["kind"] == "concurrent_edit"
+
+
+@pytest.mark.parametrize("what", ["parent", "part"])
+def test_new_instance_must_retain_the_approved_geometry_at_its_world_pose(what):
+    doc = bar()
+    base = workspace(doc)
+    branch = deepcopy(doc)
+    node = deepcopy(doc["instances"][0])
+    node["id"] = "extra"
+    node["parent"] = "a"
+    node["frame"]["origin"][0] = 50
+    branch["instances"].append(node)
+    addition = propose(base, branch)
+    if what == "parent":
+        other = move(base, "a", 5)
+    else:
+        doc["parts"]["cube"]["features"][0]["size"] = [5, 5, 5]
+        other = propose(base, doc)
+    assert other["accepted"] and addition["accepted"]
+    merged = merge_designs(base, [other["snapshot"], addition["snapshot"]])
+    assert merged["candidate_report"]["status"] == "pass" and not merged["accepted"]
+    problem = merged["conflicts"][0]
+    assert problem["kind"] == "unreviewed_occurrence" and problem["instance"] == "extra"
+    assert problem["proposed"][0]["frame"]["origin"][0] == 50
+    assert merged["snapshot"] == base
+    unrelated = move(base, "c", 30)
+    assert merge_designs(base, [addition["snapshot"], unrelated["snapshot"]])["accepted"]
+
+
+def test_merge_rejects_stale_base_that_could_hide_a_rollback():
+    base = workspace(bar())
+    shared = move(base, "a", 5)["snapshot"]
+    reversal = rollback(shared, base)["snapshot"]
+    other = move(shared, "c", 36)["snapshot"]
+    bad = merge_designs(base, [reversal, other])
+    assert bad["conflicts"][0]["code"] == "stale_merge_base"
+    result = merge_designs(shared, [reversal, other])
+    assert result["accepted"]
+    assert [n["frame"]["origin"][0] for n in result["snapshot"]["source"]["instances"]] == [
+        0,
+        12,
+        36,
+    ]
+
+
+def test_joint_rewrites_are_visible_even_at_zero_and_propagate():
+    doc = bar()
+    doc["instances"][1]["joint"] = dict(
+        type="revolute", axis=[0, 0, 1], pivot=[10, 10, 0], limits=[0, 90], value=0
+    )
+    doc["instances"][2]["parent"] = "b"
+    root = workspace(doc)
+    axis, pivot, resize = (deepcopy(doc) for _ in range(3))
+    axis["instances"][1]["joint"]["axis"] = [1, 0, 0]
+    pivot["instances"][1]["joint"]["pivot"][1] = 12
+    resize["parts"]["cube"]["features"][0]["size"] = [3] * 3
+    a, b, c = (propose(root, source) for source in (axis, pivot, resize))
+    assert a["accepted"] and b["accepted"] and c["accepted"]
+    rows = a["impact"]["instances"]
+    assert [row["instance"] for row in rows] == ["b", "c"]
+    assert all(row["motion_changed"] and not row["placement_changed"] for row in rows)
+    assert rows[0]["after_joint"]["axis"] == [1, 0, 0]
+    rows[0]["after_joint"]["axis"].clear()
+    assert a["snapshot"]["source"] == axis
+    for branch, kind in [(b, "coupled_motion"), (c, "moved_and_reshaped")]:
+        result = merge_designs(root, [a["snapshot"], branch["snapshot"]])
+        assert not result["accepted"] and result["snapshot"] == root
+        assert [(r["instance"], r["kind"]) for r in result["conflicts"]] == [
+            ("b", kind),
+            ("c", kind),
+        ]

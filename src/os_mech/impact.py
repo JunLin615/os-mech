@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 
 from . import engine, model
 from .assembly import Assembly
@@ -19,7 +20,21 @@ def _inventory(subject, positions):
     if not isinstance(subject, Assembly):
         raise model.ModelError("invalid_target", "document", "Expected part or assembly")
     info = subject.summary(positions)
-    return subject.parts, {row["id"]: row for row in info["instances"]}
+    rows = {row["id"]: row for row in info["instances"]}
+    # The same world frame at one pose can conceal a different path. Include
+    # each ancestor's local transform, pivot, limits and declared rest pose.
+    for name in subject._order:
+        node = subject._nodes[name]
+        parent = node.get("parent")
+        rows[name]["motion_id"] = engine._identity(
+            {
+                "parent": parent,
+                "inherited": rows[parent]["motion_id"] if parent else None,
+                "local": node["frame"],
+                "joint": node.get("joint"),
+            }
+        )
+    return subject.parts, rows
 
 
 def _pieces(before, after):
@@ -33,7 +48,16 @@ def _part_changes(old, new):
     affected = []
     for name in sorted(old.keys() | new.keys()):
         if name not in old or name not in new:
-            affected.append({"part": name, "change": "added" if name in new else "removed"})
+            added = name in new
+            part = new[name] if added else old[name]
+            affected.append(
+                {
+                    "part": name,
+                    "change": "added" if added else "removed",
+                    "after_id" if added else "before_id": part.design_id,
+                    "solid_volume_mm3": part.volume_mm3,
+                }
+            )
             continue
         a, b = old[name], new[name]
         if a.design_id == b.design_id:
@@ -69,7 +93,18 @@ def change_impact(before, after, *, positions=None):
     for name in sorted(origin.keys() | current.keys()):
         left, right = origin.get(name), current.get(name)
         if not left or not right:
-            affected_instances.append({"instance": name, "change": "added" if right else "removed"})
+            row = right or left
+            definition = (new if right else old)[row["part"]]
+            affected_instances.append(
+                {
+                    "instance": name,
+                    "change": "added" if right else "removed",
+                    "part": row["part"],
+                    "after" if right else "before": row["frame"],
+                    "design_id": definition.design_id,
+                    "solid_volume_mm3": definition.volume_mm3,
+                }
+            )
         elif left != right or right["part"] in changed:
             affected_instances.append(
                 {
@@ -78,6 +113,11 @@ def change_impact(before, after, *, positions=None):
                     "part": right["part"],
                     "definition_changed": left["part"] != right["part"] or right["part"] in changed,
                     "placement_changed": left["frame"] != right["frame"],
+                    "motion_changed": left["motion_id"] != right["motion_id"],
+                    "before_motion_id": left["motion_id"],
+                    "after_motion_id": right["motion_id"],
+                    "before_joint": deepcopy(a._nodes[name].get("joint")),
+                    "after_joint": deepcopy(b._nodes[name].get("joint")),
                     "before": left["frame"],
                     "after": right["frame"],
                 }
@@ -159,23 +199,55 @@ def _coupled(before, variants, merged, positions):
         result = _residuals(old[name], list(inputs.values()), new[name])
         if not all(value["consistent"] for value in result.values()):
             conflicts.append({"kind": "coupled_geometry", "part": name, "residuals": result})
+    for name in sorted(new.keys() - old.keys()):
+        seen = [parts[name].design_id for parts, _ in versions if name in parts]
+        if not seen or any(value != new[name].design_id for value in seen):
+            conflicts.append({"kind": "unreviewed_definition", "part": name})
+    for name in sorted(current.keys() - nodes.keys()):
+        node = current[name]
+        key = node["part"]
+        seen = [
+            (instances[name], parts[instances[name]["part"]].design_id)
+            for parts, instances in versions
+            if name in instances
+        ]
+        # Another branch may change the parent, a shared definition or a project
+        # input, even if the added occurrence itself merged without conflict.
+        if not seen or any(row != node or body_id != new[key].design_id for row, body_id in seen):
+            conflicts.append(
+                {
+                    "kind": "unreviewed_occurrence",
+                    "instance": name,
+                    "part": key,
+                    "merged_frame": node["frame"],
+                    "merged_design_id": new[key].design_id,
+                    "proposed": [
+                        {"frame": row["frame"], "design_id": identity} for row, identity in seen
+                    ],
+                }
+            )
     for name in sorted(nodes.keys() & current.keys()):
-        initial = nodes[name]["frame"]
+        initial = nodes[name]
         moved = {
-            i: items[name]["frame"]
+            i: items[name]
             for i, (_, items) in enumerate(versions)
-            if name in items and items[name]["frame"] != initial
+            if name in items and items[name] != initial
         }
-        expected = current[name]["frame"]
-        if any(frame != expected for frame in moved.values()) or (
-            not moved and expected != initial
-        ):
-            conflicts.append({"kind": "coupled_motion", "instance": name, "frame": expected})
+        expected = current[name]
+        if any(item != expected for item in moved.values()) or (not moved and expected != initial):
+            conflicts.append(
+                {
+                    "kind": "coupled_motion",
+                    "instance": name,
+                    "frame": expected["frame"],
+                    "merged_motion_id": expected["motion_id"],
+                    "proposed_motion_ids": sorted({item["motion_id"] for item in moved.values()}),
+                }
+            )
         elif moved:
-            part = nodes[name]["part"]
+            part = expected["part"]
             if part in modified and not any(
-                v_nodes[name]["frame"] == expected
-                and v_parts[part].design_id == new[part].design_id
+                v_nodes.get(name) == expected and v_parts[part].design_id == new[part].design_id
                 for v_parts, v_nodes in versions
             ):
                 conflicts.append({"kind": "moved_and_reshaped", "instance": name, "part": part})

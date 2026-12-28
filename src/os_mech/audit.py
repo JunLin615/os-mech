@@ -137,6 +137,10 @@ def _scope(record, verified, sampled):
     if record["status"] == "not_run":
         return
     kind = record["kind"]
+    if kind in ("path_pairs", "static_pairs") and record["pair_count"] == 0:
+        return
+    if kind == "assembly_sequence" and record.get("path_checks") == 0:
+        return
     if record["status"] == "unknown" or record.get("complete", True) is False:
         return
     if kind == "sampled_walls" or kind == "wall":
@@ -244,6 +248,7 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
             required.add(name)
     settings = _screen_settings(doc)
     parts = subject.parts if multi else {"part": subject}
+    active_parts = {node["part"] for node in subject._nodes.values()} if multi else {"part"}
     criteria = model._object(doc.get("part_requirements", {}), "part_requirements")
     for name, value in criteria.items():
         if name not in parts:
@@ -307,7 +312,10 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
             records.append(_problem("tool_access", exc, id=rule["id"]))
     verified, sampled = set(), set()
     for record in records:
-        _scope(record, verified, sampled)
+        if "part" in record and record["part"] not in active_parts:
+            record["unused_definition"] = True
+        else:
+            _scope(record, verified, sampled)
     missing = sorted(required - verified - sampled)
     state = motion._status(records)
     if missing and state != "fail":
@@ -318,6 +326,7 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
         "unchecked": sorted(scopes - verified - sampled),
         "required_missing": missing,
         "unresolved": sum(row["status"] == "unknown" for row in records),
+        "unused_definitions": sorted(set(parts) - active_parts),
     }
     return {
         "schema": "os-mech/audit-report/1",

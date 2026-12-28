@@ -36,7 +36,9 @@ covers missing required scope, unresolved measurements and exhausted search. A c
 was skipped can be `not_run`. A failure takes priority over uncertainty. Inspect `findings`,
 `checks` and `coverage` together. `evaluated` records topics with evaluated checks, including
 failures. `sampled` records sampling. `unchecked` lists topics with no corresponding completed
-check. Requiring a topic is an existence test, never a claim about every possible check in
+check. An empty pair set, a sequence with no path checks or a check of an unused
+part definition cannot fill required coverage. Broad-phase exclusion of a real
+pair does count. Requiring a topic is an existence test, never a claim about every possible check in
 that discipline. Each policy defines its own acceptance scope. `global_walls`,
 `manufacturing_variation` and `loads` always remain unchecked by this nominal audit. A wall
 sample, a variation study and a strength calculation have different scopes.
