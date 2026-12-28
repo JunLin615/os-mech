@@ -359,6 +359,11 @@ def test_a_pick_over_a_hole_cannot_reuse_a_pass_inside_the_same_face_bounds():
         current["datums"]["roof"][key] = old["datums"]["roof"][key]
     request = dict(id=1, design=doc, overrides=None, requirements=criteria)
     assert not isolation._matches_input(current, stats, request)
+    # Even a fresh copy of the requested pick must agree with the
+    # measured point on the finite trimmed surface.
+    for record in current["datums"]["roof"]["trim_measurements"]:
+        record["sample_point_mm"] = [0, 0, 10]
+    assert not isolation._matches_input(current, stats, request)
 
 
 def test_axial_endpoint_is_required_even_with_a_plausible_enclosing_box():
@@ -738,3 +743,27 @@ def test_malformed_land_assignments_are_input_errors(names):
     endpoint.update(datum="west", station_datums=["west", "east"])
     with pytest.raises(ModelError):
         check_group_motion(doc, request)
+
+
+def test_worker_rejects_a_stale_distance_on_a_fresh_band_and_off_surface_endpoints():
+    doc = bracket(Frame.identity())
+    selector = doc["datums"]["ear"]
+    criteria = requirement("ear", selector.copy(), surface_points=[[2, 0, 1]])
+    cache = FeatureCache()
+    selector["axial_range_mm"] = [0.25, 1.75]
+    old, _ = cache.evaluate(doc, requirements=criteria)
+    selector["axial_range_mm"] = [8.25, 9.75]
+    current, stats = cache.evaluate(doc, requirements=criteria)
+    request = dict(id=1, design=doc, overrides=None, requirements=criteria)
+    assert old["status"] == "pass" and current["status"] == "fail"
+    assert isolation._matches_input(current, stats, request)
+    stale = deepcopy(current)
+    for key in ("surface_distances_mm", "status", "reason"):
+        stale["checks"][0][key] = old["checks"][0][key]
+    stale["status"] = "pass"
+    assert not isolation._matches_input(stale, stats, request)
+    datum = current["datums"]["ear"]
+    for record in datum["trim_measurements"]:
+        for point in record["axial_endpoints_mm"]:
+            point[:2] = [0, 0]
+    assert not isolation._matches_input(current, stats, request)

@@ -126,3 +126,40 @@ def test_required_contact_inventory_needs_every_measurement():
         row["measurement"] = {**measurement, **damage}
         with pytest.raises(ValueError, match="inconsistent"):
             verify([rule], report)
+
+
+def test_correct_contact_total_cannot_hide_broad_phase_omissions():
+    compare = load("handoff")._static_contacts
+    measurement = dict(left="A", right="B", reason="nominal_contact_allowed", gap_mm=0)
+    pair = {"measurement": measurement}
+    support = {"pairs": [pair]}
+    static = dict(pair_count=3, narrow_count=2, culled_count=1, witnesses=[measurement])
+    compare(static, support)
+    for damage in [
+        dict(narrow_count=0, culled_count=3, witnesses=[]),
+        dict(culled_count=2),
+        dict(witnesses=[]),
+        dict(witnesses=[dict(measurement, gap_mm=0.05)]),
+    ]:
+        with pytest.raises(ValueError, match="Static"):
+            compare({**static, **damage}, support)
+
+
+def test_station_coverage_checks_each_family_and_current_pose(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT))
+    verify = load("station_checks")._measurements
+    rule = dict(id="gap", kind="clearance", left="A", right="B", minimum_mm=0.05)
+    source = dict(id="home", checks={"requirements": {"checks": [rule]}})
+    pose = dict(pose_id="home", assembly_id="assembly", positions={"slide": 0})
+    row = dict(rule, status="pass", gap_mm=0.1, interference_mm3=0)
+    report = dict(pose, status="pass", checks=[row])
+    group = dict(kind="requirements", source="station", status="pass", report=report)
+    station = dict(pose, status="pass", checks=[group])
+    verify(source, station)
+    with pytest.raises(ValueError, match="Missing checks"):
+        verify(source, dict(station, checks=[]))
+    with pytest.raises(ValueError, match="Stale"):
+        verify(source, dict(station, pose_id="away"))
+    report["checks"] = []
+    with pytest.raises(ValueError, match="Incomplete"):
+        verify(source, station)

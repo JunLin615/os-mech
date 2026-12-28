@@ -31,6 +31,9 @@ sorted order for nearest points. A pair with no patches tests the
 smallest surface gap anywhere between the solids. The allowed opening defaults
 to zero. Even a large opening allowance cannot authorize penetration. The
 pair report separates the underlying measurement and the proximity verdict.
+The proximity check also requires a pair of witness points within the opening
+limit. A zero gap reported by the kernel or two touching projections alone
+cannot establish required contact.
 A missing pair in a broad-phase candidate set still needs a measurement.
 
 Add patches when a different part of the same pair could be touching, such as
@@ -38,7 +41,9 @@ a side stop under a lifted clamp. The unit normal points from left to right.
 Each point names an expected material exit on the left, in world coordinates
 or in the named occurrence's current frame. The location tolerance (default
 zero) locates that exit along the normal. The opening limit applies separately
-between the measured exit and the next material on the right. Probe depth on
+between the measured exit and the next material on the right. The check
+compares both ray distances and boundary points projected onto the normal
+to catch cancellation on long probes. Probe depth on
 **each** side must exceed the sum of those limits plus four contact guards.
 Use interior stations away from trims. Every station must pass, including
 stations on disconnected lands. A missing exit, reversed order or excessive

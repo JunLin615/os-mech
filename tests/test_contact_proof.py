@@ -421,3 +421,34 @@ def test_gauge_and_region_respect_interior_witness_margin(offset, status, reason
     for row in (gauge["checks"][0], region):
         item = row["instances"][0]
         assert (item["status"], item["reason"]) == (status, reason)
+
+
+@pytest.mark.parametrize("angle", [0, 20, 45])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_touching_projection_does_not_prove_required_corner_contact(angle, reverse):
+    a, b = box(0), box(2)
+    b["features"][0]["origin"][1] = 2.0000001
+    for body in (a, b):
+        body["features"][0]["frame"] = Frame.axis_angle((1, 0, 0), angle).to_dict()
+    placed = scene(b, a) if reverse else scene(a, b)
+    for limit in (0, 2e-8):
+        rule = dict(left="a", right="b", reason="corner", required=True, maximum_gap_mm=limit)
+        check = placed.check_contacts([rule])
+        assert check["status"] != "pass"
+        policy = dict(
+            schema="os-mech/audit/1",
+            units="mm",
+            contacts=[rule],
+            required=["contacts"],
+            screen=dict(sample_walls=False),
+        )
+        assert audit(placed, policy)["status"] != "pass"
+
+
+def test_separation_uses_the_strongest_axis_at_edges():
+    box_a = {"min": [0, 0, 0], "max": [2, 2, 2]}
+    box_b = {"min": [2, 2.0000001, 0], "max": [4, 4.0000001, 2]}
+    for left, right in ((box_a, box_b), (box_b, box_a)):
+        proof = _contact._separation(left, right)
+        assert proof["axis"] == "Y"
+        assert proof["limits_mm"] == [2, 2.0000001]

@@ -468,3 +468,33 @@ def test_replay_and_refinement_share_one_measurement_budget(monkeypatch, directi
     assert len(poses) == len(set(poses)) == path["sample_count"] <= budget
     assert report["status"] != "fail"
     assert path["intervals"][0]["t0"] == 0 and path["intervals"][-1]["t1"] == 1
+
+
+def test_removal_hint_that_rounds_to_a_grid_pose_saves_the_last_sample(monkeypatch):
+    from os_mech import motion
+
+    doc = pair(
+        part(cylinder("slug", 1, 0, 0.0025)),
+        part(box("flange", [0.9992, -0.05, 0.016705593551538837], [0.5, 0.1, 0.0009])),
+    )
+    request = dict(
+        moving=["moving"],
+        fixed=["fixed"],
+        direction="removal",
+        proof="straight",
+        approach=[-0.009, 0, 0.048851978505129456],
+        segments=10,
+        refine=1,
+    )
+    measured = []
+    original = motion._measure
+
+    def track(travel, check, pose):
+        measured.append(pose["u"])
+        return original(travel, check, pose)
+
+    monkeypatch.setattr(motion, "MAX_SAMPLES", 13)
+    monkeypatch.setattr(motion, "_measure", track)
+    result = check_group_motion(doc, request)
+    assert result["status"] == "pass"
+    assert len(measured) == len(set(measured)) == result["pairs"][0]["path"]["sample_count"] <= 13

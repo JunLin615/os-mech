@@ -184,7 +184,9 @@ def _path(mechanism: Mechanism, check: dict, current: dict, *, prior_samples=Non
                 evidence["stop"] = "witness_found"
             elif len(samples) >= MAX_SAMPLES:
                 evidence["stop"] = "sample_limit"
-            elif not a["t"] < t < b["t"]:
+            elif not a["t"] < t < b["t"] or (
+                prior_samples is not None and mid in (a["positions"], b["positions"])
+            ):
                 evidence["stop"] = "resolution_limit"
             else:
                 middle = sample(t, mid)

@@ -79,6 +79,9 @@ plan["stations"][1]["configuration"] = "normal"
 assert run_stations(scene, plan)["stations"][1]["reason"] == "configuration_mismatch"
 ```
 
+The source assembly must be valid before any fixture is added or follower
+replaced. A fixture cannot supply a missing part or parent to the source.
+
 Every configuration explicitly binds the same existing `parts` to native
 designs or `"original"`. The optional `add_parts` dictionary and
 `add_instances` array introduce tooling or additional fixtures at that

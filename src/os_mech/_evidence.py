@@ -61,6 +61,36 @@ def _wall(item: dict, check: dict, design_id: str) -> bool:
     return item == rules._wall_result(check, probe)
 
 
+def _support_distance(face, point):
+    """Lower bound on distance to the trim from its infinite analytic support."""
+    base = model._vector(face["point"], "point", {}, 3)
+    axis_key = "normal" if face["type"] == "plane" else "axis"
+    axis = _unit(model._vector(face[axis_key], axis_key, {}, 3))
+    delta = [p - a for p, a in zip(point, base, strict=True)]
+    height = math.fsum(x * n for x, n in zip(delta, axis, strict=True))
+    if axis_key == "normal":
+        return abs(height)
+    radial = math.hypot(*(x - height * n for x, n in zip(delta, axis, strict=True)))
+    return abs(radial - model._literal(face["radius"], "radius"))
+
+
+def _possible_distances(face, points, values):
+    low, high = _trim_box(face)
+    if any(a > b for a, b in zip(low, high, strict=True)):
+        return False
+    for point, value in zip(points, values, strict=True):
+        box_distance = math.hypot(
+            *(max(a - p, p - b, 0.0) for p, a, b in zip(point, low, high, strict=True))
+        )
+        lower = max(box_distance, _support_distance(face, point))
+        upper = math.hypot(
+            *(max(abs(a - p), abs(b - p)) for p, a, b in zip(point, low, high, strict=True))
+        )
+        if not lower - interfaces.BIND_MM <= value <= upper + interfaces.BIND_MM:
+            return False
+    return True
+
+
 def _interface(item: dict, check: dict, report: dict) -> bool:
     if "error" in item:
         return item["status"] == "unknown" and item["reason"] == "measurement_failed"
@@ -76,7 +106,11 @@ def _interface(item: dict, check: dict, report: dict) -> bool:
 
     def distances(points):
         values = item["surface_distances_mm"]
-        if len(values) != len(points) or any(model._literal(d, "distance") < 0 for d in values):
+        if (
+            len(values) != len(points)
+            or any(model._literal(d, "distance") < 0 for d in values)
+            or not _possible_distances(actual, points, values)
+        ):
             raise ValueError("Invalid witness measurements")
         return values
 
@@ -126,6 +160,9 @@ def _plausible_pick(selector, record, face):
     direction = _unit(normal)
     offset = math.fsum((p - a) * n for p, a, n in zip(pick, anchor, direction, strict=True))
     low, high = _trim_box(face)
+    closest = model._vector(record["closest_point_mm"], "closest_point_mm", {}, 3)
+    if math.dist(pick, closest) > 2 * interfaces.BIND_MM:
+        return False
     tolerance = min(interfaces.BIND_MM, 64 * max(map(math.ulp, (1.0, *low, *high, *pick, *anchor))))
     if not math.isfinite(offset) or abs(abs(offset) - record["plane_distance_mm"]) > tolerance:
         return False
@@ -165,6 +202,10 @@ def _trim_binding(datum):
     for face, i in zip(candidates, indices, strict=True):
         record = measurements[i]
         if _trim_box(face) != _trim_box(record) or not interfaces.matches(face, selector):
+            return False
+        if "axial_range_mm" in selector and any(
+            _support_distance(face, p) > interfaces.BIND_MM for p in record["axial_endpoints_mm"]
+        ):
             return False
         if "interior_point_mm" in selector and not _plausible_pick(selector, record, face):
             return False

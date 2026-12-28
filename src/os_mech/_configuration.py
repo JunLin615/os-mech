@@ -120,6 +120,10 @@ class Builder:
                     "unknown_configuration", "configuration", "No such configuration"
                 )
             record = table[key]
+            # Fixtures must not repair missing instance definitions or hide a
+            # malformed base part by replacing it before the first validation.
+            # Unchanged solids come from this call's bounded part cache.
+            _SessionAssembly(doc, self._part)
             _apply(doc, record, params, "configurations." + key)
             item["configuration"] = key
         if context:

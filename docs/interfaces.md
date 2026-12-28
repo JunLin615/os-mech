@@ -75,7 +75,8 @@ Keep the independent `expect` and `surface_points` criteria below unchanged.
 For a completed query, `trim_measurements` records all analytic matches before
 filtering. Each has `bounds_mm`. Cylinders provide `axial_span_mm` and
 two part-space `axial_endpoints_mm` that realize its limits. Plane records
-bind `plane_distance_mm` and `interior` to the measured `sample_point_mm`.
+bind `plane_distance_mm` and `interior` to the requested `sample_point_mm`.
+A selected plane also records `closest_point_mm` on the finite face.
 These witnesses allow the parent process to check which query the worker
 measured, even for a point inside a face's bounding box but over a hole.
 The `candidates` list contains the
