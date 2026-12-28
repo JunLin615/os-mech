@@ -54,6 +54,37 @@ def _placements(instances, pose, key):
     return steps
 
 
+def _placed_point(steps, point):
+    """Locate a probe reference using the stored binary64 placement operands.
+
+    Keep every term until the installed origins have been subtracted. A
+    rounded world frame can hide a displacement present on the measured ray.
+    """
+
+    def shift(point, offset, factor=1):
+        return tuple(p + factor * Fraction(v) for p, v in zip(point, offset, strict=True))
+
+    def rotate(frame, point):
+        return tuple(
+            sum(Fraction(c) * p for c, p in zip(row, point, strict=True))
+            for row in zip(frame.x, frame.y, frame.z, strict=True)
+        )
+
+    point = tuple(map(Fraction, point))
+    for step in steps:
+        if isinstance(step, Frame):
+            point = shift(rotate(step, point), step.origin)
+        else:
+            joint, value = step
+            if joint["type"] == "prismatic":
+                point = shift(point, joint["axis"], Fraction(value))
+            else:
+                turn = Frame.axis_angle(joint["axis"], value)
+                pivot = joint["pivot"]
+                point = shift(rotate(turn, shift(point, pivot, -1)), pivot)
+    return point
+
+
 def _placement_error(instances, frames, pose, key, local, scale):
     """Reserve roundoff for the entire path from a measured part to the root.
 
@@ -122,10 +153,6 @@ def _direct_axis(instances, pose, screw, key, local):
                 origin = direction * origin + _mm(step.origin[j])
             i, sign = j, direction * sign
     return _Axis(i, sign, origin)
-
-
-def _station(frame, point):
-    return math.fsum((a - b) * d for a, b, d in zip(frame.origin, point, frame.z, strict=True))
 
 
 def _spread(values):
@@ -224,14 +251,22 @@ class Stack:
             key: _direct_axis(instances, self.pose, ids[0], key, local) for key in (ids[0], ids[-1])
         }
         self.inspect = {key: part.inspect() for key, part in self.parts.items()}
-        # Identical placements cancel exactly. Composing an oblique frame
-        # and its inverse can otherwise shift the bore by a few ulps.
-        self.local = {
-            key: local
-            if frames[key] == frames[ids[0]]
-            else frames[key].inverse().compose(self.frame)
-            for key in ids
-        }
+        # Match the probe's installation, including displacements lost in
+        # rounded world frames. Only identical placement paths cancel here.
+        source = _placements(instances, self.pose, ids[0])
+        self.head = _placed_point(source, local.origin)
+        self.local = {}
+        for key in ids:
+            steps = _placements(instances, self.pose, key)
+            if steps == source:
+                self.local[key] = local
+                continue
+            origin = _placed_point(steps, (0, 0, 0))
+            delta = tuple(float(a - b) for a, b in zip(self.head, origin, strict=True))
+            inv = frames[key].inverse()
+            self.local[key] = Frame(
+                inv.direction(delta), inv.direction(self.frame.x), inv.direction(self.frame.z)
+            )
         self.regions = {key: [] for key in ids}
         self.low, self.high, self.extent = -1.0, 1.0, 0.0
         self.tip_bound = -math.inf
@@ -354,13 +389,25 @@ class Stack:
         self.axis = report["segments"][0]
         return report
 
+    def _axial_rate(self, line):
+        distance = math.fsum(
+            (a - b) * z
+            for a, b, z in zip(line["start_mm"], line["end_mm"], self.frame.z, strict=True)
+        )
+        return distance / line["length_mm"]
+
     def spans(self, line, key):
         spans = line["layers"][key]["spans"]
         if spans is None:
             return None
-        return [
-            (_station(self.frame, s["entry_mm"]), _station(self.frame, s["exit_mm"])) for s in spans
-        ]
+        # Use distances along this ray. Rounded world crossings can lose a
+        # small gap or shift every bearing together relative to the head.
+        start = math.fsum(
+            float(h - Fraction(p)) * z
+            for h, p, z in zip(self.head, line["start_mm"], self.frame.z, strict=True)
+        )
+        rate = self._axial_rate(line)
+        return [(start + rate * s["start_mm"], start + rate * s["end_mm"]) for s in spans]
 
     def seats(self, radii, width):
         pairs = [dict(left=a, right=b, reason="required bearing") for a, b in pairwise(self.ids)]
@@ -487,6 +534,17 @@ class Stack:
             return dict(**base, status="unknown", reason="unresolved_previous_layer")
         entry, back = min(right, key=lambda span: abs(span[0] - exit_))
         gap = entry - exit_
+        # For adjacent spans the interval report already subtracted the
+        # crossings before rounding them. Keep the signed gap it measured.
+        if line["gaps_mm"]:
+            before, after = left.index((front, exit_)), right.index((entry, back))
+            for i, (p, q) in enumerate(pairwise(line["sequence"])):
+                if (p["instance"], p["span_index"]) == (a, before) and (
+                    q["instance"],
+                    q["span_index"],
+                ) == (b, after):
+                    gap = self._axial_rate(line) * line["gaps_mm"][i]
+                    break
         base.update(front_mm=front, exit_mm=exit_, entry_mm=entry, back_mm=back, gap_mm=gap)
         if drift > self.roundoff:
             return dict(

@@ -354,23 +354,57 @@ def test_hidden_fixture_offsets_under_a_rotated_world(args, box, target, offset)
 
 
 def test_only_participating_frames_affect_the_projection(args, box):
-    nodes = _offset_fixture(args, box, "post", 27309)
+    # Scaling the stored direction by a power of two cancels the translation
+    # exactly, so the projection test has a seated receiver.
+    nodes = _offset_fixture(args, box, "post", 16_384)
     args.update(minimum_bottom_clearance_mm=0.99999, minimum_engagement_mm=7.79999)
     loose = kit.tapped_joint(**args)
     assert loose["status"] == "pass"
+    assert loose["engagement"]["projection_error_mm"] > 0
     nodes.append(dict(id="remote", part="fixture", frame=_pose(x=100_000_000)))
     args.update(minimum_bottom_clearance_mm=1.00001, minimum_engagement_mm=7.80001)
     strict = kit.tapped_joint(**args)
     for check in ("bottom", "engagement"):
         assert strict[check]["status"] == "fail"
         assert strict[check]["projection_error_mm"] == loose[check]["projection_error_mm"]
-    # Moving all parts with the same fixture cancels its complete path.
+    args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    exact = kit.tapped_joint(**args)
+    assert exact["bottom"]["status"] == exact["engagement"]["status"] == "unknown"
+
+
+@pytest.mark.parametrize("offset", [-27_309, 27_309])
+def test_distinguish_a_shifted_seat_from_a_shared_fixture(args, box, offset):
+    nodes = _offset_fixture(args, box, "post", offset)
+    args.update(minimum_bottom_clearance_mm=0.99999, minimum_engagement_mm=7.79999)
+    shifted = kit.tapped_joint(**args)
+    # Distinct placements leave a real offset even though their rounded
+    # world origins coincide. The bore remains cylindrical and flat-ended.
+    assert shifted["bottom"]["status"] == shifted["engagement"]["status"] == "pass"
+    assert shifted["bottom"]["reason"] == "measured_end"
+    assert shifted["status"] == shifted["seats"][-1]["status"] == "unknown"
+    rays = {line["id"]: line for line in shifted["intervals"]["segments"]}
+    for sample in shifted["seats"][-1]["samples"]:
+        assert sample["gap_mm"] * offset > 0
+        assert rays[sample["segment"]]["gaps_mm"] == [sample["gap_mm"]]
+    assert (shifted["bottom"]["floor_mm"] - 13) * offset > 0
+
+    # With the same fixture for every occurrence the offset is common.
     for node in nodes[:4]:
         node["parent"] = "arm"
     args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
     common = kit.tapped_joint(**args)
     assert common["status"] == "pass"
+    assert [s["station_mm"] for s in common["seats"]] == pytest.approx([0, 1, 4])
+    assert all(s["minimum_gap_mm"] == s["maximum_gap_mm"] == 0 for s in common["seats"])
+    assert common["bottom"]["clearance_mm"] == 1
+    assert common["engagement"]["effective_mm"] == 7.8
     assert common["engagement"]["projection_error_mm"] == 0
+    args.update(
+        minimum_bottom_clearance_mm=math.nextafter(1, math.inf),
+        minimum_engagement_mm=math.nextafter(7.8, math.inf),
+    )
+    strict = kit.tapped_joint(**args)
+    assert strict["bottom"]["status"] == strict["engagement"]["status"] == "fail"
 
 
 @pytest.mark.parametrize("kind", ["prismatic", "revolute"])
