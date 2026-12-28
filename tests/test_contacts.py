@@ -103,6 +103,19 @@ def test_side_stop_does_not_count_as_bottom_support(seat):
         assert row["patches"][0]["status"] != "pass"
         assert audit(scene, policy(dict(rule, required=True)), positions=pose)["status"] != "pass"
 
+    patch = rule["patches"][0]
+    patch.update(depth_mm=50000, stations_mm=[[1, 1, 2]])
+    rule["maximum_gap_mm"] = 0.0625
+    for location in (False, True):
+        pose = {"lid": 2.062500000003}
+        if location:
+            patch.update(location_tolerance_mm=0.0625, stations_mm=[[1, 1, 2.062500000003]])
+            rule["maximum_gap_mm"] = 0.125
+            pose["lid"] = 2.0625
+        row = scene.check_contacts([rule], positions=pose)["pairs"][0]
+        assert row["patches"][0]["status"] != "pass"
+        assert audit(scene, policy(dict(rule, required=True)), positions=pose)["status"] != "pass"
+
 
 def test_local_frame_normal_and_trim(seat):
     doc, rule = seat

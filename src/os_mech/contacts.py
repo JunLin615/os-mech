@@ -123,6 +123,10 @@ def _signal(gap, limit, uncertainty):
     return "pass", "within_gap_limit"
 
 
+def _projection(start, end, axis):
+    return math.fsum((b - a) * n for a, b, n in zip(start, end, axis, strict=True))
+
+
 def _station(events, rule, patch, target, axis, noise):
     left, right = rule["left"], rule["right"]
     depth = patch["depth_mm"]
@@ -158,13 +162,19 @@ def _station(events, rule, patch, target, axis, noise):
         return end("unknown", "ambiguous_station")
     support = exits[0]
     position = support["end_mm"]
-    result.update(left_mm=support["exit_mm"], offset_mm=position - depth)
-    if noise > _PRECISION_MM and tol - abs(position - depth) <= noise:
+    # Long ray parameters can round to the same number even when the
+    # two boundary points are distinguishable in the local contact frame.
+    offset = _projection(target, support["exit_mm"], axis)
+    result.update(left_mm=support["exit_mm"], offset_mm=offset)
+    if abs(offset) > match:
+        return end("unknown", "uncertain_station")
+    if noise > _PRECISION_MM and tol - abs(offset) <= noise:
         return end("unknown", "insufficient_precision")
     after = next((s for s in material[right] if s["end_mm"] > position), None)
     if after is None:
         return end("fail", "wrong_material_order")
-    gap = after["start_mm"] - position
+    along_ray = after["start_mm"] - position
+    gap = _projection(support["exit_mm"], after["entry_mm"], axis)
     result.update(
         right_mm=after["entry_mm"],
         signed_gap_mm=gap,
@@ -173,7 +183,10 @@ def _station(events, rule, patch, target, axis, noise):
     )
     if result["common_mm"] > engine.CONTACT_GUARD_MM:
         return end("fail", "common_material")
-    return end(*_signal(gap, maximum, noise))
+    verdict = _signal(gap, maximum, noise)
+    if verdict[0] != _signal(along_ray, maximum, noise)[0]:
+        return end("unknown", "inconsistent_gap")
+    return end(*verdict)
 
 
 def _sample_patch(scene, frames, pose, rule, patch):
@@ -234,7 +247,11 @@ def _check(scene, frames, pose, allowed, rule, already):
     measurement = already.get(pair) or _one(scene, pair, 0.0, allowed, pose, None)
     whole = dict(status=measurement["status"], reason=measurement["reason"])
     if measurement["status"] == "pass":
-        gap = measurement["gap_mm"]
+        # Required contact needs evidence beyond a separating projection.
+        # OCCT can return zero near a corner even
+        # with two distinct witness points. Require the witnessed upper
+        # bound to satisfy the opening limit too.
+        gap = max(measurement["gap_mm"], math.dist(*measurement["nearest_mm"]))
         evidence = measurement.get("contact_evidence", {})
         if evidence.get("method") == "separating_axis":
             high, low = evidence["limits_mm"]

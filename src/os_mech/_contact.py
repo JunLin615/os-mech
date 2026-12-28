@@ -51,11 +51,16 @@ def _items(shape_map):
 def _separation(left, right):
     # A single non-overlapping pair of projections suffices for the entire
     # solids, even for edge or point contacts. Never widen these intervals.
+    # Keep the strongest separation. At an edge one projection can
+    # touch exactly while a different axis shows a nonzero opening.
+    support, separation = None, -1.0
     for i, axis in enumerate("XYZ"):
         for a, b in ((left, right), (right, left)):
             high, low = a["max"][i], b["min"][i]
-            if high <= low:
-                return {"method": "separating_axis", "axis": axis, "limits_mm": [high, low]}
+            if high <= low and low - high > separation:
+                separation = low - high
+                support = {"method": "separating_axis", "axis": axis, "limits_mm": [high, low]}
+    return support
 
 
 def _opposed(faces, precision, scale):
