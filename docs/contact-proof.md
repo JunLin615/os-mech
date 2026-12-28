@@ -75,7 +75,11 @@ A tilted ball's lowest polar vertex can sit above the true contact by
 `R (1 − cos θ)`, where θ is the angle between its polar axis and the plane
 normal. Project the sphere centre along the plane normal to locate the
 contact. A probe through the polar vertex can show a real local gap even
-when the ball is seated elsewhere.
+when the ball is seated elsewhere. Even at zero gap the kernel may snap
+the closest pair to a pole. If that vertex is within kernel precision of
+the projected tangent, the check substitutes the analytic witnesses in
+`nearest_mm` only after verifying both trims and both whole-body supports.
+The same strict residual limits apply.
 
 In `sphere_plane` evidence, `sphere_index` is the ball's zero-based index
 in `nearest_mm`. The projection of `sphere_center_mm` is `point_mm`, and

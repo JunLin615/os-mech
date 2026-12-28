@@ -198,6 +198,23 @@ def test_tilted_ball_needs_the_radial_witness_and_both_supports(offset):
             assert math.hypot(size, 1 + data["signed_gap_mm"]) == pytest.approx(1, abs=2e-15)
 
 
+@pytest.mark.parametrize("angle", [1e-8, 1e-6])
+@pytest.mark.parametrize("rotation", [0, 29])
+def test_zero_gap_snapped_to_pole_reports_the_true_tangent(angle, rotation):
+    world = Frame.axis_angle((1, 2, 3), rotation)
+    plate, tip = box(0), ball()
+    plate["features"][0]["frame"] = world.to_dict()
+    tip["features"][0]["frame"] = world.compose(
+        Frame.axis_angle((2, 1, 0), angle, (1, 1, 3))
+    ).to_dict()
+    for a, b in [(plate, tip), (tip, plate)]:
+        row = part_check(a, b)
+        assert engine.can_allow_contact(row)
+        assert row["contact_evidence"]["method"] == "sphere_plane"
+        for p in row["nearest_mm"]:
+            assert math.dist(p, world.point((1, 1, 2))) < 1e-13
+
+
 def test_rotated_plane_support_is_checked_in_its_own_frame():
     frame = Frame.axis_angle((1, 2, 3), 29, (8, 3, 6))
     plate, tip = box(0), ball()

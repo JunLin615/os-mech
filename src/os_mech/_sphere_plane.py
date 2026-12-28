@@ -8,6 +8,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
 from OCP.ElSLib import ElSLib
 from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Plane
 from OCP.gp import gp_Ax3, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.Precision import Precision
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FORWARD, TopAbs_REVERSED
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS
@@ -70,8 +71,20 @@ def _supports(ball, plate, face, foot, normal, signed, limit):
     return [high, low]
 
 
+def _polar_extremum(sphere, near, shift, limit):
+    """OCCT can snap both closest points to a polar vertex at zero gap."""
+    if shift > Precision.Confusion_s():
+        return False
+    centre = sphere.Location()
+    axis = gp_Vec(sphere.Position().Direction())
+    return any(
+        centre.Translated(axis.Multiplied(sign * sphere.Radius())).Distance(near) <= limit
+        for sign in (-1, 1)
+    )
+
+
 def sphere_plane(a, b, points, sections, gap, scale):
-    """Distinguish an ineligible ball/plane pair from unrelated geometry."""
+    """Verify both finite supports and correct a snapped polar witness in place."""
     unresolved = {"method": "unresolved", "reason": "unverified_sphere_plane"}
     limit = _sphere_plane_limit(scale)
     for side, ball, plate in ((0, a, b), (1, b, a)):
@@ -98,6 +111,7 @@ def sphere_plane(a, b, points, sections, gap, scale):
                     continue
                 foot = centre.Translated(vector.Multiplied(-distance))
                 point = centre.Translated(vector.Multiplied(-radius))
+                shift = max(point.Distance(near), foot.Distance(opposite))
                 coordinates = (*centre.Coord(), radius, *plane.Location().Coord())
                 if (
                     face.Orientation() not in (TopAbs_FORWARD, TopAbs_REVERSED)
@@ -106,7 +120,8 @@ def sphere_plane(a, b, points, sections, gap, scale):
                     or radius <= 4 * CONTACT_GUARD_MM
                     or not limit
                     or max(map(math.ulp, coordinates)) > SPHERE_PLANE_LIMIT_MM
-                    or max(gap, abs(signed), point.Distance(near), foot.Distance(opposite)) > limit
+                    or max(gap, abs(signed), abs(point.Distance(foot) - gap)) > limit
+                    or (shift > limit and not _polar_extremum(sphere, near, shift, limit))
                     or not _inside(flat, *ElSLib.Parameters_s(plane, foot))
                     or not _on_face(face, sphere, point)
                 ):
@@ -122,6 +137,11 @@ def sphere_plane(a, b, points, sections, gap, scale):
                 limits = _supports(ball, plate, face, foot, normal, signed, limit)
                 if limits is None:
                     return unresolved
+                if shift > limit:
+                    # Replace only after proving the analytic points lie in
+                    # the retained patches and support the complete solids.
+                    points[side] = list(point.Coord())
+                    points[1 - side] = list(foot.Coord())
                 return {
                     "method": "sphere_plane",
                     "sphere_index": side,
