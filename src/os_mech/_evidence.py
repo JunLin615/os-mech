@@ -38,12 +38,20 @@ def _wall(item: dict, check: dict, design_id: str) -> bool:
         or bool(probe["intervals"]) != (probe["status"] == "ok")
     ):
         return False
+    a, b, length = probe["start"], probe["end"], probe["length_mm"]
+    direction = [(y - x) / length for x, y in zip(a, b, strict=True)]
+    tolerance = 64 * max(map(math.ulp, (*a, *b, length)))
     last = 0.0
     for span in probe["intervals"]:
         start = model._literal(span["start_mm"], "start_mm")
         end = model._literal(span["end_mm"], "end_mm")
         if not last < start < end < probe["length_mm"] or end - start != span["thickness_mm"]:
             return False
+        for distance, key in ((start, "entry_mm"), (end, "exit_mm")):
+            point = model._vector(span[key], key, {}, 3)
+            expected = [x + distance * d for x, d in zip(a, direction, strict=True)]
+            if math.dist(point, expected) > tolerance:
+                return False
         last = end
     return item == rules._wall_result(check, probe)
 

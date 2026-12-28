@@ -29,6 +29,14 @@ the same part report and statistics as [FeatureCache](cache.md). In this example
 last candidate can reuse the geometry of the first despite the failed clearance check
 in between. The requirements remain independent and are evaluated each time.
 
+The parent checks sequence numbers, versions, resolved input IDs, the feature
+partition, check IDs and verdicts. It reapplies the original limits to the
+reported measurements, including point witnesses and material intervals.
+Contradictory replies trigger `worker_protocol` and a fresh worker on the next
+request. This checks internal consistency. It cannot authenticate a worker or
+independently reconstruct its geometry. Use [cold rebuilds](batch.md) and
+separate reference calculations for that purpose.
+
 Supply in-memory design, override and requirements objects. The transport accepts
 ordinary JSON data with finite numbers and string keys. Python tuples become arrays.
 The worker does not open paths supplied as designs or execute embedded programs.

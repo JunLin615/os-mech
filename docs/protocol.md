@@ -13,6 +13,12 @@ os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
 os-mech assembly MODEL [--requirements CHECKS] [--position INSTANCE=NUMBER]... [--step NEW_FILE]
 os-mech section DESIGN (--z NUMBER | --plane FRAME) [--deflection-mm NUMBER] [--set NAME=NUMBER]...
 os-mech probe DESIGN --start X Y Z --end X Y Z [--set NAME=NUMBER]...
+os-mech batch DESIGN CANDIDATES [--requirements REQUIREMENTS] [--cold | --max-features N]
+              [--in-process] [--timeout-s T] [--max-output-bytes N] [--out NEW_FILE]
+os-mech observe DESIGN [--set NAME=NUMBER]... [--position INSTANCE=NUMBER]...
+                [--deflection-mm D] [--angle-deg A] [--out NEW_FILE]
+os-mech pick DESIGN PACKET --triangle I --weights A B C [--instance NAME]
+             [--set NAME=NUMBER]... [--position INSTANCE=NUMBER]...
 ```
 
 `python -m os_mech` has the same interface. Run `capabilities` for the installed schema
@@ -45,6 +51,22 @@ verification. For automatic recovery after a failed edit see [revisions](revisio
 `empty` and exit 0. A contact or incomplete measurement can give `unknown` and
 exit 3. Use exactly one of `--z` for a plane parallel to XY or `--plane` for a
 literal frame file. Supply the two ends of a probe in world coordinates.
+
+[Batch evaluation](batch.md) applies independent parameter changes to a common
+source. It returns one full result or diagnostic per candidate. The default
+worker process shares a bounded [geometry cache](cache.md). A worker failure
+starts a fresh process on the next row. See [limits and recovery](isolation.md).
+
+[Observation](observation.md) and picking accept a part or an assembly. Use
+`--set` only with parts and `--position` only with assemblies. A single part
+omits `--instance`. Use the original overrides for a pick. Weights refer to
+the selected triangle's listed vertex order. The [detached client](mesh-client.md)
+shows how to compute these values independently. A successful export or exact
+projection exits 0. A selection with no unique answer exits 3.
+
+Both `batch` and `observe` support `--out`. This writes the complete JSON to
+a new file and prints a small summary to stdout. A pick consumes the complete
+observation. The summary alone lacks geometry.
 
 ## Design
 

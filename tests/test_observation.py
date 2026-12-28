@@ -41,6 +41,24 @@ def test_large_world_coordinates_cannot_turn_a_near_edge_pick_into_a_face_hit():
     assert hit["point_mm"] is hit["normal"] is None
 
 
+def test_world_rounding_cannot_move_a_trim_witness_beyond_the_boundary_guard():
+    part = build(_design({"id": "body", "op": "box", "origin": [0, 2e7, 0], "size": [4, 4, 2]}))
+    packet = observe(part)
+    item = packet["instances"][0]
+    # Find a triangle with exactly two vertices on the low Y edge.
+    for i, ids in enumerate(item["triangles"]):
+        points = [item["vertices_mm"][j] for j in ids]
+        if sum(p[1] == 2e7 for p in points) != 2 or any(p[0] != 0 for p in points):
+            continue
+        b = 9.9e-8 / 4
+        weights = [(1 - b) / 2 if p[1] == 2e7 else b for p in points]
+        hit = pick(part, packet, instance=None, triangle=i, weights=weights)
+        assert hit["status"] == "unknown"
+        break
+    else:
+        pytest.fail("No triangle adjacent to the low Y edge")
+
+
 def _assembly():
     return Assembly(
         {

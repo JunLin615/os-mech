@@ -158,10 +158,16 @@ def _at_mesh_boundary(item, face, support):
 
 
 def _incident(faces, points):
+    # Give boundary classification the uncertainty of the rounded world
+    # point. Otherwise a point just within the trim guard can round outside.
+    tolerances = [_TOL + 8 * max(map(math.ulp, point.Coord())) for point in points]
     return [
         i
         for i, face in enumerate(faces)
-        if any(_query(point, face).Value() <= _TOL for point in points)
+        if any(
+            _query(point, face).Value() <= tol
+            for point, tol in zip(points, tolerances, strict=True)
+        )
     ]
 
 

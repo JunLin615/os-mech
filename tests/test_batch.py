@@ -263,3 +263,15 @@ def test_parent_rejects_a_worker_pass_that_contradicts_measurements(
     with pytest.raises(isolation.WorkerError) as bad:
         decode()
     assert bad.value.code == "worker_protocol"
+
+
+def test_wall_witness_must_agree_with_interval_even_if_limits_pass():
+    doc, pack = read("housing"), read("rules/prototype")
+    request = {"id": 1, "design": doc, "requirements": pack, "overrides": None}
+    report, stats = FeatureCache().evaluate(doc, requirements=pack)
+    assert report["status"] == "pass"
+    report["checks"][0]["measurement"]["intervals"][0]["entry_mm"] = [3000, 0, 0]
+    data = json.dumps({"id": 1, "report": report, "stats": stats}).encode("ascii")
+    with pytest.raises(isolation.WorkerError) as bad:
+        isolation._decode(data, request, 256)
+    assert bad.value.code == "worker_protocol"

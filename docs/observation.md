@@ -7,6 +7,12 @@ CAD face. Neither call requires a display or a renderer.
 
 ## Pick a point on a bore
 
+For a CLI round trip see [picking from a detached mesh client](mesh-client.md).
+Use `os-mech observe examples/plate.json --out mesh.json` to keep the full
+packet out of the text context. The summary names the file and includes
+per-instance face, vertex and triangle counts. Omit `--out` to send the
+complete packet to stdout.
+
 Run this example from the repository root. It selects a triangle on one of
 the [plate](../examples/plate.json)'s cylindrical faces and queries its centre.
 The mesh point lies on the flat triangle. The returned point lies on the
@@ -91,6 +97,13 @@ An internal triangle diagonal can give a unique face. On a real edge, even
 when a circular rim's mesh chord lies inside its cap, the engine checks
 the corresponding CAD edge. A boundary, seam, missing correspondence,
 multiple closest points or unreliable normal gives `status: "unknown"`.
+The kernel can classify a narrow band near a cylindrical parameter seam as
+an edge even on an otherwise smooth surface. For example, a point within
+0.00001 mm of the seam on a radius 100 mm cylinder can be inconclusive.
+Move away from the seam before querying again. At large world offsets, the
+engine allows for coordinate rounding at trim boundaries. When eight
+floating-point spacings exceed the native linear confusion tolerance, a
+pick returns `placement_precision`. Recenter and regenerate the packet.
 Inspect `reason`, `candidate_faces` and `candidate_points_mm`. The selected
 `point_mm` and `normal` remain null. Candidates refer only to the requested
 instance. Resolving visibility, clipping and overlapping instances belongs

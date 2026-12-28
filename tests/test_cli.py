@@ -123,10 +123,18 @@ def test_ambiguous_query_is_rejected(args):
     assert call(*args, code=2)["status"] == "error"
 
 
-def test_batch_cli_respects_cold_flag_and_independent_rows():
+def test_batch_cli_respects_cold_flag_and_independent_rows(tmp_path):
     candidates = (EXAMPLES / "bores.json").read_bytes()
     args = ("batch", PLATE, "-", "--requirements", SHAFT)
-    warm = call(*args, stdin=candidates, code=1)
+    output = tmp_path / "reports.json"
+    summary = call(*args, "--out", output, stdin=candidates, code=1)
+    warm = json.loads(output.read_bytes())
+    assert summary["schema"] == "os-mech/batch-summary/1"
+    assert summary["counts"] == warm["counts"]
+    assert summary["results"][1]["fail"] == ["shaft"]
+    assert summary["results"][3]["error"]["feature"] == "bored"
+    assert "report" not in summary["results"][0]
+    assert warm["schema"] == "os-mech/batch-report/1"
     cold = call(*args, "--cold", "--in-process", stdin=candidates, code=1)
     assert warm["execution"]["isolated"] is True
     assert not cold["execution"]["isolated"] and cold["execution"]["max_features"] == 0

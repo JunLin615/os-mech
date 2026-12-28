@@ -32,8 +32,9 @@ uv run --no-project --python 3.14 python .github/scripts/smoke_wheel.py
 The [script](../.github/scripts/smoke_wheel.py) builds into a temporary directory, installs
 the wheel with its declared runtime dependencies and runs the installed `os-mech` outside
 the checkout. It checks JSON output, two clearance decisions, a mounting interface edit,
-both insertion paths and STEP exports. It needs package access or a warm uv cache and
-leaves no release artifacts.
+both insertion paths and STEP exports. It also checks a clipped shell, a wall
+rule, cold and incremental batch results, and a posed observation round trip.
+It needs package access or a warm uv cache and leaves no release artifacts.
 
 ## Check the result independently
 
@@ -86,3 +87,21 @@ approach must return bounds for every interval. A quarter-step grid on the long
 that this path stays unknown until a refined sample exposes it. On the gripper,
 reopen the exported STEP and check that two named jaws share one product definition
 at distinct world locations. Use the original assembly input to repeat the motion.
+
+## Recover a design and cross-check a batch
+
+Use the [housing example](rules.md) to trigger a failed 4 mm shell, retry at
+3 mm and measure interference at the old lid. Confirm the volume of the circular
+segment independently. Move a probe into empty space and check it cannot satisfy
+the specified interval count.
+
+The [candidate batch](batch.md) includes a failed cut. Compare the following
+part with an independent cold build. For a performance change, run the
+[incremental benchmark](incremental-benchmark.md) separately and record
+its platform, sample counts and observed percentiles. Speeds are advisory.
+
+Run the [detached client](mesh-client.md) with no site packages. The bore hit
+should reproject onto the 11 mm cylinder. A different parameter set must reject
+the original packet. The [segment adapter](beam-adapter.md) checks a separate
+case where the radial difference exceeds 0.5 mm but the closest Euclidean
+distance falls short.

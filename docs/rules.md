@@ -22,7 +22,7 @@ python examples/enclosure.py
 | 3 | 7780.8639 | pass | pass | 0.78865 mm³ interference |
 | 4 | No valid body | unknown | unknown | no fit evaluation |
 
-The middle command with the original 2 mm housing returns exit code 1.
+The second command with the original 2 mm housing returns exit code 1.
 Only the rule pack changes. Compare `design_id` and `requirements_id` in
 both reports. Increasing `wall` to 3 changes the body ID while preserving
 the production requirements ID.

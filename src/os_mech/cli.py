@@ -58,6 +58,12 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     )
     batch = actions.add_parser("batch", help="Evaluate parameter candidates", allow_abbrev=False)
     batch.add_argument(
+        "--out",
+        type=Path,
+        action=_Once,
+        help="Write full reports to a new file and return a summary",
+    )
+    batch.add_argument(
         "--in-process", action="store_true", help="Run in this process without a watchdog"
     )
     capacity = batch.add_mutually_exclusive_group()
@@ -143,8 +149,7 @@ def _observation(args, design) -> dict:
     packet = observe(subject, positions=pose, **controls)
     if args.out is None:
         return packet
-    with args.out.open("x", encoding="utf-8") as stream:
-        json.dump(packet, stream, allow_nan=False, separators=(",", ":"))
+    _write_json(args.out, packet)
     return {
         **packet,
         "schema": "os-mech/observation-summary/1",
@@ -163,6 +168,50 @@ def _observation(args, design) -> dict:
     }
 
 
+def _write_json(path: Path, document: dict) -> None:
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(document, stream, allow_nan=False, separators=(",", ":"))
+
+
+def _batch(args, design, requirements) -> dict:
+    from . import evaluate_batch
+
+    capacity = 256 if args.max_features is None else args.max_features
+    report = evaluate_batch(
+        design,
+        _read(args.candidates),
+        requirements=requirements,
+        isolated=not args.in_process,
+        max_features=0 if args.cold else capacity,
+        timeout_s=args.timeout_s,
+        max_output_bytes=args.max_output_bytes,
+    )
+    if args.out is None:
+        return report
+    _write_json(args.out, report)
+    summary = []
+    for row in report["results"]:
+        if "report" not in row:
+            summary.append(row)
+            continue
+        part = row["report"]
+        summary.append(
+            {
+                "id": row["id"],
+                "status": row["status"],
+                "design_id": part["design_id"],
+                "fail": [c["id"] for c in part["checks"] if c["status"] == "fail"],
+                "unknown": [c["id"] for c in part["checks"] if c["status"] == "unknown"],
+            }
+        )
+    return {
+        **report,
+        "schema": "os-mech/batch-summary/1",
+        "path": str(args.out),
+        "results": summary,
+    }
+
+
 def _run(argv: list[str] | None) -> dict:
     args = _parse(argv)
     if args.action == "capabilities":
@@ -174,18 +223,7 @@ def _run(argv: list[str] | None) -> dict:
     design = _read(args.design)
     requirements = _read(req_path) if req_path is not None else None
     if args.action == "batch":
-        from . import evaluate_batch
-
-        capacity = 256 if args.max_features is None else args.max_features
-        return evaluate_batch(
-            design,
-            _read(args.candidates),
-            requirements=requirements,
-            isolated=not args.in_process,
-            max_features=0 if args.cold else capacity,
-            timeout_s=args.timeout_s,
-            max_output_bytes=args.max_output_bytes,
-        )
+        return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
         return _observation(args, design)
     if args.action == "assembly":

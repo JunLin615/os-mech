@@ -1,7 +1,7 @@
 # OS Mech
 
-**Headless mechanical CAD for AI agents.** Build a part from a program, change its dimensions,
-measure the result against a separate set of requirements and export a STEP solid.
+**Headless mechanical CAD for AI agents.** Generate parts, check assemblies in motion,
+search over dimensions and export the chosen geometry as STEP.
 
 [中文技术方案](docs/plan.zh-CN.md) · [Agent protocol](docs/protocol.md) · [Contributing](CONTRIBUTING.md) · [Flight checks](docs/flight.md)
 
@@ -125,6 +125,32 @@ register radius to restore the insertion path. See [rules and recovery](docs/rul
 [sections](docs/sections.md), [shells and edge finishing](docs/finishing.md)
 and [curved profiles, lofts and sweeps](docs/profiles.md).
 
+## Evaluate a batch
+
+One [batch](examples/bores.json) varies the bore of the plate above. The CLI
+starts a separate worker, reuses unchanged geometry and measures each candidate
+against the same shaft. The example contains deliberate failures and exits 1.
+
+```sh
+uv run --no-sync os-mech batch examples/plate.json examples/bores.json --requirements examples/shaft.json --out results.json
+```
+
+The summary lists three passing rows, two failures and one invalid solid with
+an unknown outcome. The full evidence is in `results.json`. Use `--cold` with
+a fresh output path for an independent rebuild. See [batch inputs](docs/batch.md),
+[cache semantics](docs/cache.md), [worker recovery](docs/isolation.md) and
+the [49-hole plate benchmark](docs/incremental-benchmark.md).
+
+## Work with other programs
+
+| Need | Entry point |
+| --- | --- |
+| Give an external client geometry without a CAD dependency | Export a [world-space mesh](docs/observation.md) with per-triangle face mapping and the pose ID. |
+| Recheck a selected point on the solid | Use the [standalone client](docs/mesh-client.md) with `python -I -S`, then send its triangle and weights to `os-mech pick`. |
+| Reserve a volume inside a stepped barrel | The [straight-segment adapter](docs/beam-adapter.md) consumes synthetic input, checks an envelope and exports the posed barrel. |
+
+The clients live in `examples/`. Core calculations can run without either client.
+
 ## Scope
 
 Place solids, build features and assemble parts using rigid transforms.
@@ -132,9 +158,9 @@ Each feature produces one solid in millimetres. Check clearances, interfaces,
 wall sections and joint paths, then export STEP. Without requirements a successful build reports
 `not_run` for verification. Unresolved measurements report `unknown`.
 
-General topological naming, closed-loop constraint solving, tolerance analysis and
-exchange with external viewers are [planned work](docs/plan.zh-CN.md). Use OS Mech with
-trusted local inputs. There is no sandbox for native operations.
+General topological naming, closed-loop constraint solving and tolerance analysis
+remain [future work](docs/plan.zh-CN.md). Run trusted local inputs. An isolated
+worker recovers from process failures and runs with the caller's permissions.
 
 ## License
 

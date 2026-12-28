@@ -42,6 +42,7 @@ def capabilities() -> dict:
         "batch": {
             "schema": "os-mech/batch/1",
             "report": "os-mech/batch-report/1",
+            "summary": "os-mech/batch-summary/1",
             "candidate_fields": ["id", "overrides"],
             "defaults": {
                 "isolated": True,
