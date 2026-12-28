@@ -1,0 +1,104 @@
+"""An assembly origin must not decide whether two local material intervals join."""
+
+import math
+
+import pytest
+
+from os_mech import Assembly, Frame, analyze_intervals, audit
+
+
+def _plates(mode, delta):
+    frame = Frame((17000, 0, 17000), (0.8, 0, -0.6), (0.6, 0, 0.8))
+    z = 5 - delta if mode in ("repeated", "world") else 5
+    feature = dict(id="pad", op="box", origin=[-250, -250, 0], size=[500, 500, z])
+    part = dict(schema="os-mech/design/1", units="mm", features=[feature], result="pad")
+    parent = dict(id="a", part="plate", frame=frame.to_dict())
+    child = dict(id="b", part="plate", parent="a")
+    instances = [parent, child]
+
+    if mode == "world":
+        child.pop("parent")
+        child["frame"] = frame.compose(Frame((0, 0, 5))).to_dict()
+    elif mode == "repeated":
+        child["frame"] = Frame((0, 0, 5)).to_dict()
+    else:
+        child["frame"] = Frame.axis_angle((0, 0, 1), 37, (0, 0, 5)).to_dict()
+        if mode == "nested":
+            instances.insert(
+                1, dict(id="carrier", part="plate", parent="a", frame=Frame((768, 0, 4)).to_dict())
+            )
+            child["parent"] = "carrier"
+            child["frame"]["origin"] = [-768, 0, 1 + delta]
+        elif mode == "slide":
+            child["joint"] = dict(type="prismatic", axis=[0, 0, 1], value=delta, limits=[-1, 1])
+        else:
+            child["frame"]["origin"][2] += delta
+            child["joint"] = dict(
+                type="revolute", axis=[0, 0, 1], pivot=[0, 0, 5], value=22, limits=[-45, 45]
+            )
+    return Assembly(
+        dict(schema="os-mech/assembly/1", units="mm", parts={"plate": part}, instances=instances)
+    ), frame
+
+
+@pytest.mark.parametrize("mode", ["world", "repeated", "nested", "slide", "hinge"])
+@pytest.mark.parametrize("delta,slope", [(0, 1.25e-6), (2e-12, 1.25e-6), (2e-12, 1.0)])
+def test_world_anchor_coincidence_does_not_erase_a_local_gap(mode, delta, slope):
+    scene, frame = _plates(mode, delta)
+    station = [50, 2, 5]
+    normal = [-math.sqrt(1 - slope**2), 0, -slope]
+    limit = 1e-8 if slope < 1 else 0
+    patch = dict(
+        relative_to="a",
+        normal=normal,
+        depth_mm=20,
+        stations_mm=[station],
+        location_tolerance_mm=1e-4,
+    )
+    rule = dict(
+        left="b", right="a", reason="bearing", maximum_gap_mm=limit, required=True, patches=[patch]
+    )
+    row = scene.check_contacts([rule])["pairs"][0]
+    policy = dict(
+        schema="os-mech/audit/1",
+        units="mm",
+        contacts=[rule],
+        required=["contacts"],
+        screen={"sample_walls": False},
+    )
+    assert audit(scene, policy)["status"] == row["status"]
+
+    # Both the world-space segment and the local-station query must reject
+    # the excess. Only the local station preserves the exact specified slope.
+    center = frame.point(station)
+    axis = frame.direction(normal)
+    start, end = (
+        [x + sign * 20 * n for x, n in zip(center, axis, strict=True)] for sign in (-1, 1)
+    )
+    request = dict(
+        schema="os-mech/interval-analysis/1",
+        units="mm",
+        segments=[dict(id="line", start_mm=start, end_mm=end)],
+        checks=[dict(id="gap", metric="gap_mm", targets=["b", "a"], maximum=limit)],
+    )
+    report = analyze_intervals(scene, request)
+    if delta:
+        assert report["status"] != "pass"
+        assert row["status"] != "pass"
+        sample = row["patches"][0]["stations"][0]
+        if slope < 1:
+            if mode == "repeated":
+                assert row["status"] == "fail"
+            if row["status"] == "fail":
+                assert sample["signed_gap_mm"] == pytest.approx(delta / slope, rel=0.001)
+            else:
+                # The native world placement can lose the slide or pivot
+                # offset entirely. Contradictory raw crossings stay unresolved.
+                assert sample["reason"] == "unresolved_probe"
+                assert any(e["reason"] == "station_precision" for e in sample["unresolved"])
+        elif "signed_gap_mm" in sample:
+            assert sample["signed_gap_mm"] == pytest.approx(delta, abs=5e-16)
+    elif mode != "world":
+        assert row["status"] == report["status"] == "pass"
+    else:
+        assert row["status"] != "fail" and report["status"] != "fail"

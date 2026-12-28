@@ -155,6 +155,15 @@ crossing on a shorter line bounded by the local solid, using the same
 direction for both cuts of a reversed pair. It matches the crossed faces
 to the raw evidence, uses their geometry where available and clips the
 result back to the requested segment. The original `probe` stays intact.
+
+Parent frames and joint displacements are composed before rounding to
+world coordinates. Two locally different heights can map to one displayed
+coordinate far from the origin. A shallow crossing can magnify that height
+difference into a measurable gap. Repeated copies placed by separate
+world frames can share a nominal end plane only when their orientations
+and declared anchor agree and their stations differ by at most 10⁻¹² mm
+along the line. Explicit relative placements keep their original offsets.
+
 For a sphere, cylinder or cone the native crossing selects the branch of the
 intersection. The analysis solves for the crossing on the original line
 and checks agreement with the local cut before clipping. A shallow line

@@ -11,6 +11,10 @@ from ._probe_bounds import stock_for
 from ._probe_intervals import MIN_SPAN
 from .engine import CONTACT_GUARD_MM
 from .errors import KernelError
+from .frames import Frame, _cross
+
+# Maximum representation residual at a nominal join, in mm along the ray.
+NOMINAL_RESIDUAL_MM = 1e-12
 
 
 def _subtract(a, b):
@@ -44,9 +48,76 @@ def _root(value):
     return (2 * k + 1) * error, error
 
 
-def _local(frame, point):
-    delta = _subtract(point, map(Fraction, frame.origin))
-    return tuple(_dot(delta, map(Fraction, axis)) for axis in (frame.x, frame.y, frame.z))
+@dataclass
+class _ProbeFrame:
+    base: Frame
+    origin: tuple
+    axes: tuple
+    inverse: tuple
+    standalone: str | None
+
+    def local(self, point):
+        delta = _subtract(point, self.origin)
+        return tuple(_dot(delta, row) for row in self.inverse)
+
+    def direction(self, vector):
+        return _rotate(self.axes, vector)
+
+    def point(self, vector):
+        return _add(self.origin, self.direction(vector))
+
+
+def _add(a, b):
+    return tuple(x + y for x, y in zip(a, b, strict=True))
+
+
+def _axes(frame):
+    return tuple(tuple(map(Fraction, v)) for v in (frame.x, frame.y, frame.z))
+
+
+def _rotate(axes, vector):
+    return tuple(_dot(row, vector) for row in zip(*axes, strict=True))
+
+
+def _probe_frame(scene, world, pose, name, parent):
+    """Compose the declared offsets without losing them in a distant world frame."""
+    local = scene._local[name]
+    origin, axes = tuple(map(Fraction, local.origin)), _axes(local)
+    joint = scene._joints.get(name)
+    if joint and joint["type"] == "prismatic":
+        shift = (Fraction(d) * Fraction(pose[name]) for d in joint["axis"])
+        origin = _add(origin, shift)
+    elif joint:
+        pivot = tuple(map(Fraction, joint["pivot"]))
+        turn = _axes(Frame.axis_angle(joint["axis"], pose[name]))
+        origin = _add(pivot, _rotate(turn, _subtract(origin, pivot)))
+        axes = tuple(_rotate(turn, v) for v in axes)
+    if parent:
+        origin = parent.point(origin)
+        axes = tuple(parent.direction(v) for v in axes)
+
+    # Even unit vectors stored in binary64 are not perfectly orthogonal.
+    # Use the reciprocal basis so a point mapped out and back is unchanged.
+    x, y, z = axes
+    rows = (_cross(y, z), _cross(z, x), _cross(x, y))
+    determinant = _dot(x, rows[0])
+    inverse = tuple(tuple(v / determinant for v in row) for row in rows)
+    part = scene._nodes[name]["part"] if parent is None and not joint else None
+    return _ProbeFrame(world[name], origin, axes, inverse, part)
+
+
+def probe_frames(scene, world, pose, names):
+    """Share each ancestor's transform across all probes in a query."""
+    result = {}
+    for name in names:
+        chain = []
+        while name is not None and name not in result:
+            chain.append(name)
+            name = scene._nodes[name].get("parent")
+        parent = result.get(name)
+        for key in reversed(chain):
+            parent = result[key] = _probe_frame(scene, world, pose, key, parent)
+    return result
 
 
 @dataclass
@@ -74,18 +145,18 @@ def _plane(frame, a, d, support):
     point = tuple(map(Fraction, support["point"]))
     t = _dot(normal, _subtract(point, a)) / _dot(normal, d)
     boundary = _Boundary(t)
-    if normal.count(0) == 2:
+    if frame.standalone is not None and normal.count(0) == 2:
         # A repeated rotated part may be placed exactly at the preceding
         # part's end face by Frame.compose(). Recognize that same declared
         # frame origin, without treating nearby coordinates as coincident.
         k = next(i for i, n in enumerate(normal) if n)
-        axis = (frame.x, frame.y, frame.z)[k]
+        axis = (frame.base.x, frame.base.y, frame.base.z)[k]
         if axis.count(0) < 2:
             anchor = [0.0, 0.0, 0.0]
             anchor[k] = float(point[k])
-            placed = frame.point(anchor)
-            if point[k] == 0 or placed != frame.origin:
-                boundary.plane = (axis, placed)
+            placed = frame.base.point(anchor)
+            if point[k] == 0 or placed != frame.base.origin:
+                boundary.plane = (frame.standalone, frame.base.x, frame.base.z, k, placed)
             boundary.at_origin = point[k] == 0
     return boundary
 
@@ -184,7 +255,7 @@ def _recut(stock, frame, start, end, extend, world_length):
     """Reprobe only the finite stock slab, from its same end in either direction."""
     from ._section import probe, verify_bracket
 
-    a, b = _local(frame, start), _local(frame, end)
+    a, b = frame.local(start), frame.local(end)
     d = _subtract(b, a)
     k = max(range(3), key=lambda i: abs(d[i]))
     low, high = ((Fraction(x) - a[k]) / d[k] for x in (stock.low[k] - 1, stock.high[k] + 1))
@@ -242,11 +313,21 @@ def _recut(stock, frame, start, end, extend, world_length):
     return result
 
 
-def _resolve_neighbours(boundaries, start, d, unresolved):
+def _resolve_neighbours(boundaries, start, d, unresolved, length_upper):
     anchors = {p.plane: p.t for p, _, _ in boundaries if p.at_origin and p.plane is not None}
     for p, _, _ in boundaries:
-        if p.plane in anchors:
-            p.t = anchors[p.plane]
+        if p.plane not in anchors:
+            continue
+        # A repeated part can be placed by a separately composed frame.
+        # Matching rounded anchors alone cannot establish a join, especially
+        # when a grazing line amplifies a tiny normal displacement.
+        anchor = anchors[p.plane]
+        if p.t == anchor or abs(p.t - anchor) * length_upper > NOMINAL_RESIDUAL_MM:
+            continue
+        # Do not infer a join when even the stored anchor is coarser than
+        # the nominal residual. A separate world placement has no local link.
+        if max(map(math.ulp, p.plane[-1])) <= NOMINAL_RESIDUAL_MM:
+            p.t = anchor
     # Check all neighbours, including two entries competing for the first
     # station of a union. Equal entries with the same enclosure can share it.
     ordered = sorted(boundaries, key=lambda row: row[0].t)
@@ -297,7 +378,13 @@ def _refine(scene, frames, path, omissions):
                     raise ArithmeticError
                 for p, key in ((left, "start_mm"), (right, "end_mm")):
                     value, (drift, error) = p.station(length, length_error)
-                    if abs(value - Fraction(raw[key])) + abs(drift) + error > CONTACT_GUARD_MM:
+                    # Include any subsequent repeated-part alignment in
+                    # the correspondence check against the raw measurement.
+                    allowance = NOMINAL_RESIDUAL_MM if p.plane and not p.at_origin else 0
+                    if (
+                        abs(value - Fraction(raw[key])) + abs(drift) + error
+                        > CONTACT_GUARD_MM - allowance
+                    ):
                         raise ArithmeticError
             precise[name] = spans
             boundaries.extend(
@@ -305,7 +392,7 @@ def _refine(scene, frames, path, omissions):
             )
         except (ArithmeticError, KernelError):
             unresolved.add(name)
-    _resolve_neighbours(boundaries, start, d, unresolved)
+    _resolve_neighbours(boundaries, start, d, unresolved, length + length_error)
     errors = {}
 
     def station(boundary):
@@ -340,7 +427,12 @@ def _refine(scene, frames, path, omissions):
 
 def refine_paths(scene, probe, omissions):
     """Refine affirmative evidence separately, without changing a raw probe or filling gaps."""
-    frames = scene.frames(probe["positions"])
+    pose = probe["positions"]
+    world = scene.frames(pose)
+    names = {
+        e["instance"] for path in probe["paths"] for e in path["events"] if e["status"] == "blocked"
+    }
+    frames = probe_frames(scene, world, pose, names)
     return {
         path["id"]: _refine(scene, frames, path, omissions)
         for path in probe["paths"]

@@ -6,7 +6,7 @@ import math
 from fractions import Fraction
 
 from . import engine, model, motion, probes
-from ._interval_precision import _refine, public_numbers
+from ._interval_precision import NOMINAL_RESIDUAL_MM, _refine, probe_frames, public_numbers
 from ._pairs import _one
 from .assembly import Assembly
 from .errors import KernelError
@@ -19,7 +19,6 @@ MAX_STATIONS = 8192
 
 # Uncertainty in a long probe or a distant origin cannot relax a requirement.
 # Only representation-scale residuals at nominal zero may be treated as zero.
-_RESIDUAL_MM = 1e-12
 _PRECISION_MM = 1e-9
 
 
@@ -113,7 +112,7 @@ def _signal(gap, limit, uncertainty):
         return "unknown", "insufficient_precision"
     if uncertainty > _PRECISION_MM and min(abs(gap), abs(gap - limit)) <= uncertainty:
         return "unknown", "insufficient_precision"
-    zero = min(_RESIDUAL_MM, uncertainty)
+    zero = min(NOMINAL_RESIDUAL_MM, uncertainty)
     if gap < -zero:
         if gap < -engine.CONTACT_GUARD_MM:
             return "fail", "common_material"
@@ -162,7 +161,7 @@ def _station(path, rule, patch, target, axis, noise):
 
     # Select the exit of left at the named station, never the shortest gap anywhere
     # on the part. A candidate clipped at the positive probe end is not an exit.
-    match = tol if tol else min(_RESIDUAL_MM, noise)
+    match = tol if tol else min(NOMINAL_RESIDUAL_MM, noise)
     exits = [x for x in material[left] if abs(x["end_mm"] - depth) <= match]
     if not exits:
         distance = min(abs(x["end_mm"] - depth) for x in material[left])
@@ -210,15 +209,7 @@ def _bearing_line(station, patch, frame):
     center = tuple(map(Fraction, station))
     reach = tuple(Fraction(patch["depth_mm"]) * Fraction(d) for d in patch["normal"])
     if frame:
-
-        def rotate(vector):
-            rows = zip(frame.x, frame.y, frame.z, strict=True)
-            return tuple(
-                sum(Fraction(c) * v for c, v in zip(row, vector, strict=True)) for row in rows
-            )
-
-        center = tuple(Fraction(o) + d for o, d in zip(frame.origin, rotate(center), strict=True))
-        reach = rotate(reach)
+        return frame.point(center), frame.direction(reach)
     return center, reach
 
 
@@ -271,12 +262,13 @@ def _sample_patch(scene, frames, pose, rule, patch):
     omissions = {}
     paths = probes._segment_paths(lines, "stations")
     report = probes._segment_report(scene, lines, paths, ids, pose, True, omissions=omissions)
+    local = probe_frames(scene, frames, report["positions"], (*ids, owner))
     frame_noise = scene._pose_noise(owner, pose) if owner else 0
     noise = frame_noise + sum(scene._pose_noise(k, pose) for k in ids)
     measurements = []
     for station, target, path in zip(stations, targets, report["paths"], strict=True):
         rounding = noise + 128 * math.ulp(max(1.0, depth, *map(abs, target)))
-        refined = _bearing_path(scene, frames, path, station, patch, omissions)
+        refined = _bearing_path(scene, local, path, station, patch, omissions)
         result = _station(refined, rule, patch, target, normal, rounding)
         measurements.append(public_numbers(result))
     worst = min(
