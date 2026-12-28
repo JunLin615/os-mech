@@ -1,0 +1,476 @@
+{
+  "schema": "opensci.project",
+  "project_schema_version": "2.0",
+  "design_intent": "OPTICAL_SYSTEM",
+  "components": [
+    {
+      "instance_id": "slit",
+      "optical_role": "source",
+      "custom_part": {
+        "custom_part_key": "slit",
+        "description": "Custom part slit"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          -148.0,
+          0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "source_model": {
+        "model_kind": "SAMPLED_INTENSITY",
+        "intensity_map": {
+          "grid": {
+            "column_count": 2,
+            "row_count": 2,
+            "pitch_mm": [
+              0.018,
+              0.175
+            ]
+          },
+          "values": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "unit": "RELATIVE",
+          "interpolation": "PIECEWISE_CONSTANT"
+        },
+        "angular_law": "UNIFORM_CONE",
+        "cone_half_angle_deg": 1.5,
+        "sampling": {
+          "sample_count": 512,
+          "seed": 173
+        },
+        "spectral_lines": [
+          {
+            "wavelength_nm": 540,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 540.5,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 550,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 560,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 570,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 580,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 590,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 600,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 600.5,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 610,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 620,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 630,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 640,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 650,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 659.5,
+            "power_w": 0.0001
+          },
+          {
+            "wavelength_nm": 660,
+            "power_w": 0.0001
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "collimator",
+      "optical_role": "lens",
+      "custom_part": {
+        "custom_part_key": "collimator",
+        "description": "Custom part collimator"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          -46.0,
+          0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          -0.5,
+          -0.5
+        ]
+      },
+      "optical_model_id": "objective"
+    },
+    {
+      "instance_id": "grating",
+      "optical_role": "other_optical",
+      "custom_part": {
+        "custom_part_key": "grating",
+        "description": "Custom part grating"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          0,
+          0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          -0.6826010503148889,
+          0.6826010503148889,
+          0.18454215266169,
+          -0.18454215266169
+        ]
+      },
+      "optical_model_id": "ruled"
+    },
+    {
+      "instance_id": "camera",
+      "optical_role": "lens",
+      "custom_part": {
+        "custom_part_key": "camera",
+        "description": "Custom part camera"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          0,
+          46.0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.0,
+          0.0,
+          0.7071067811865475,
+          0.7071067811865475
+        ]
+      },
+      "optical_model_id": "objective"
+    },
+    {
+      "instance_id": "order_mask",
+      "optical_role": "aperture",
+      "custom_part": {
+        "custom_part_key": "order_mask",
+        "description": "Custom part order_mask"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          0,
+          39,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.0,
+          0.0,
+          0.7071067811865475,
+          0.7071067811865475
+        ]
+      },
+      "optical_model_id": "order_stop"
+    }
+  ],
+  "model_materials": [
+    {
+      "material_id": "CROWN",
+      "display_name": "Crown",
+      "dispersion": {
+        "kind": "SELLMEIER",
+        "b": [
+          "1.03961212",
+          "0.231792344",
+          "1.01046945"
+        ],
+        "c_um2": [
+          "0.00600069867",
+          "0.0200179144",
+          "103.560653"
+        ]
+      },
+      "valid_band_nm": {
+        "min_nm": "500",
+        "max_nm": "700",
+        "status": "SPECIFIED"
+      },
+      "basis": "Plausible design glass, coefficients noted in accompanying NOTICE.",
+      "absorption_coefficient_per_mm": "0"
+    },
+    {
+      "material_id": "FLINT",
+      "display_name": "Flint",
+      "dispersion": {
+        "kind": "SELLMEIER",
+        "b": [
+          "1.34533359",
+          "0.209073176",
+          "0.937357162"
+        ],
+        "c_um2": [
+          "0.00997743871",
+          "0.0470450767",
+          "111.886764"
+        ]
+      },
+      "valid_band_nm": {
+        "min_nm": "500",
+        "max_nm": "700",
+        "status": "SPECIFIED"
+      },
+      "basis": "Plausible design glass, coefficients noted in accompanying NOTICE.",
+      "absorption_coefficient_per_mm": "0"
+    }
+  ],
+  "optical_models": [
+    {
+      "model_id": "objective",
+      "model": {
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "surfaces": [
+          {
+            "surface_id": "S1",
+            "vertex_z_mm": "0",
+            "clear_radius_mm": "8.8",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED",
+            "radius_mm": "41.77"
+          },
+          {
+            "surface_id": "S2",
+            "vertex_z_mm": "5",
+            "clear_radius_mm": "8.8",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED",
+            "radius_mm": "-41.72"
+          },
+          {
+            "surface_id": "S3",
+            "vertex_z_mm": "8",
+            "clear_radius_mm": "8.8",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          }
+        ],
+        "media": [
+          "CROWN",
+          "FLINT"
+        ],
+        "edge_radius_mm": "10",
+        "valid_band_nm": {
+          "min_nm": "500",
+          "max_nm": "700",
+          "status": "SPECIFIED"
+        },
+        "approximations": [
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "ruled",
+      "model": {
+        "model_kind": "DIFFRACTION_GRATING",
+        "model_version": "1",
+        "mode": "REFLECTION",
+        "line_density_per_mm": "600",
+        "orders": [
+          -1
+        ],
+        "clear_half_widths_mm": [
+          "11",
+          "9"
+        ],
+        "edge_half_widths_mm": [
+          "12.5",
+          "12.5"
+        ],
+        "response": {
+          "normalization": "ABSOLUTE",
+          "polarization_basis": "TE_TM",
+          "interpolation": "LINEAR",
+          "rows": [
+            {
+              "wavelength_nm": "500",
+              "aoi_deg": "-80",
+              "order": -1,
+              "efficiency_te": "0.5",
+              "efficiency_tm": "0.5"
+            },
+            {
+              "wavelength_nm": "500",
+              "aoi_deg": "80",
+              "order": -1,
+              "efficiency_te": "0.5",
+              "efficiency_tm": "0.5"
+            },
+            {
+              "wavelength_nm": "700",
+              "aoi_deg": "-80",
+              "order": -1,
+              "efficiency_te": "0.5",
+              "efficiency_tm": "0.5"
+            },
+            {
+              "wavelength_nm": "700",
+              "aoi_deg": "80",
+              "order": -1,
+              "efficiency_te": "0.5",
+              "efficiency_tm": "0.5"
+            }
+          ],
+          "data_kind": "ASSUMED",
+          "basis": "Assumed constant efficiency for geometric sampling only.",
+          "max_conical_angle_deg": "5"
+        },
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "order_stop",
+      "model": {
+        "model_kind": "APERTURE_STOP",
+        "model_version": "1",
+        "opening_half_widths_mm": [
+          "6.8",
+          "7.2"
+        ],
+        "edge_half_widths_mm": [
+          "27",
+          "14"
+        ],
+        "status": "SPECIFIED"
+      }
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "preCollimator",
+      "pose": {
+        "position_mm": [
+          -55,
+          0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "absorbing": false,
+      "aperture": {
+        "shape": "circle",
+        "radius_mm": 10
+      }
+    },
+    {
+      "observation_id": "incident",
+      "pose": {
+        "position_mm": [
+          -40,
+          0,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "absorbing": false,
+      "aperture": {
+        "shape": "circle",
+        "radius_mm": 10
+      }
+    },
+    {
+      "observation_id": "diffracted",
+      "pose": {
+        "position_mm": [
+          0,
+          40,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.0,
+          0.0,
+          0.7071067811865475,
+          0.7071067811865475
+        ]
+      },
+      "absorbing": false,
+      "aperture": {
+        "shape": "circle",
+        "radius_mm": 10
+      }
+    },
+    {
+      "observation_id": "silicon",
+      "pose": {
+        "position_mm": [
+          0,
+          147.87,
+          24.0
+        ],
+        "quaternion_wxyz": [
+          0.0,
+          0.0,
+          0.7071067811865475,
+          0.7071067811865475
+        ]
+      },
+      "absorbing": true,
+      "aperture": {
+        "shape": "rectangle",
+        "half_width_mm": 7.168,
+        "half_height_mm": 0.448
+      }
+    }
+  ],
+  "targets": []
+}

@@ -1,0 +1,472 @@
+{
+  "schema": "opensci.project",
+  "project_schema_version": "2.0",
+  "design_intent": "OPTICAL_SYSTEM",
+  "optical_models": [
+    {
+      "model_id": "DG6",
+      "display_name": "Double-Gauss objective, six glass elements in four groups (csv-surface-table/1, source SHA-256 9735e88809fdc0246f09fd09c642f71666ee7800f0a62270048617a937256ca0)",
+      "model": {
+        "model_kind": "COMPOUND",
+        "model_version": "1",
+        "members": [
+          {
+            "member_id": "L1",
+            "model_id": "DG6-L1",
+            "pose": {
+              "position_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "quaternion_wxyz": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "member_id": "L2",
+            "model_id": "DG6-L2",
+            "pose": {
+              "position_mm": [
+                0.0,
+                0.0,
+                4.62
+              ],
+              "quaternion_wxyz": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "member_id": "STOP",
+            "model_id": "DG6-STOP",
+            "pose": {
+              "position_mm": [
+                0.0,
+                0.0,
+                20.64
+              ],
+              "quaternion_wxyz": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "member_id": "L3",
+            "model_id": "DG6-L3",
+            "pose": {
+              "position_mm": [
+                0.0,
+                0.0,
+                26.85
+              ],
+              "quaternion_wxyz": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "member_id": "L4",
+            "model_id": "DG6-L4",
+            "pose": {
+              "position_mm": [
+                0.0,
+                0.0,
+                34.41
+              ],
+              "quaternion_wxyz": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ],
+        "envelope": {
+          "kind": "CYLINDER",
+          "diameter_mm": "27.6",
+          "z_min_mm": "0",
+          "z_max_mm": "38.81",
+          "status": "DERIVED"
+        },
+        "ports": [
+          {
+            "port_id": "IN",
+            "role": "INPUT",
+            "point_mm": [
+              "0",
+              "0",
+              "0"
+            ],
+            "direction": [
+              "0",
+              "0",
+              "1"
+            ],
+            "status": "DERIVED"
+          },
+          {
+            "port_id": "OUT",
+            "role": "OUTPUT",
+            "point_mm": [
+              "0",
+              "0",
+              "38.81"
+            ],
+            "direction": [
+              "0",
+              "0",
+              "1"
+            ],
+            "status": "DERIVED"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "DG6-L1",
+      "display_name": "Double-Gauss objective, six glass elements in four groups: element L1, surfaces 1-2 (rows 11-12, csv-surface-table/1)",
+      "model": {
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "surfaces": [
+          {
+            "surface_id": "S1",
+            "vertex_z_mm": "0",
+            "radius_mm": "27.08",
+            "clear_radius_mm": "13",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S2",
+            "vertex_z_mm": "4.37",
+            "radius_mm": "76.26",
+            "clear_radius_mm": "12.2",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          }
+        ],
+        "media": [
+          "N-SK16"
+        ],
+        "edge_radius_mm": "13.8",
+        "valid_band_nm": {
+          "min_nm": "320",
+          "max_nm": "2500",
+          "status": "DERIVED"
+        },
+        "approximations": [
+          "EDGE_AS_OPAQUE_RIM",
+          "GHOST_REFLECTIONS_NOT_TRACED",
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "DG6-L2",
+      "display_name": "Double-Gauss objective, six glass elements in four groups: cemented element L2, surfaces 3-5 (rows 13-15, csv-surface-table/1)",
+      "model": {
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "surfaces": [
+          {
+            "surface_id": "S1",
+            "vertex_z_mm": "0",
+            "radius_mm": "17.98",
+            "clear_radius_mm": "11.2",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S2",
+            "vertex_z_mm": "7",
+            "clear_radius_mm": "10.6",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S3",
+            "vertex_z_mm": "8.89",
+            "radius_mm": "11.14",
+            "clear_radius_mm": "8",
+            "edge_radius_mm": "9",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          }
+        ],
+        "media": [
+          "N-SK16",
+          "F2"
+        ],
+        "edge_radius_mm": "11.8",
+        "valid_band_nm": {
+          "min_nm": "320",
+          "max_nm": "2500",
+          "status": "DERIVED"
+        },
+        "approximations": [
+          "EDGE_AS_OPAQUE_RIM",
+          "GHOST_REFLECTIONS_NOT_TRACED",
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "DG6-STOP",
+      "display_name": "Double-Gauss objective, six glass elements in four groups: aperture stop STOP, surface STO (row 16, csv-surface-table/1)",
+      "model": {
+        "model_kind": "APERTURE_STOP",
+        "model_version": "1",
+        "opening_radius_mm": "5.1",
+        "edge_radius_mm": "13.8",
+        "plane_z_mm": "0",
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "DG6-L3",
+      "display_name": "Double-Gauss objective, six glass elements in four groups: cemented element L3, surfaces 7-9 (rows 17-19, csv-surface-table/1)",
+      "model": {
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "surfaces": [
+          {
+            "surface_id": "S1",
+            "vertex_z_mm": "0",
+            "radius_mm": "-12.84",
+            "clear_radius_mm": "7.6",
+            "edge_radius_mm": "9.5",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S2",
+            "vertex_z_mm": "1.89",
+            "clear_radius_mm": "9.4",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S3",
+            "vertex_z_mm": "7.31",
+            "radius_mm": "-18.49",
+            "clear_radius_mm": "10.6",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          }
+        ],
+        "media": [
+          "F2",
+          "N-SK16"
+        ],
+        "edge_radius_mm": "12",
+        "valid_band_nm": {
+          "min_nm": "320",
+          "max_nm": "2500",
+          "status": "DERIVED"
+        },
+        "approximations": [
+          "EDGE_AS_OPAQUE_RIM",
+          "GHOST_REFLECTIONS_NOT_TRACED",
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "model_id": "DG6-L4",
+      "display_name": "Double-Gauss objective, six glass elements in four groups: element L4, surfaces 10-11 (rows 20-21, csv-surface-table/1)",
+      "model": {
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "surfaces": [
+          {
+            "surface_id": "S1",
+            "vertex_z_mm": "0",
+            "radius_mm": "98.21",
+            "clear_radius_mm": "11.6",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          },
+          {
+            "surface_id": "S2",
+            "vertex_z_mm": "4.4",
+            "radius_mm": "-33.57",
+            "clear_radius_mm": "12",
+            "traced": "TRANSMITTED",
+            "status": "SPECIFIED"
+          }
+        ],
+        "media": [
+          "N-SK16"
+        ],
+        "edge_radius_mm": "12.6",
+        "valid_band_nm": {
+          "min_nm": "320",
+          "max_nm": "2500",
+          "status": "DERIVED"
+        },
+        "approximations": [
+          "EDGE_AS_OPAQUE_RIM",
+          "GHOST_REFLECTIONS_NOT_TRACED",
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "status": "SPECIFIED"
+      }
+    }
+  ],
+  "model_materials": [
+    {
+      "material_id": "F2",
+      "display_name": "F2 (fixture Sellmeier)",
+      "dispersion": {
+        "kind": "SELLMEIER",
+        "b": [
+          "1.34533359",
+          "0.209073176",
+          "0.937357162"
+        ],
+        "c_um2": [
+          "0.00997743871",
+          "0.0470450767",
+          "111.886764"
+        ]
+      },
+      "valid_band_nm": {
+        "min_nm": "320",
+        "max_nm": "2500",
+        "status": "SPECIFIED"
+      },
+      "basis": "Defined in the imported prescription."
+    },
+    {
+      "material_id": "N-SK16",
+      "display_name": "N-SK16 (fixture Sellmeier)",
+      "dispersion": {
+        "kind": "SELLMEIER",
+        "b": [
+          "1.34317774",
+          "0.241144399",
+          "0.994317969"
+        ],
+        "c_um2": [
+          "0.00704687339",
+          "0.0229005",
+          "92.7508526"
+        ]
+      },
+      "valid_band_nm": {
+        "min_nm": "310",
+        "max_nm": "2500",
+        "status": "SPECIFIED"
+      },
+      "basis": "Defined in the imported prescription."
+    }
+  ],
+  "components": [
+    {
+      "instance_id": "SRC",
+      "optical_role": "source",
+      "custom_part": {
+        "custom_part_key": "collimated",
+        "description": "Axial reference, d line."
+      },
+      "nominal_pose": {
+        "position_mm": [
+          0.0,
+          0.0,
+          -40.0
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "source_model": {
+        "model_kind": "GAUSSIAN_BEAM",
+        "wavelength_nm": 587.5618,
+        "power_w": 0.001,
+        "waist_radius_mm": 3.0,
+        "waist_position_mm": 0.0,
+        "m2": 1.0,
+        "polarization": {
+          "kind": "LINEAR",
+          "angle_deg": 0.0
+        }
+      }
+    },
+    {
+      "instance_id": "DG6",
+      "optical_role": "lens",
+      "custom_part": {
+        "custom_part_key": "DG6",
+        "description": "Double-Gauss objective, six glass elements in four groups: imported from a csv-surface-table/1 prescription (4 elements, 1 aperture stop)"
+      },
+      "nominal_pose": {
+        "position_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "selected_parameters": [],
+      "retained_dofs": [],
+      "optical_model_id": "DG6"
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "image",
+      "pose": {
+        "position_mm": [
+          0.0,
+          0.0,
+          69.41
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "aperture": {
+        "shape": "circle",
+        "radius_mm": 24.0
+      }
+    }
+  ]
+}

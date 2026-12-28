@@ -43,3 +43,8 @@ Source identities distinguish `3` from `3.0`. A NumPy integer matches the first
 token and a NumPy float with the same value matches the second. Both values
 resolve to the same geometric dimension and can reuse a [cached feature](cache.md).
 See [the protocol](protocol.md) for checks and error handling.
+
+Conversion preserves the input value, including any rounding that happened
+before the call. A model rounded to `float32` may describe a slightly different
+socket or support plane. Use the original dimensions when testing a tight
+clearance or intended coincidence.

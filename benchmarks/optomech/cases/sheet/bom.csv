@@ -1,0 +1,9 @@
+part,quantity,material,description,instances,single_solid_mm3
+CYL,1,n=1.52 design basis,"12 mm circular blank, four ground side flats, twin front lands, two surfaces",CYL,189.85002411988665
+housing,1,6061 nominal,"Integral 42 x 24 flange and tapered exit, wire EDM concept",housing,5683.29193961139
+lid,1,6061 nominal,Inlet bezel with 7.6 x 7.2 corner-rounded window,lid,1840.8397459121038
+nut,4,steel assumed,"M3x0.5, AF5.5 x 2.4, thread replaced with clearance envelope",nut0 nut1 nut2 nut3,45.453438714301
+screw,4,steel assumed,"M3x0.5, 14 underhead, AF2.5, smooth major diameter",bolt0 bolt1 bolt2 bolt3,162.65732963328307
+x-pad,1,compliant strip,"Free 0.94, installed 0.80 along X",side-X,2.784
+y-pad,1,compliant strip,"Free 0.94, installed 0.80 along Y",side-Y,3.84
+z-pad,2,compliant strip,"Free 1.28, installed 1.10 along Z",axial-L axial-R,1.9140000000000001

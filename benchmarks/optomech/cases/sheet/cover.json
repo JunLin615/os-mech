@@ -1,0 +1,125 @@
+{
+  "supplement": {
+    "z-pad": {
+      "land": {
+        "type": "plane",
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "point": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "request": {
+    "moving": [
+      "lid"
+    ],
+    "fixed": [
+      "CYL",
+      "axial-L",
+      "axial-R",
+      "housing",
+      "side-X",
+      "side-Y"
+    ],
+    "removed": [
+      "bolt0",
+      "nut0",
+      "bolt1",
+      "nut1",
+      "bolt2",
+      "nut2",
+      "bolt3",
+      "nut3"
+    ],
+    "approach": [
+      0,
+      0,
+      -20
+    ],
+    "segments": 1,
+    "refine": 4,
+    "seats": [
+      {
+        "id": "housing",
+        "moving": {
+          "instance": "lid",
+          "datum": "rear"
+        },
+        "fixed": {
+          "instance": "housing",
+          "datum": "front"
+        },
+        "stations_mm": [
+          [
+            10,
+            0,
+            19.2
+          ],
+          [
+            -10,
+            0,
+            19.2
+          ],
+          [
+            0,
+            9,
+            19.2
+          ]
+        ]
+      },
+      {
+        "id": "axial-L",
+        "moving": {
+          "instance": "lid",
+          "datum": "rear"
+        },
+        "fixed": {
+          "instance": "axial-L",
+          "datum": "land"
+        },
+        "stations_mm": [
+          [
+            -5.15,
+            -1,
+            19.2
+          ],
+          [
+            -5.15,
+            1,
+            19.2
+          ]
+        ]
+      },
+      {
+        "id": "axial-R",
+        "moving": {
+          "instance": "lid",
+          "datum": "rear"
+        },
+        "fixed": {
+          "instance": "axial-R",
+          "datum": "land"
+        },
+        "stations_mm": [
+          [
+            5.15,
+            -1,
+            19.2
+          ],
+          [
+            5.15,
+            1,
+            19.2
+          ]
+        ]
+      }
+    ]
+  }
+}

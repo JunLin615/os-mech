@@ -1,0 +1,25 @@
+{
+  "revisions": {
+    "os-optics": "a5ef9ea938875a3db76cdcf3a80159d675c8d7ae",
+    "os-optics-kit": "3be1ce297e16f16f2f462f812880d11a562cbd5e",
+    "os-optics-lens": "e6f5850d4126619bc48a2899361d9eae4687dfd4",
+    "os-mech": "47078b5793c2b8767a38bd6e1185733e6896e795"
+  },
+  "versions": {
+    "cadquery-ocp-novtk": "8.0.1.2.0",
+    "cadquery-ocp-proxy": "8.0.1.2.0",
+    "os-mech": "0.1.0.dev0",
+    "os-mech-kit": "0.1.0.dev0",
+    "os-optics": "0.19.0",
+    "os-optics-kit": "0.10.0",
+    "os-optics-lens": "0.4.0"
+  },
+  "cases": [
+    "lens",
+    "published",
+    "zoom",
+    "spectrograph",
+    "interferometer",
+    "sheet"
+  ]
+}

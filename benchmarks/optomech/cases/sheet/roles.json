@@ -1,0 +1,17 @@
+{
+  "CYL": "optical",
+  "axial-L": "obstacle",
+  "axial-R": "obstacle",
+  "bolt0": "obstacle",
+  "bolt1": "obstacle",
+  "bolt2": "obstacle",
+  "bolt3": "obstacle",
+  "housing": "obstacle",
+  "lid": "obstacle",
+  "nut0": "obstacle",
+  "nut1": "obstacle",
+  "nut2": "obstacle",
+  "nut3": "obstacle",
+  "side-X": "obstacle",
+  "side-Y": "obstacle"
+}

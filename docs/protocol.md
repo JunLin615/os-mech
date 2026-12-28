@@ -22,6 +22,11 @@ os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
 os-mech assembly MODEL [--requirements CHECKS] [--position INSTANCE=NUMBER]... [--step NEW_FILE]
 os-mech section DESIGN (--z NUMBER | --plane FRAME) [--deflection-mm NUMBER] [--set NAME=NUMBER]...
 os-mech probe DESIGN --start X Y Z --end X Y Z [--set NAME=NUMBER]...
+os-mech axial-profile DESIGN [--set NAME=NUMBER]... [--radius-mm NUMBER] [--out NEW_FILE]
+os-mech paths ASSEMBLY PACKET --roles MAP [--position ID=NUMBER]... [--no-accelerate] [--out NEW_FILE]
+os-mech probes ASSEMBLY REQUEST [--instance ID]... [--position ID=NUMBER]... [--no-accelerate] [--out NEW_FILE]
+os-mech gauges ASSEMBLY REQUEST [--position ID=NUMBER]... [--no-accelerate] [--out NEW_FILE]
+os-mech group-motion ASSEMBLY REQUEST [--position ID=NUMBER]... [--out NEW_FILE]
 os-mech batch DESIGN CANDIDATES [--requirements REQUIREMENTS] [--cold | --max-features N]
               [--in-process] [--timeout-s T] [--max-output-bytes N] [--out NEW_FILE]
 os-mech observe DESIGN [--set NAME=NUMBER]... [--position INSTANCE=NUMBER]...
@@ -70,6 +75,15 @@ verification. For automatic recovery after a failed edit see [revisions](revisio
 `empty` and exit 0. A contact or incomplete measurement can give `unknown` and
 exit 3. Use exactly one of `--z` for a plane parallel to XY or `--plane` for a
 literal frame file. Supply the two ends of a probe in world coordinates.
+
+For one part, [axial-profile](axial-profile.md) compares its local Z measurement
+with independent off-axis fits. For an assembly, [paths and probes](probes.md)
+return `clear` (exit 0), `blocked` (exit 1) or `unknown` (exit 3). An input
+error exits 2. `--out` preserves the detailed report and prints the corresponding
+workflow verdict with the original `result_status`. For finite body clearance
+use [gauges](gauges.md). For installation and removal use [group-motion](group-motion.md).
+These queries keep the stored assembly pose unchanged. The Python API also
+accepts [losslessly representable numeric scalars](numbers.md).
 
 [Batch evaluation](batch.md) applies independent parameter changes to a common
 source. It returns one full result or diagnostic per candidate. The default

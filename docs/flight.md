@@ -20,6 +20,7 @@ If the branch moved, keep the evidence with the revision that actually ran.
 | Job | Checks |
 | --- | --- |
 | Linux, Python 3.14 | Frozen development environment, separate core and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
+| Six optomechanical designs, Linux 3.14 | [Rebuild real assemblies and negative controls](../benchmarks/optomech/README.md), compare STEP and optical evidence, and test optional NumPy inputs. This job runs only for `flight`. |
 | Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds two wheels and tests both installed CLIs in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
@@ -56,6 +57,21 @@ uv run --no-sync python -I -B examples/double_gauss/baffle.py --out out/baffle-f
 The [traced baffle](../examples/double_gauss/README.md) should clear 33 rays at
 7 mm radius and clip six at 6 mm. The smallest radius on the 0.01 mm grid for a
 0.25 mm radial margin should be 6.85 mm. Inspect the STEP replay separately.
+
+## Replay the optomechanical flight locally
+
+From a checkout with the frozen development environment, select a fresh output directory.
+
+```sh
+uv run --no-sync python -I -B benchmarks/optomech/flight.py --kit-source --out out/optomech
+```
+
+The default run works offline using frozen optical records. Add `--case zoom`
+to isolate a particular case. Add `--optics` in an environment with the paired
+optical packages to retrace from the original launch conditions and feed the
+actual export packets to the assembly checker. The
+[flight guide](../benchmarks/optomech/README.md) lists the inputs, independent
+checks and limits. Review the JSON and STEP artifacts before interpreting a pass.
 
 ## Check the result independently
 

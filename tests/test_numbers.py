@@ -38,6 +38,39 @@ def same(actual, expected):
     )
 
 
+@pytest.mark.parametrize(
+    "operation",
+    ["check_paths", "probe_segments", "check_group_motion", "check_gauges", "axial_profile"],
+)
+def test_mechanical_queries_accept_numpy_samples_and_keep_native_identity(operation, np):
+    def convert(value):
+        if type(value) is int:
+            return np.int64(value)
+        if type(value) is float:
+            return np.float64(value)
+        if isinstance(value, list):
+            return [convert(x) for x in value]
+        if isinstance(value, dict):
+            return {k: convert(v) for k, v in value.items()}
+        return value
+
+    task = mech.example(operation)
+    if operation == "check_paths":
+        task["args"]["packet"]["metadata"].update(count=3, weight=0.75)
+    if operation == "axial_profile":
+        task["args"]["radius_mm"] = 8.5
+    expected = mech.run_task(task)
+    converted = convert(task)
+    same(mech.run_task(converted), expected)
+    args = converted["args"]
+    if operation == "axial_profile":
+        part = mech.build(args["document"])
+        direct = mech.axial_profile(part, radius_mm=args["radius_mm"])
+    else:
+        direct = getattr(mech, operation)(**args)
+    same(direct, expected)
+
+
 def block(width=4):
     return {
         "schema": "os-mech/design/1",

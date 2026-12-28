@@ -1,0 +1,30 @@
+[
+  {
+    "target": "front_bolt0",
+    "item": {
+      "kind": "cap_screw",
+      "designation": "M3x0.5",
+      "name": "M3x12",
+      "source": "Study dimensions for M3x12",
+      "length_mm": 12,
+      "head_mm": 5.5,
+      "head_height_mm": 3,
+      "socket_af_mm": 2.5
+    },
+    "socket_depth_mm": 1.5,
+    "driver": {
+      "bit_af_mm": 2.46,
+      "tip_length_mm": 1.5,
+      "extension_mm": 3,
+      "reach_mm": 26.3,
+      "holder_mm": 14,
+      "holder_height_mm": 100
+    },
+    "insertion_mm": 1.3,
+    "travel_mm": 8,
+    "minimum_engagement_mm": 1.2,
+    "maximum_af_gap_mm": 0.08,
+    "minimum_mm": 0.018,
+    "refine": 12
+  }
+]

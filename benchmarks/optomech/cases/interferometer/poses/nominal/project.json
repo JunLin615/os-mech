@@ -1,0 +1,481 @@
+{
+  "components": [
+    {
+      "custom_part": {
+        "custom_part_key": "IN",
+        "description": "External collimated input port."
+      },
+      "instance_id": "IN",
+      "nominal_pose": {
+        "position_mm": [
+          -40.0,
+          0.0,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "optical_role": "source",
+      "retained_dofs": [],
+      "selected_parameters": [],
+      "source_model": {
+        "linewidth_nm": 0.001,
+        "m2": 1.0,
+        "model_kind": "GAUSSIAN_BEAM",
+        "polarization": {
+          "angle_deg": 90.0,
+          "kind": "LINEAR"
+        },
+        "power_w": 0.0004,
+        "waist_position_mm": 0.0,
+        "waist_radius_mm": 0.65,
+        "wavelength_nm": 632.8
+      }
+    },
+    {
+      "custom_part": {
+        "custom_part_key": "BS",
+        "description": "16 mm plate, coated S2 at origin."
+      },
+      "instance_id": "BS",
+      "nominal_pose": {
+        "position_mm": [
+          0.0,
+          0.0,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          -0.2705980500730985,
+          -0.2705980500730985,
+          0.6532814824381883,
+          0.6532814824381883
+        ]
+      },
+      "optical_model_id": "plate",
+      "optical_role": "splitter",
+      "retained_dofs": [],
+      "selected_parameters": []
+    },
+    {
+      "custom_part": {
+        "custom_part_key": "MX",
+        "description": "Moving front mirror."
+      },
+      "instance_id": "MX",
+      "nominal_pose": {
+        "position_mm": [
+          38.74,
+          -0.6676075888351567,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          -0.5,
+          -0.5
+        ]
+      },
+      "optical_model_id": "flat",
+      "optical_role": "mirror",
+      "retained_dofs": [
+        {
+          "axis": "Tz",
+          "control": "NUMERICAL",
+          "frame": "COMPONENT_LOCAL",
+          "travel": {
+            "max": 0.004,
+            "min": -0.004
+          },
+          "unit": "mm"
+        }
+      ],
+      "selected_parameters": []
+    },
+    {
+      "custom_part": {
+        "custom_part_key": "MY",
+        "description": "Three-jack alignment mirror."
+      },
+      "instance_id": "MY",
+      "nominal_pose": {
+        "position_mm": [
+          0.0,
+          40.0,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          0.7071067811865476,
+          0.7071067811865476,
+          0.0,
+          0.0
+        ]
+      },
+      "optical_model_id": "flat",
+      "optical_role": "mirror",
+      "retained_dofs": [
+        {
+          "axis": "Rx",
+          "control": "MANUAL",
+          "frame": "COMPONENT_LOCAL"
+        },
+        {
+          "axis": "Ry",
+          "control": "MANUAL",
+          "frame": "COMPONENT_LOCAL"
+        }
+      ],
+      "selected_parameters": []
+    },
+    {
+      "custom_part": {
+        "custom_part_key": "PD",
+        "description": "Open-face removable detector head."
+      },
+      "instance_id": "PD",
+      "nominal_pose": {
+        "position_mm": [
+          0.6676075888351567,
+          -40.0,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          0.0,
+          0.0,
+          0.7071067811865476,
+          0.7071067811865476
+        ]
+      },
+      "optical_role": "detector",
+      "retained_dofs": [],
+      "selected_parameters": []
+    }
+  ],
+  "environment": {
+    "air_model": "EDLEN_1953_OPTICSTUDIO",
+    "pressure_pa": "101325",
+    "temperature_c": "20"
+  },
+  "materials": [],
+  "model_coatings": [
+    {
+      "aoi_reference": "AIR_EQUIVALENT",
+      "bands": [
+        {
+          "max_nm": "650",
+          "min_nm": "620",
+          "reflectance": "0.985",
+          "status": "DESIGN_BASIS",
+          "transmittance": "0"
+        }
+      ],
+      "basis": "Synthetic scalar nominal response. Constant assumed phase. No measured coating data.",
+      "coating_id": "HR",
+      "display_name": "HR",
+      "group_delay_bound_fs": "20",
+      "kind": "DIELECTRIC_HIGH_REFLECTOR",
+      "phase": {
+        "convention": "S_P_TRIAD_EXP_MINUS_I_OMEGA_T",
+        "reflection_p_rad": [
+          "3.141592653589793",
+          "3.141592653589793"
+        ],
+        "reflection_s_rad": [
+          "3.141592653589793",
+          "3.141592653589793"
+        ],
+        "status": "DECLARED",
+        "transmission_p_rad": [
+          "0",
+          "0"
+        ],
+        "transmission_s_rad": [
+          "0",
+          "0"
+        ],
+        "wavelength_nm": [
+          "620",
+          "650"
+        ]
+      },
+      "valid_aoi_deg": {
+        "max_deg": "5",
+        "min_deg": "0",
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "aoi_reference": "AIR_EQUIVALENT",
+      "bands": [
+        {
+          "max_nm": "650",
+          "min_nm": "620",
+          "reflectance": "0.5",
+          "status": "DESIGN_BASIS",
+          "transmittance": "0.5"
+        }
+      ],
+      "basis": "Synthetic scalar nominal response. Constant assumed phase. No measured coating data.",
+      "coating_id": "NP",
+      "display_name": "NP",
+      "group_delay_bound_fs": "20",
+      "kind": "BEAMSPLITTER",
+      "phase": {
+        "convention": "S_P_TRIAD_EXP_MINUS_I_OMEGA_T",
+        "reflection_p_rad": [
+          "1.5707963267948966",
+          "1.5707963267948966"
+        ],
+        "reflection_s_rad": [
+          "1.5707963267948966",
+          "1.5707963267948966"
+        ],
+        "status": "DECLARED",
+        "transmission_p_rad": [
+          "0",
+          "0"
+        ],
+        "transmission_s_rad": [
+          "0",
+          "0"
+        ],
+        "wavelength_nm": [
+          "620",
+          "650"
+        ]
+      },
+      "valid_aoi_deg": {
+        "max_deg": "48",
+        "min_deg": "42",
+        "status": "SPECIFIED"
+      }
+    },
+    {
+      "aoi_reference": "AIR_EQUIVALENT",
+      "bands": [
+        {
+          "max_nm": "650",
+          "min_nm": "620",
+          "reflectance": "0",
+          "status": "DESIGN_BASIS",
+          "transmittance": "0.998"
+        }
+      ],
+      "basis": "Synthetic scalar nominal response. Constant assumed phase. No measured coating data.",
+      "coating_id": "AR",
+      "display_name": "AR",
+      "group_delay_bound_fs": "20",
+      "kind": "ANTI_REFLECTION",
+      "phase": {
+        "convention": "S_P_TRIAD_EXP_MINUS_I_OMEGA_T",
+        "reflection_p_rad": [
+          "1.5707963267948966",
+          "1.5707963267948966"
+        ],
+        "reflection_s_rad": [
+          "1.5707963267948966",
+          "1.5707963267948966"
+        ],
+        "status": "DECLARED",
+        "transmission_p_rad": [
+          "0",
+          "0"
+        ],
+        "transmission_s_rad": [
+          "0",
+          "0"
+        ],
+        "wavelength_nm": [
+          "620",
+          "650"
+        ]
+      },
+      "valid_aoi_deg": {
+        "max_deg": "48",
+        "min_deg": "42",
+        "status": "SPECIFIED"
+      }
+    }
+  ],
+  "model_materials": [
+    {
+      "absorption_coefficient_per_mm": "0.0001",
+      "basis": "Declared design values for a narrowband calculation, not measured dispersion.",
+      "dispersion": {
+        "kind": "CONSTANT_INDEX",
+        "refractive_index": "1.515"
+      },
+      "display_name": "Design crown, constant n near line",
+      "material_id": "CROWN",
+      "valid_band_nm": {
+        "max_nm": "650",
+        "min_nm": "620",
+        "status": "SPECIFIED"
+      }
+    }
+  ],
+  "observations": [
+    {
+      "absorbing": true,
+      "aperture": {
+        "center_offset_mm": [
+          0.0,
+          0.0
+        ],
+        "obstruction_radius_mm": 0.0,
+        "radius_mm": 3.0,
+        "shape": "circle"
+      },
+      "detection": {
+        "detector": {
+          "electrical": {
+            "bandwidth_Hz": 10000.0,
+            "bandwidth_definition": "NOISE_EQUIVALENT",
+            "dark_current_A": 1e-09,
+            "load_resistance_ohm": 10000.0,
+            "saturation_current_A": 0.0003,
+            "temperature_K": 293.15
+          },
+          "quantum_efficiency": {
+            "rows": [
+              {
+                "qe": 0.75,
+                "wavelength_nm": 632.8
+              }
+            ]
+          }
+        }
+      },
+      "device_instance_id": "PD",
+      "medium": "air",
+      "observation_id": "OUT",
+      "pose": {
+        "position_mm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "absorbing": true,
+      "aperture": {
+        "center_offset_mm": [
+          0.0,
+          0.0
+        ],
+        "obstruction_radius_mm": 0.0,
+        "radius_mm": 4.0,
+        "shape": "circle"
+      },
+      "medium": "air",
+      "observation_id": "RETURN",
+      "pose": {
+        "position_mm": [
+          -41.0,
+          0.0,
+          28.0
+        ],
+        "quaternion_wxyz": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    }
+  ],
+  "optical_models": [
+    {
+      "model": {
+        "approximations": [
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "edge_radius_mm": "8",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "media": [
+          "CROWN"
+        ],
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "status": "SPECIFIED",
+        "surfaces": [
+          {
+            "clear_radius_mm": "6.5",
+            "coating_id": "AR",
+            "status": "SPECIFIED",
+            "surface_id": "S1",
+            "traced": "TRANSMITTED",
+            "vertex_z_mm": "-2"
+          },
+          {
+            "clear_radius_mm": "6.5",
+            "coating_id": "NP",
+            "status": "SPECIFIED",
+            "surface_id": "S2",
+            "traced": "TRANSMITTED_AND_REFLECTED",
+            "vertex_z_mm": "0"
+          }
+        ],
+        "valid_band_nm": {
+          "max_nm": "650",
+          "min_nm": "620",
+          "status": "SPECIFIED"
+        }
+      },
+      "model_id": "plate"
+    },
+    {
+      "model": {
+        "approximations": [
+          "IDEAL_SURFACE_FIGURE",
+          "NOMINAL_PRESCRIPTION"
+        ],
+        "edge_radius_mm": "6.35",
+        "fidelity": "SURFACE_PRESCRIPTION",
+        "media": [],
+        "model_kind": "SURFACE_SEQUENCE",
+        "model_version": "2",
+        "status": "SPECIFIED",
+        "surfaces": [
+          {
+            "clear_radius_mm": "5.5",
+            "coating_id": "HR",
+            "status": "SPECIFIED",
+            "surface_id": "S1",
+            "traced": "REFLECTED",
+            "vertex_z_mm": "0"
+          }
+        ],
+        "valid_band_nm": {
+          "max_nm": "650",
+          "min_nm": "620",
+          "status": "SPECIFIED"
+        }
+      },
+      "model_id": "flat"
+    }
+  ],
+  "project_schema_version": "2.0",
+  "schema": "opensci.project",
+  "targets": [
+    {
+      "metric": "power_W",
+      "minimum": 0.00015,
+      "observation_id": "OUT",
+      "parameters": [],
+      "target_id": "sumcheck",
+      "unit": "W"
+    }
+  ]
+}

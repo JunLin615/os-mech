@@ -6,6 +6,11 @@ clearance inside a stepped barrel. It uses the public OS Mech API and Python's
 standard library. The input file can come from an external program. No optical
 engine or viewer is required.
 
+For a list of finite centerlines with per-instance attribution use
+[paths and probes](probes.md). For a temporary beam envelope at a single
+assembly pose use [gauges](gauges.md). The adapter below is useful when
+the intended requirement is a protected volume built from straight segments.
+
 ## Run the example
 
 After installing OS Mech, run these commands from the checkout root.

@@ -1,0 +1,69 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "result": "stop",
+  "features": [
+    {
+      "id": "metal",
+      "op": "cylinder",
+      "radius": 5.0,
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "height": 1.0,
+      "frame": {
+        "origin": [
+          -36.5,
+          0.0,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "hole",
+      "op": "cylinder",
+      "radius": 0.55,
+      "origin": [
+        0,
+        0,
+        -1
+      ],
+      "height": 3.0,
+      "frame": {
+        "origin": [
+          -36.5,
+          0.0,
+          28.0
+        ],
+        "x": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "stop",
+      "op": "cut",
+      "left": "metal",
+      "right": "hole"
+    }
+  ]
+}

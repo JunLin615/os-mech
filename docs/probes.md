@@ -116,6 +116,25 @@ probes. See `bore_bounds`, `pairs.box_culled`, `pairs.bore_culled`,
 `pairs.probed` and `pairs.rechecks`. Set `accelerate=False` to disable both
 shortcuts when comparing results.
 
+An acceleration bound can establish clearance when a direct, very long line
+query is numerically inconclusive. A span within the propagated coordinate
+and placement uncertainty of the cutoff remains unresolved. Rotating or
+translating the same short segment must not promote roundoff to a hit.
+
+## Consume an optical trace
+
+The optional [OS Optics Kit producer](https://github.com/JunLin615/os-optics-kit/pull/377)
+exports `os-mech/polyline-set/1`. Pass its packet directly as the second
+argument of `check_paths`. Supply the actual DESIGN-to-world transform on
+export and the matching mechanical pose on import. The producer reports
+sampling, excluded rays, surface history and branch identity. Track those
+records alongside the mechanical verdict. A blocked or lost optical sample
+can be absent from the supplied polylines.
+
+Use [temporary gauges](gauges.md) for finite-width solids. See the
+[optomechanical flight](../benchmarks/optomech/README.md) for paired projects,
+transforms and regression controls.
+
 **Coverage is limited to the supplied finite centerlines.** A clear report
 does not establish a clearance distance, beam diameter, continuous field,
 power transmission or completeness of the producer's samples. Regenerate

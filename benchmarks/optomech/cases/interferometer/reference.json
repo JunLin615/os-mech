@@ -1,0 +1,817 @@
+{
+  "design": "Michelson interferometer with two arms, a piezo and custom mounts. Threads simplified, preload excluded.",
+  "source_assembly_sha256": "47f56c1db2a59d4bff964c1700e85d8304746406f347b3a0a54eae194258f4f8",
+  "assembly_id": "sha256:f39a6a68ee529d75ff3450cff47b0b709926197ce8ad62f8351ce87f9d270b26",
+  "instances": 68,
+  "products": 28,
+  "pairs": 2278,
+  "contact_components": [
+    60,
+    8
+  ],
+  "volume_mm3": {
+    "plate": 402.1238596594935,
+    "flat": 380.03060932312326,
+    "detector_die": 38.48451000647496,
+    "piezo_flange": 3358.1790776765197,
+    "aligner": 2411.5551332790797,
+    "billet": 176072.63693949592,
+    "plate_dot": 0.05026548245743673,
+    "M3_len10": 132.86745129435292,
+    "detector_glue": 2.616946680440309,
+    "M4_len14": 312.40815648663414,
+    "heel_bond": 5.840220743023449,
+    "port_flange": 3148.4237326557577,
+    "M2_len8": 45.632656170101164,
+    "pin_insulator": 9.039304542173914,
+    "fine_jack": 139.93603476492999,
+    "drive_pin": 3.6791191566190093,
+    "lid": 23942.349566773504,
+    "nose_bond": 6.468539273741412,
+    "active_annulus": 1034.9662837986211,
+    "locating_pin": 21.991148575128552,
+    "front_cap": 190.0153046615616,
+    "M2_len14": 64.4822120916399,
+    "receiver": 4753.240020721187,
+    "M2_len12": 58.19902678446034,
+    "splitter_saddle": 4690.570520266979,
+    "signal_tail": 73.89025921243194,
+    "washer": 7.5555303318834515,
+    "mirror_dot": 0.2010619298297477
+  },
+  "contacts": [
+    [
+      "BS",
+      "bs_dot0"
+    ],
+    [
+      "BS",
+      "bs_dot1"
+    ],
+    [
+      "BS",
+      "bs_dot2"
+    ],
+    [
+      "MX",
+      "x_dot0"
+    ],
+    [
+      "MX",
+      "x_dot1"
+    ],
+    [
+      "MX",
+      "x_dot2"
+    ],
+    [
+      "MY",
+      "y_dot0"
+    ],
+    [
+      "MY",
+      "y_dot1"
+    ],
+    [
+      "MY",
+      "y_dot2"
+    ],
+    [
+      "PD",
+      "detector_glue"
+    ],
+    [
+      "PD",
+      "signal"
+    ],
+    [
+      "actuator_flange",
+      "body"
+    ],
+    [
+      "actuator_flange",
+      "heel_bond"
+    ],
+    [
+      "actuator_flange",
+      "insulator0"
+    ],
+    [
+      "actuator_flange",
+      "insulator1"
+    ],
+    [
+      "actuator_flange",
+      "x_hold0"
+    ],
+    [
+      "actuator_flange",
+      "x_hold1"
+    ],
+    [
+      "actuator_flange",
+      "x_hold2"
+    ],
+    [
+      "actuator_flange",
+      "x_hold3"
+    ],
+    [
+      "aligner",
+      "jack0"
+    ],
+    [
+      "aligner",
+      "jack1"
+    ],
+    [
+      "aligner",
+      "jack2"
+    ],
+    [
+      "aligner",
+      "y_dot0"
+    ],
+    [
+      "aligner",
+      "y_dot1"
+    ],
+    [
+      "aligner",
+      "y_dot2"
+    ],
+    [
+      "body",
+      "foot0"
+    ],
+    [
+      "body",
+      "foot1"
+    ],
+    [
+      "body",
+      "foot2"
+    ],
+    [
+      "body",
+      "foot3"
+    ],
+    [
+      "body",
+      "input"
+    ],
+    [
+      "body",
+      "lid"
+    ],
+    [
+      "body",
+      "output"
+    ],
+    [
+      "body",
+      "pin0"
+    ],
+    [
+      "body",
+      "pin1"
+    ],
+    [
+      "body",
+      "saddle"
+    ],
+    [
+      "body",
+      "spring0"
+    ],
+    [
+      "body",
+      "spring1"
+    ],
+    [
+      "body",
+      "spring2"
+    ],
+    [
+      "bs_dot0",
+      "saddle"
+    ],
+    [
+      "bs_dot1",
+      "saddle"
+    ],
+    [
+      "bs_dot2",
+      "saddle"
+    ],
+    [
+      "bs_hold0",
+      "saddle"
+    ],
+    [
+      "bs_hold1",
+      "saddle"
+    ],
+    [
+      "cover0",
+      "lid"
+    ],
+    [
+      "cover1",
+      "lid"
+    ],
+    [
+      "cover2",
+      "lid"
+    ],
+    [
+      "cover3",
+      "lid"
+    ],
+    [
+      "detector_glue",
+      "receiver"
+    ],
+    [
+      "heel_bond",
+      "piezo"
+    ],
+    [
+      "input",
+      "input_bolt0"
+    ],
+    [
+      "input",
+      "input_bolt1"
+    ],
+    [
+      "input",
+      "input_bolt2"
+    ],
+    [
+      "input",
+      "input_bolt3"
+    ],
+    [
+      "insulator0",
+      "lead0"
+    ],
+    [
+      "insulator0",
+      "piezo"
+    ],
+    [
+      "insulator1",
+      "lead1"
+    ],
+    [
+      "insulator1",
+      "piezo"
+    ],
+    [
+      "lead0",
+      "piezo"
+    ],
+    [
+      "lead1",
+      "piezo"
+    ],
+    [
+      "nose_bond",
+      "piezo"
+    ],
+    [
+      "nose_bond",
+      "piston"
+    ],
+    [
+      "output",
+      "output_bolt0"
+    ],
+    [
+      "output",
+      "output_bolt1"
+    ],
+    [
+      "output",
+      "output_bolt2"
+    ],
+    [
+      "output",
+      "output_bolt3"
+    ],
+    [
+      "output",
+      "receiver"
+    ],
+    [
+      "piston",
+      "x_dot0"
+    ],
+    [
+      "piston",
+      "x_dot1"
+    ],
+    [
+      "piston",
+      "x_dot2"
+    ],
+    [
+      "pull0",
+      "spring0"
+    ],
+    [
+      "pull1",
+      "spring1"
+    ],
+    [
+      "pull2",
+      "spring2"
+    ],
+    [
+      "receiver",
+      "receiver_bolt0"
+    ],
+    [
+      "receiver",
+      "receiver_bolt1"
+    ],
+    [
+      "receiver",
+      "receiver_bolt2"
+    ],
+    [
+      "receiver",
+      "receiver_bolt3"
+    ]
+  ],
+  "axial_intervals_mm": {},
+  "poses": {
+    "nominal": {
+      "positions": {
+        "piston": 0.0
+      },
+      "records": 388,
+      "segments": 1261,
+      "source_project_sha256": "e7c18b1b871acb7ef5589662fbb7dca34014465d38a7e696e7859b33fcd92efd",
+      "blocked": {
+        "IN#0/85": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/90": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/87": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/94": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/92": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/77": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/84": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/86": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/91": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/89": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/96": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/93": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/73": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/75": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/88": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/78": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/95": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/79": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/80": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/74": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/82": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/83": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/81": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0/76": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          },
+          {
+            "obstacle": "insert",
+            "segment": 5,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/85": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/90": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/87": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/93": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/95": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/77": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/80": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/86": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/96": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/89": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/91": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/94": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/73": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/79": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/75": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/88": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/78": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/92": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/83": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/74": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/84": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/82": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/81": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ],
+        "IN#0.0.0/76": [
+          {
+            "obstacle": "insert",
+            "segment": 0,
+            "length_mm": 1.0
+          }
+        ]
+      }
+    }
+  }
+}

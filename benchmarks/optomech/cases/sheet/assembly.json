@@ -1,0 +1,1647 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "housing": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "flange",
+          "op": "extrude",
+          "profile": {
+            "start": [
+              -19.6,
+              -12
+            ],
+            "segments": [
+              {
+                "line": [
+                  19.6,
+                  -12
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    20.589949493661166,
+                    -11.589949493661166
+                  ],
+                  "to": [
+                    21,
+                    -10.6
+                  ]
+                }
+              },
+              {
+                "line": [
+                  21,
+                  10.6
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    20.589949493661166,
+                    11.589949493661166
+                  ],
+                  "to": [
+                    19.6,
+                    12
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -19.6,
+                  12
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -20.589949493661166,
+                    11.589949493661166
+                  ],
+                  "to": [
+                    -21,
+                    10.6
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -21,
+                  -10.6
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -20.589949493661166,
+                    -11.589949493661166
+                  ],
+                  "to": [
+                    -19.6,
+                    -12
+                  ]
+                }
+              }
+            ]
+          },
+          "z": 19.2,
+          "height": 5.0
+        },
+        {
+          "id": "snout",
+          "op": "box",
+          "origin": [
+            -5.2,
+            -4.95,
+            24
+          ],
+          "size": [
+            10.4,
+            9.9,
+            22.0
+          ]
+        },
+        {
+          "id": "blank",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "flange",
+          "tools": [
+            "snout"
+          ]
+        },
+        {
+          "id": "pocket",
+          "op": "extrude",
+          "profile": {
+            "start": [
+              -4.8500000000000005,
+              -5.15
+            ],
+            "segments": [
+              {
+                "line": [
+                  5.65,
+                  -5.15
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    6.215685424949238,
+                    -4.915685424949238
+                  ],
+                  "to": [
+                    6.45,
+                    -4.3500000000000005
+                  ]
+                }
+              },
+              {
+                "line": [
+                  6.45,
+                  5.15
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    6.215685424949238,
+                    5.715685424949238
+                  ],
+                  "to": [
+                    5.65,
+                    5.95
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -4.8500000000000005,
+                  5.95
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -5.415685424949238,
+                    5.715685424949238
+                  ],
+                  "to": [
+                    -5.65,
+                    5.15
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -5.65,
+                  -4.3500000000000005
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -5.415685424949238,
+                    -4.915685424949238
+                  ],
+                  "to": [
+                    -4.8500000000000005,
+                    -5.15
+                  ]
+                }
+              }
+            ]
+          },
+          "z": 18,
+          "height": 4
+        },
+        {
+          "id": "seat-relief",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            21.9
+          ],
+          "radius": 4.75,
+          "height": 0.45000000000000284
+        },
+        {
+          "id": "throat",
+          "op": "loft",
+          "ruled": true,
+          "sections": [
+            {
+              "z": 21.5,
+              "profile": [
+                [
+                  -3.3591666666666664,
+                  -3.310833333333333
+                ],
+                [
+                  3.3591666666666664,
+                  -3.310833333333333
+                ],
+                [
+                  3.3591666666666664,
+                  3.310833333333333
+                ],
+                [
+                  -3.3591666666666664,
+                  3.310833333333333
+                ]
+              ]
+            },
+            {
+              "z": 46.4,
+              "profile": [
+                [
+                  -3.4006666666666665,
+                  -1.7753333333333334
+                ],
+                [
+                  3.4006666666666665,
+                  -1.7753333333333334
+                ],
+                [
+                  3.4006666666666665,
+                  1.7753333333333334
+                ],
+                [
+                  -3.4006666666666665,
+                  1.7753333333333334
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cap0",
+          "op": "cylinder",
+          "origin": [
+            -9,
+            -8,
+            18
+          ],
+          "radius": 1.7,
+          "height": 7
+        },
+        {
+          "id": "cap1",
+          "op": "cylinder",
+          "origin": [
+            9,
+            -8,
+            18
+          ],
+          "radius": 1.7,
+          "height": 7
+        },
+        {
+          "id": "cap2",
+          "op": "cylinder",
+          "origin": [
+            9,
+            8,
+            18
+          ],
+          "radius": 1.7,
+          "height": 7
+        },
+        {
+          "id": "cap3",
+          "op": "cylinder",
+          "origin": [
+            -9,
+            8,
+            18
+          ],
+          "radius": 1.7,
+          "height": 7
+        },
+        {
+          "id": "host0",
+          "op": "cylinder",
+          "origin": [
+            -17,
+            -7,
+            18
+          ],
+          "radius": 1.8,
+          "height": 7
+        },
+        {
+          "id": "host1",
+          "op": "cylinder",
+          "origin": [
+            17,
+            -7,
+            18
+          ],
+          "radius": 1.8,
+          "height": 7
+        },
+        {
+          "id": "host2",
+          "op": "cylinder",
+          "origin": [
+            17,
+            7,
+            18
+          ],
+          "radius": 1.8,
+          "height": 7
+        },
+        {
+          "id": "host3",
+          "op": "cylinder",
+          "origin": [
+            -17,
+            7,
+            18
+          ],
+          "radius": 1.8,
+          "height": 7
+        },
+        {
+          "id": "body",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "pocket",
+            "seat-relief",
+            "throat",
+            "cap0",
+            "cap1",
+            "cap2",
+            "cap3",
+            "host0",
+            "host1",
+            "host2",
+            "host3"
+          ]
+        }
+      ],
+      "result": "body",
+      "datums": {
+        "seat": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            22
+          ]
+        },
+        "clock": {
+          "type": "plane",
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "point": [
+            0,
+            -5.15,
+            21
+          ]
+        },
+        "side": {
+          "type": "plane",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "point": [
+            -5.65,
+            0,
+            21
+          ]
+        },
+        "front": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            19.2
+          ]
+        },
+        "dock": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            24.2
+          ]
+        },
+        "base": {
+          "type": "plane",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "point": [
+            0,
+            -12,
+            22
+          ]
+        },
+        "edge": {
+          "type": "plane",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "point": [
+            -21,
+            0,
+            22
+          ]
+        },
+        "host0": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -17,
+            -7,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.8
+        },
+        "host1": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            17,
+            -7,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.8
+        },
+        "host2": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            17,
+            7,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.8
+        },
+        "host3": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -17,
+            7,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.8
+        },
+        "cap0": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -9,
+            -8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap1": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            9,
+            -8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap2": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            9,
+            8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap3": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -9,
+            8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        }
+      }
+    },
+    "CYL": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "round",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            -0.5
+          ],
+          "radius": 6,
+          "height": 2.5
+        },
+        {
+          "id": "S1",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "radius": 25.979142,
+          "height": 14,
+          "frame": {
+            "origin": [
+              -7,
+              0,
+              25.979142
+            ],
+            "x": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              1,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "id": "curved",
+          "op": "combine",
+          "mode": "common",
+          "source": "round",
+          "tools": [
+            "S1"
+          ]
+        },
+        {
+          "id": "flats",
+          "op": "box",
+          "origin": [
+            -5.65,
+            -5.15,
+            -1
+          ],
+          "size": [
+            11.3,
+            10.3,
+            4
+          ]
+        },
+        {
+          "id": "keyed",
+          "op": "combine",
+          "mode": "common",
+          "source": "curved",
+          "tools": [
+            "flats"
+          ]
+        },
+        {
+          "id": "left-land",
+          "op": "box",
+          "origin": [
+            -7,
+            -7,
+            -1
+          ],
+          "size": [
+            2.3499999999999996,
+            14,
+            1.3
+          ]
+        },
+        {
+          "id": "right-land",
+          "op": "box",
+          "origin": [
+            4.65,
+            -7,
+            -1
+          ],
+          "size": [
+            2.3499999999999996,
+            14,
+            1.3
+          ]
+        },
+        {
+          "id": "lens",
+          "op": "combine",
+          "mode": "cut",
+          "source": "keyed",
+          "tools": [
+            "left-land",
+            "right-land"
+          ]
+        }
+      ],
+      "result": "lens",
+      "datums": {
+        "back": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            2
+          ]
+        },
+        "clock": {
+          "type": "plane",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "point": [
+            0,
+            -5.15,
+            1
+          ]
+        },
+        "side": {
+          "type": "plane",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "point": [
+            -5.65,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "lid": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "lid",
+          "op": "extrude",
+          "profile": {
+            "start": [
+              -11,
+              -11.5
+            ],
+            "segments": [
+              {
+                "line": [
+                  11,
+                  -11.5
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    11.707106781186548,
+                    -11.207106781186548
+                  ],
+                  "to": [
+                    12,
+                    -10.5
+                  ]
+                }
+              },
+              {
+                "line": [
+                  12,
+                  10.5
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    11.707106781186548,
+                    11.207106781186548
+                  ],
+                  "to": [
+                    11,
+                    11.5
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -11,
+                  11.5
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -11.707106781186548,
+                    11.207106781186548
+                  ],
+                  "to": [
+                    -12,
+                    10.5
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -12,
+                  -10.5
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -11.707106781186548,
+                    -11.207106781186548
+                  ],
+                  "to": [
+                    -11,
+                    -11.5
+                  ]
+                }
+              }
+            ]
+          },
+          "z": 15.2,
+          "height": 4.0
+        },
+        {
+          "id": "window",
+          "op": "extrude",
+          "profile": {
+            "start": [
+              -3.4499999999999997,
+              -3.6
+            ],
+            "segments": [
+              {
+                "line": [
+                  3.4499999999999997,
+                  -3.6
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    3.6974873734152913,
+                    -3.4974873734152916
+                  ],
+                  "to": [
+                    3.8,
+                    -3.25
+                  ]
+                }
+              },
+              {
+                "line": [
+                  3.8,
+                  3.25
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    3.6974873734152913,
+                    3.4974873734152916
+                  ],
+                  "to": [
+                    3.4499999999999997,
+                    3.6
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -3.4499999999999997,
+                  3.6
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -3.6974873734152913,
+                    3.4974873734152916
+                  ],
+                  "to": [
+                    -3.8,
+                    3.25
+                  ]
+                }
+              },
+              {
+                "line": [
+                  -3.8,
+                  -3.25
+                ]
+              },
+              {
+                "arc": {
+                  "through": [
+                    -3.6974873734152913,
+                    -3.4974873734152916
+                  ],
+                  "to": [
+                    -3.4499999999999997,
+                    -3.6
+                  ]
+                }
+              }
+            ]
+          },
+          "z": 14,
+          "height": 6
+        },
+        {
+          "id": "cap0",
+          "op": "cylinder",
+          "origin": [
+            -9,
+            -8,
+            14
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cap1",
+          "op": "cylinder",
+          "origin": [
+            9,
+            -8,
+            14
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cap2",
+          "op": "cylinder",
+          "origin": [
+            9,
+            8,
+            14
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "cap3",
+          "op": "cylinder",
+          "origin": [
+            -9,
+            8,
+            14
+          ],
+          "radius": 1.7,
+          "height": 6
+        },
+        {
+          "id": "bezel",
+          "op": "combine",
+          "mode": "cut",
+          "source": "lid",
+          "tools": [
+            "window",
+            "cap0",
+            "cap1",
+            "cap2",
+            "cap3"
+          ]
+        }
+      ],
+      "result": "bezel",
+      "datums": {
+        "rear": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            19.2
+          ]
+        },
+        "front": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            15.2
+          ]
+        },
+        "cap0": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -9,
+            -8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap1": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            9,
+            -8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap2": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            9,
+            8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        },
+        "cap3": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            -9,
+            8,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.7
+        }
+      }
+    },
+    "z-pad": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "strip",
+          "op": "box",
+          "origin": [
+            -0.3,
+            -1.45,
+            0
+          ],
+          "size": [
+            0.6,
+            2.9,
+            1.1
+          ]
+        }
+      ],
+      "result": "strip"
+    },
+    "x-pad": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "strip",
+          "op": "box",
+          "origin": [
+            0,
+            -1.45,
+            0
+          ],
+          "size": [
+            0.8,
+            2.9,
+            1.2
+          ]
+        }
+      ],
+      "result": "strip"
+    },
+    "y-pad": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "strip",
+          "op": "box",
+          "origin": [
+            -2,
+            0,
+            0
+          ],
+          "size": [
+            4,
+            0.8,
+            1.2
+          ]
+        }
+      ],
+      "result": "strip"
+    },
+    "screw": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "head",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            -3
+          ],
+          "radius": 2.75,
+          "height": 3
+        },
+        {
+          "id": "major",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            -0.1
+          ],
+          "radius": 1.5,
+          "height": 14.1
+        },
+        {
+          "id": "cap",
+          "op": "combine",
+          "mode": "fuse",
+          "source": "head",
+          "tools": [
+            "major"
+          ]
+        },
+        {
+          "id": "hex",
+          "op": "extrude",
+          "profile": [
+            [
+              1.4433756729740645,
+              0.0
+            ],
+            [
+              0.7216878364870324,
+              1.25
+            ],
+            [
+              -0.7216878364870319,
+              1.2500000000000002
+            ],
+            [
+              -1.4433756729740645,
+              1.767625397874845e-16
+            ],
+            [
+              -0.7216878364870329,
+              -1.2499999999999998
+            ],
+            [
+              0.7216878364870324,
+              -1.25
+            ]
+          ],
+          "z": -3.1,
+          "height": 1.5
+        },
+        {
+          "id": "bolt",
+          "op": "combine",
+          "mode": "cut",
+          "source": "cap",
+          "tools": [
+            "hex"
+          ]
+        }
+      ],
+      "result": "bolt",
+      "datums": {
+        "bearing": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "major": {
+          "type": "cylinder",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "radius": 1.5,
+          "side": "outer"
+        }
+      }
+    },
+    "nut": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "extrude",
+          "profile": [
+            [
+              3.1754264805429417,
+              0.0
+            ],
+            [
+              1.5877132402714713,
+              2.75
+            ],
+            [
+              -1.5877132402714702,
+              2.7500000000000004
+            ],
+            [
+              -3.1754264805429417,
+              3.888775875324659e-16
+            ],
+            [
+              -1.5877132402714722,
+              -2.7499999999999996
+            ],
+            [
+              1.5877132402714713,
+              -2.75
+            ]
+          ],
+          "z": 0,
+          "height": 2.4
+        },
+        {
+          "id": "thread-envelope",
+          "op": "cylinder",
+          "origin": [
+            0,
+            0,
+            -1
+          ],
+          "radius": 1.52,
+          "height": 4
+        },
+        {
+          "id": "nut",
+          "op": "combine",
+          "mode": "cut",
+          "source": "blank",
+          "tools": [
+            "thread-envelope"
+          ]
+        }
+      ],
+      "result": "nut",
+      "datums": {
+        "bearing": {
+          "type": "plane",
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "point": [
+            0,
+            0,
+            0
+          ]
+        },
+        "envelope": {
+          "type": "cylinder",
+          "side": "inner",
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "radius": 1.52
+        }
+      }
+    }
+  },
+  "instances": [
+    {
+      "id": "housing",
+      "part": "housing",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "CYL",
+      "part": "CYL",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          20
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "lid",
+      "part": "lid",
+      "frame": {
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "axial-L",
+      "part": "z-pad",
+      "frame": {
+        "origin": [
+          -5.15,
+          0,
+          19.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "axial-R",
+      "part": "z-pad",
+      "frame": {
+        "origin": [
+          5.15,
+          0,
+          19.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "side-X",
+      "part": "x-pad",
+      "frame": {
+        "origin": [
+          5.65,
+          0,
+          20.65
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "side-Y",
+      "part": "y-pad",
+      "frame": {
+        "origin": [
+          0,
+          5.15,
+          20.65
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bolt0",
+      "part": "screw",
+      "frame": {
+        "origin": [
+          -9,
+          -8,
+          15.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "nut0",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          -9,
+          -8,
+          24.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bolt1",
+      "part": "screw",
+      "frame": {
+        "origin": [
+          9,
+          -8,
+          15.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "nut1",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          9,
+          -8,
+          24.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bolt2",
+      "part": "screw",
+      "frame": {
+        "origin": [
+          9,
+          8,
+          15.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "nut2",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          9,
+          8,
+          24.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bolt3",
+      "part": "screw",
+      "frame": {
+        "origin": [
+          -9,
+          8,
+          15.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "nut3",
+      "part": "nut",
+      "frame": {
+        "origin": [
+          -9,
+          8,
+          24.2
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}
