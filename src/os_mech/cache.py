@@ -56,11 +56,19 @@ class FeatureCache:
             return self._evaluate(model.resolve(design, overrides), requirements)
 
     def _evaluate(self, design: dict, requirements: dict | None) -> tuple[dict, dict]:
+        staged = self._entries.copy()
+        part, stats = self._stage(design, staged)
+        report = part.report(requirements)
+        if _rejection(report) is None:
+            self._entries = staged
+        return report, {**stats, "entries": len(self._entries)}
+
+    def _stage(self, design: dict, staged: OrderedDict):
+        """Build a detached result while keeping all changes local to the transaction."""
         from . import _cache, _kernel
 
         # Read only the last committed snapshot, even if an early miss would
         # evict a later hit. New entries and recency changes are tentative.
-        staged = self._entries.copy()
         namespace = _namespace(design)
         keys, shapes = {}, {}
         reused, built = [], []
@@ -74,8 +82,8 @@ class FeatureCache:
                     "dependencies": {role: keys[ref] for role, ref in refs.items()},
                 }
             )
-            if key in self._entries:
-                shape = self._entries[key]
+            if key in self._entries or key in staged:
+                shape = self._entries[key] if key in self._entries else staged[key]
                 reused.append(name)
             else:
                 # Repeated references to a single operand share one local copy.
@@ -93,7 +101,4 @@ class FeatureCache:
         result = design["result"]
         shape = _cache.copy_shape(shapes[result], result)
         part = engine.Part(shape, design, _kernel.volume(shape))
-        report = part.report(requirements)
-        if _rejection(report) is None:
-            self._entries = staged
-        return report, {"reused": reused, "built": built, "entries": len(self._entries)}
+        return part, {"reused": reused, "built": built}

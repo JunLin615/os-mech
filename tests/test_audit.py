@@ -78,6 +78,12 @@ def test_move_beyond_the_manually_supplied_wall_probes():
     assert probe["status"] == result["status"] == "fail"
     assert probe["thinnest"]["thickness_mm"] == pytest.approx(0.5)
     assert "global_walls" in result["coverage"]["unchecked"]
+    survey = audit(body, overrides={"wall": 3})
+    evidence = row(survey, "sampled_walls")
+    assert evidence["thinnest"]["thickness_mm"] == pytest.approx(0.5)
+    assert evidence["status"] == "not_run" and evidence["minimum_mm"] is None
+    assert "sampled_walls" in survey["coverage"]["unchecked"]
+    assert "solid_validity" in survey["coverage"]["evaluated"]
 
 
 def test_screen_does_not_claim_global_thickness_or_hide_truncation():

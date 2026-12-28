@@ -16,7 +16,7 @@ def _boxes(scene, pose, trajectory):
     if trajectory is not None:
         start = {**pose, **trajectory["start"]}
         end = {**pose, **trajectory["end"]}
-    local, boxes = {}, {}
+    local, boxes, dynamic = {}, {}, set()
     for key, frame in scene.frames(start).items():
         name = scene._nodes[key]["part"]
         if name not in local:
@@ -24,6 +24,8 @@ def _boxes(scene, pose, trajectory):
             local[name] = list(product(*zip(box["min"], box["max"], strict=True)))
         world = [frame.point(corner) for corner in local[name]]
         moving = scene.motion_bound(key, start, end) if trajectory else 0.0
+        if moving:
+            dynamic.add(key)
         extent = max(abs(c) for point in world for c in point)
         pad = (
             2 * engine.CONTACT_GUARD_MM
@@ -34,7 +36,7 @@ def _boxes(scene, pose, trajectory):
         if not math.isfinite(pad):
             raise KernelError("extent_uncertain", "Unbounded placement")
         boxes[key] = [(min(xs) - pad, max(xs) + pad) for xs in zip(*world, strict=True)]
-    return boxes
+    return boxes, dynamic
 
 
 def _close_pairs(boxes, minimum):
@@ -104,7 +106,7 @@ def all_pairs(scene, pose, minimum, allowed, budget, trajectory=None):
     if trajectory:
         report["trajectory"] = deepcopy(trajectory)
     try:
-        boxes = _boxes(scene, pose, trajectory)
+        boxes, dynamic = _boxes(scene, pose, trajectory)
     except (KernelError, model.ModelError, ArithmeticError) as exc:
         return {
             **report,
@@ -114,13 +116,32 @@ def all_pairs(scene, pose, minimum, allowed, budget, trajectory=None):
             "message": str(exc),
         }
     truncated = False
+    if trajectory:
+        report["moving_instances"] = len(dynamic)
+        report["stationary_pairs"] = 0
+        start = {**pose, **trajectory["start"]}
     for pair in _close_pairs(boxes, minimum):
         if report["narrow_count"] >= budget:
             truncated = True
             break
         report["narrow_count"] += 1
         try:
-            result = _one(scene, pair, minimum, allowed, pose, trajectory)
+            if trajectory and dynamic.isdisjoint(pair):
+                # Both world motions have a zero displacement bound. Check the
+                # actual initial pose, including explicitly held joint values.
+                report["stationary_pairs"] += 1
+                result = _one(scene, pair, minimum, allowed, start, None)
+                result.update(sample_count=1, coverage="stationary")
+                if result["status"] == "fail":
+                    result["witness"] = {
+                        "t": 0.0,
+                        "positions": start,
+                        **{
+                            k: result[k] for k in ("gap_mm", "interference_mm3", "reason", "status")
+                        },
+                    }
+            else:
+                result = _one(scene, pair, minimum, allowed, pose, trajectory)
         except (KernelError, ArithmeticError) as exc:
             result = {
                 "left": pair[0],

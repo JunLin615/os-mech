@@ -22,6 +22,7 @@ _ASSEMBLY = (
     "mates",
 )
 _SCOPE = {
+    "solid_validity",
     "interfaces",
     "material",
     "keepouts",
@@ -67,7 +68,10 @@ def _contacts(scene, doc):
 def _screen_settings(doc):
     raw = model._object(doc.get("screen", {}), "screen")
     model._fields(
-        raw, "screen", (), ("minimum_wall_mm", "minimum_edge_mm", "sealed", "grid", "budget")
+        raw,
+        "screen",
+        (),
+        ("minimum_wall_mm", "minimum_edge_mm", "sealed", "grid", "budget", "sample_walls"),
     )
     if raw.get("sealed", "report") not in ("report", "forbid", "allow"):
         raise model.ModelError("unsupported_check", "screen.sealed", "Use report, forbid or allow")
@@ -75,7 +79,15 @@ def _screen_settings(doc):
         raise model.ModelError(
             "missing_field", "screen.minimum_wall_mm", "Grid checks need a threshold"
         )
+    sample = raw.get("sample_walls", True)
+    if type(sample) is not bool or (not sample and "minimum_wall_mm" in raw):
+        raise model.ModelError(
+            "invalid_option",
+            "screen.sample_walls",
+            "Use a boolean. A wall limit requires measurement",
+        )
     return {
+        "sample_walls": sample,
         "edge": _nonnegative(raw.get("minimum_edge_mm", 0), "screen.minimum_edge_mm"),
         "sealed": raw.get("sealed", "report"),
         "minimum": model._number(raw["minimum_wall_mm"], "screen.minimum_wall_mm", {}, True)
@@ -103,13 +115,21 @@ def _screen(part, settings):
             "violations": raw["short_edges"],
         },
     ]
-    if settings["minimum"]:
-        result.append(
-            {
-                "kind": "sampled_walls",
-                **walls(part, settings["minimum"], settings["grid"], settings["budget"]),
-            }
-        )
+    if settings["sample_walls"]:
+        try:
+            if settings["minimum"]:
+                metrics = walls(part, settings["minimum"], settings["grid"], settings["budget"])
+            else:
+                metrics = walls(part, 0.0, 2, 64)
+                metrics.update(
+                    measurement_status=metrics["status"], status="not_run", minimum_mm=None
+                )
+            result.append({"kind": "sampled_walls", **metrics})
+        except KernelError as exc:
+            problem = _problem("sampled_walls", exc)
+            if not settings["minimum"]:
+                problem.update(measurement_status="unknown", status="not_run")
+            result.append(problem)
     return result
 
 
@@ -244,6 +264,15 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
     if multi:
         _assemblies(subject, doc, pose, records)
     for key, part in parts.items():
+        records.append(
+            {
+                "kind": "solid_validity",
+                "status": "pass",
+                "part": key,
+                "design_id": part.design_id,
+                "volume_mm3": part.volume_mm3,
+            }
+        )
         assessed = part.report(criteria.get(key)) if multi else base
         if multi:
             records.extend({"part": key, **row} for row in assessed["checks"])

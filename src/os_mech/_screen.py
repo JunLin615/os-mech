@@ -13,9 +13,9 @@ from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS
 
 from ._kernel import _occt_errors
+from ._section import probe
 from ._surfaces import bounds, describe
 from .errors import KernelError
-from .sections import material_intervals
 
 
 def _unique(shape, kind):
@@ -108,12 +108,16 @@ def walls(part, minimum, grid, budget):
             exhausted = True
             break
         seen.add(key)
-        probe = material_intervals(part, a, b)
-        if probe["status"] == "unknown":
-            reason = probe["reason"]
+        span_length = math.dist(a, b)
+        if not math.isfinite(span_length) or span_length <= 0:
+            raise KernelError("unbounded_probe", "Screening line cannot be represented")
+        try:
+            intervals = probe(part._shape, a, b, span_length)
+        except KernelError as exc:
+            reason = exc.code
             errors[reason] = errors.get(reason, 0) + 1
             continue
-        for span in probe["intervals"]:
+        for span in intervals:
             count += 1
             if best is None or span["thickness_mm"] < best["thickness_mm"]:
                 best = span

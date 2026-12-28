@@ -41,7 +41,12 @@ that discipline. Each policy defines its own acceptance scope. `global_walls`,
 `manufacturing_variation` and `loads` always remain unchecked by this nominal audit. A wall
 sample, a variation study and a strength calculation have different scopes.
 
-The default part audit checks for sealed interior shells and unresolved datums. The default
+The default part audit records successful solid construction and checks for sealed
+interior shells and unresolved datums. It also measures the shortest edge and the
+shortest observed wall chord (up to 64 targeted lines including a 2 × 2 grid per axis).
+Without a numeric limit these measurements are informational, with acceptance status
+`not_run`. `screen.sample_walls: false` disables the exploratory probes for an expensive
+model. It cannot disable a declared wall requirement. The default
 assembly audit also checks every static instance pair. Provide independent fit, wall and
 access requirements for a particular job. Keep the policy in the acceptance harness, outside
 the design being optimized. A part uses `requirements` for an existing part check or rules

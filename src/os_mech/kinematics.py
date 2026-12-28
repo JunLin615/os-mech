@@ -87,9 +87,9 @@ def _instances(value: object, parts: dict) -> tuple[dict, list[str]]:
     return {name: nodes[name] for name in sorted(nodes)}, order
 
 
-def _build_part(name: str, design: dict) -> engine.Part:
+def _build_part(name: str, design: dict, builder=None) -> engine.Part:
     try:
-        return engine.build(design)
+        return engine.build(design) if builder is None else builder(name, design)
     except model.ModelError as exc:
         path = f"parts.{name}"
         if exc.path != "$":
@@ -147,12 +147,15 @@ class Mechanism:
     """A fixed assembly definition. Each query starts from its declared joint values."""
 
     def __init__(self, document: dict):
+        self._initialize(document)
+
+    def _initialize(self, document: dict, builder=None):
         doc = model._document(document, "", "os-mech/assembly/1", ("parts", "instances"))
         parts = model._object(doc["parts"], "parts")
         for name in parts:
             model._name(name, f"parts.{name}")
         self._nodes, self._order = _instances(doc["instances"], parts)
-        self._parts = {name: _build_part(name, parts[name]) for name in sorted(parts)}
+        self._parts = {name: _build_part(name, parts[name], builder) for name in sorted(parts)}
         self._local = {k: Frame.from_dict(n["frame"]) for k, n in self._nodes.items()}
         self._joints = {k: n["joint"] for k, n in self._nodes.items() if "joint" in n}
         self._assembly_id = engine._identity(

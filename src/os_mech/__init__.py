@@ -7,6 +7,7 @@ from .assembly import Assembly
 from .audit import audit
 from .batch import evaluate_batch
 from .cache import FeatureCache
+from .diagnosis import diagnose, sensitivity
 from .engine import Part, build, capabilities
 from .errors import KernelError
 from .exchange import compare_cad, edit_bore, import_cad, recognize
@@ -15,12 +16,15 @@ from .impact import change_impact
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
+from .optimization import optimize
 from .parameters import resolve_parameters
 from .planning import check_tool, plan_assembly
 from .project import compile_project, evaluate, explain, instantiate
 from .references import catalog, resolve_reference
+from .repair import repair
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
+from .session import DesignSession, evaluate_series
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
 from .tasks import describe_task, guide, isolated_task, run_task
@@ -43,6 +47,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "Assembly",
+    "DesignSession",
     "FeatureCache",
     "Frame",
     "IsolatedWorker",
@@ -65,9 +70,11 @@ __all__ = [
     "compile_project",
     "curve_point",
     "describe_task",
+    "diagnose",
     "edit_bore",
     "evaluate",
     "evaluate_batch",
+    "evaluate_series",
     "explain",
     "flat_pattern",
     "guide",
@@ -79,10 +86,12 @@ __all__ = [
     "material_intervals",
     "merge_designs",
     "observe",
+    "optimize",
     "pick",
     "plan_assembly",
     "propose",
     "recognize",
+    "repair",
     "resolve_parameters",
     "resolve_reference",
     "revision",
@@ -90,6 +99,7 @@ __all__ = [
     "rollback",
     "run_task",
     "section",
+    "sensitivity",
     "solve_linkage",
     "solve_sketch",
     "surface_point",

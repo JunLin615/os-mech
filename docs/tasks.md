@@ -5,6 +5,8 @@ names, arguments and bundled guides. `os-mech describe evaluate` returns a templ
 `os-mech guide project` reads an installed guide as JSON, including worked examples.
 Guides are available offline. Begin with `protocol` for primitive parts, `project` for
 cross-part parameterization, `audit` for acceptance and `workspace` for collaboration.
+Use `repair` for diagnosis and search, `tolerances` for analytical or rebuilt variation,
+and `session` for repeated candidates and poses.
 
 Send one UTF-8 JSON object to `os-mech task -`, or give a file path. For instance:
 
