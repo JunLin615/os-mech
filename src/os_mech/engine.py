@@ -12,6 +12,8 @@ from .interfaces import Query
 
 # Conservative reporting guard near contact, not a bound on OCCT error.
 CONTACT_GUARD_MM = 1e-6
+# Absolute cap for the analytic sphere/plane roundoff check alone.
+SPHERE_PLANE_LIMIT_MM = 1e-12
 
 
 def _identity(data: object) -> str:
@@ -166,6 +168,23 @@ def capabilities() -> dict:
     }
 
 
+def _sphere_plane_limit(scale: float) -> float:
+    unit = math.ulp(scale)
+    if scale < 1.0 or unit > SPHERE_PLANE_LIMIT_MM:
+        return 0.0
+    return min(64 * unit, SPHERE_PLANE_LIMIT_MM)
+
+
+def _matches_section(size: float, signed: float, radius: float, limit: float) -> bool:
+    # A point tangency can round to a tiny circular section. Check its
+    # sagittal depth without subtracting nearly equal squared radii.
+    return size == 0 or (
+        -limit <= signed < 0
+        and 0 < size <= math.sqrt(2 * radius * limit)
+        and abs(signed + size**2 / (2 * radius + signed)) <= min(limit, 8 * math.ulp(radius))
+    )
+
+
 def _valid_contact(measurement: dict) -> bool:
     """Validate the additional evidence without loading the native backend."""
 
@@ -196,6 +215,49 @@ def _valid_contact(measurement: dict) -> bool:
     ):
         return False
     method = data.get("method")
+    if method == "sphere_plane":
+        if data.keys() != {
+            "method",
+            "sphere_index",
+            "sphere_center_mm",
+            "radius_mm",
+            "normal",
+            "point_mm",
+            "section_radius_mm",
+            "signed_gap_mm",
+            "limits_mm",
+            "limit_mm",
+            "scale_mm",
+        }:
+            return False
+        side, centre, point = data["sphere_index"], data["sphere_center_mm"], data["point_mm"]
+        normal, limits = data["normal"], data["limits_mm"]
+        radius, circle = data["radius_mm"], data["section_radius_mm"]
+        signed, limit, scale = data["signed_gap_mm"], data["limit_mm"], data["scale_mm"]
+        if not (
+            type(side) is int
+            and side in (0, 1)
+            and all(vector(p, 3) for p in (centre, point, normal))
+            and vector(limits, 2)
+            and all(map(finite, (radius, circle, signed, limit, scale)))
+            and radius > 4 * CONTACT_GUARD_MM
+            and max(map(math.ulp, (*centre, radius))) <= SPHERE_PLANE_LIMIT_MM
+            and 0 < limit == _sphere_plane_limit(scale)
+            and max(map(abs, point)) <= scale + limit
+            and abs(math.hypot(*normal) - 1) <= 64 * math.ulp(1.0)
+            and _matches_section(circle, signed, radius, limit)
+        ):
+            return False
+        projection = [c - n * radius for c, n in zip(centre, normal, strict=True)]
+        foot = [x - n * signed for x, n in zip(projection, normal, strict=True)]
+        hi, lo = limits
+        return (
+            max(abs(hi), abs(lo), abs(hi - lo), abs(lo - signed), abs(signed), gap) <= limit
+            and math.dist(point, foot) <= limit
+            and math.dist(point, nearest[1 - side]) <= limit
+            and math.dist(projection, nearest[side]) <= limit
+            and abs(math.dist(*nearest) - gap) <= limit
+        )
     if method == "common_interior":
         distances, guard = data.get("boundary_distances_mm"), data.get("guard_mm")
         return (
@@ -246,7 +308,8 @@ def can_allow_contact(check: dict) -> bool:
         and check.get("minimum_mm") == 0
         and "error" not in check
         and _valid_contact(check)
-        and check["contact_evidence"]["method"] in ("separating_axis", "opposed_faces")
+        and check["contact_evidence"]["method"]
+        in ("separating_axis", "opposed_faces", "sphere_plane")
     )
 
 
