@@ -88,11 +88,32 @@ assert audit(example("bracket"), check)["status"] == "pass"
 `allow` or `forbid`. The test identifies closed interior shells of one valid solid.
 It cannot detect air trapped between separate parts. `minimum_edge_mm` screens
 nondegenerate topological edges, including seams. An edge length alone gives no tool
-access guarantee. `minimum_wall_mm` samples stock intervals normal to planar faces and
-across cylindrical axes, plus three orthogonal grids. Set `grid` from 0 to 32 (default 3)
-and `budget` from 1 to 4096 (default 256) when requesting wall checks. A short chord
-near a corner can trigger a review, and oblique or tiny defects can be missed. Inspect the
-actual interval endpoints and require explicit material envelopes for critical walls.
+access guarantee.
+
+The wall screen first looks for thin webs between parallel bores, from an eccentric bore
+to a cylindrical exterior, and from a bore to a plane parallel to its axis. For example,
+two Ø4 mm through holes on a 4.2 mm pitch leave 0.2 mm along the line between their
+axes, even at 22.5° to the grid. The search considers positive gaps up to the greater of
+the specified minimum and one bore radius (the smaller radius for two bores). It tries
+the middle and then the quarter points of the shared axial range until both facing
+points lie on the trimmed faces. It probes the shortest candidate gaps first.
+
+The face geometry proposes a short segment. The [material probe](sections.md) must
+confirm a single continuous interval with both expected crossings. A segment interrupted
+by another void is unresolved. A distant fillet beyond this segment cannot contribute a
+short chord to it. The screen also measures full lines normal to planar faces, diameters
+across cylindrical axes and three orthogonal grids. These lines can clip corners.
+
+With `minimum_wall_mm`, set `grid` from 0 to 32 (default 3) and `budget` from 1 to 4096
+(default 256). All probes share the line budget. The search also examines at most
+`32 × budget` candidate face pairs during its spatial sweep. Exhausting either limit sets
+`truncated`. A confirmed violation still fails. Otherwise truncation or an unresolved
+probe makes the measurement `unknown`. Without a wall limit, read `measurement_status`
+for that distinction. The acceptance status stays `not_run`.
+
+Even a complete set of samples can miss oblique defects, narrow trimmed regions or
+features between lines. `global_walls` stays unchecked. Inspect the measured interval
+endpoints and require explicit probes or material envelopes for critical walls.
 
 ## Moving pairs, tools and sequences
 
