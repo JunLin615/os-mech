@@ -149,9 +149,18 @@ Large placement rounding can prevent a reliable closure result.
 For each geometric constraint the solver computes the two attachments relative
 to their nearest common ancestor, then expresses the resulting vector residual
 in world axes. This removes the shared mounting translation and rigid motion
-before testing closure. Joint derivatives use each slider's axis or the cross
-product of angular velocity with the pivot-relative lever arm. A pin constrained
-only to stay at its own constant pivot radius therefore keeps its rotation.
+before testing closure. A slider contributes velocity along its axis. For a
+revolute joint, the solver crosses angular velocity with the pivot-relative
+lever arm before rotating both the arm and its velocity. A coaxial bearing
+therefore allows shaft spin, even on an oblique axis. A second pin offset
+from that axis can fix the rotation.
+
+The solver estimates how coordinate rounding and loss of frame orthogonality
+affect each derivative. Contributions that cancel within this estimate count
+as zero. A pin held at a constant distance from its own pivot keeps its freedom
+when the pivot is specified in world coordinates. A real eccentricity smaller
+than the placement uncertainty may also be indistinguishable from zero.
+For small offsets, define both attachments in a shared local frame when possible.
 See [interpreting rank](sketch.md#interpreting-rank) for the sensitivity limits.
 
 The solver shares [tolerances, statuses and diagnostics](sketch.md#branches-and-local-diagnostics)
