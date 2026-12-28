@@ -280,8 +280,13 @@ class Stack:
                 if key == ids[0]:
                     self.tip_bound = max(self.tip_bound, -z)
                     self.extent = max(self.extent, math.hypot(x, y) + 1)
-        scale = max(abs(self.low), abs(self.high), *map(abs, self.frame.origin))
-        self.roundoff = 128 * math.ulp(scale)
+        # Distances along the ray and the head-relative start are local.
+        # A distant world origin can make the ray unusable, but must never
+        # increase the discrepancy accepted between measured stations.
+        span_scale = max(abs(self.low), abs(self.high))
+        self.roundoff = 128 * math.ulp(span_scale)
+        scale = max(span_scale, *map(abs, self.frame.origin))
+        self.world_roundoff = 128 * math.ulp(scale)
         tip_axis = self.axes[ids[0]]
         if tip_axis is not None:
             box = self.inspect[ids[0]]["bounds_mm"]
@@ -515,7 +520,7 @@ class Stack:
     def _seat(self, line, a, b, previous):
         left, right = self.spans(line, a), self.spans(line, b)
         base = {"segment": line["id"]}
-        if left is None or right is None or self.roundoff > _GUARD:
+        if left is None or right is None or self.world_roundoff > _GUARD:
             return dict(**base, status="unknown", reason="unresolved_bearing")
         if not left or not right:
             return dict(
