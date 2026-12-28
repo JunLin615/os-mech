@@ -7,6 +7,7 @@ from collections import Counter
 
 from . import engine, model, motion
 from ._seating import resolve_seats, verify_seat
+from ._straight_motion import straight_route, swept_gap
 from .errors import KernelError
 from .planning import _approach, _controls, _displacement, _route, _route_summary, _Travel
 
@@ -58,7 +59,16 @@ def _resolve(scene, request):
         obj,
         "group",
         ("moving", "fixed", "approach"),
-        ("removed", "descendants", "direction", "minimum_mm", "segments", "refine", "seats"),
+        (
+            "removed",
+            "descendants",
+            "direction",
+            "minimum_mm",
+            "segments",
+            "refine",
+            "seats",
+            "proof",
+        ),
     )
     direction = obj.get("direction", "assembly")
     if type(direction) is not str or direction not in ("assembly", "removal"):
@@ -68,6 +78,12 @@ def _resolve(scene, request):
     if not math.isfinite(math.hypot(*approach["offset"])):
         raise model.ModelError("invalid_number", "approach", "Unrepresentable travel length")
     controls = _controls(obj)
+    if "proof" in obj:
+        if type(obj["proof"]) is not str or obj["proof"] != "straight":
+            raise model.ModelError("invalid_proof", "proof", "Expected straight")
+        if approach["angle_deg"]:
+            raise model.ModelError("invalid_proof", "approach.angle_deg", "Expected a translation")
+        controls["proof"] = "straight"
     seats = resolve_seats(obj, inventory)
     if seats and controls["minimum_mm"] > 0:
         raise model.ModelError("invalid_limits", "minimum_mm", "Seating requires zero minimum")
@@ -80,24 +96,12 @@ def _resolve(scene, request):
     }, seats
 
 
-def _swept_gap(moving, fixed, approach, noise):
-    """Enclose the whole translational sweep in the box spanning both endpoints."""
-    if approach["angle_deg"]:
-        return 0.0
-    lower = 0.0
-    for i, d in enumerate(approach["offset"]):
-        a, b = moving["min"][i], moving["max"][i]
-        x, y = fixed["min"][i], fixed["max"][i]
-        magnitude = max(1.0, abs(a), abs(b), abs(x), abs(y), abs(d))
-        pad = 2 * engine.CONTACT_GUARD_MM + noise + 64 * math.ulp(magnitude)
-        gap = max(x - (b + max(0.0, d)), (a + min(0.0, d)) - y) - pad
-        if math.isfinite(gap):
-            lower = max(lower, gap)
-    return lower
-
-
-def _path_evidence(result):
-    record = {"method": "motion_bound", **_route_summary(result)}
+def _path_evidence(result, straight):
+    record = {"method": result.get("method", "motion_bound"), **_route_summary(result)}
+    if straight:
+        record["intervals"] = result["intervals"]
+        if "sweep" in result:
+            record["sweep"] = result["sweep"]
     if result["status"] != "pass":
         record["first_unbounded_t"] = min(
             i["t0"] for i in result["intervals"] if i["status"] != "bounded"
@@ -132,6 +136,7 @@ class _Stage:
         self.pose = scene.positions(positions)
         self.frames = scene.frames(self.pose)
         self.approach = criteria["approach"]
+        self.straight = criteria.get("proof") == "straight"
         self.removal = criteria["direction"] == "removal"
         self.controls = {k: criteria[k] for k in ("segments", "refine", "minimum_mm")}
         self.queries = {}
@@ -155,7 +160,7 @@ class _Stage:
                 "errors": errors,
             }
         noise = self.noises[moving] + self.noises[fixed]
-        lower = _swept_gap(self.boxes[moving], self.boxes[fixed], self.approach, noise)
+        lower = swept_gap(self.boxes[moving], self.boxes[fixed], self.approach, noise)
         if not seat and lower > engine.CONTACT_GUARD_MM and lower >= self.controls["minimum_mm"]:
             path = {
                 "method": "swept_bounds",
@@ -166,10 +171,23 @@ class _Stage:
                 "interval_count": 1,
                 "lower_bound_mm": lower,
             }
+            if self.straight:
+                path["intervals"] = [
+                    dict(
+                        t0=0.0,
+                        t1=1.0,
+                        status="bounded",
+                        reason="swept_bounds",
+                        lower_bound_mm=lower,
+                    )
+                ]
         else:
             travel = _Travel(self.shapes[moving], self.approach, noise)
-            result = _route(travel, self.shapes[fixed], self.controls, removal=self.removal)
-            path = _path_evidence(result)
+            if self.straight:
+                result = straight_route(self, travel, fixed, seat)
+            else:
+                result = _route(travel, self.shapes[fixed], self.controls, removal=self.removal)
+            path = _path_evidence(result, self.straight)
             if seat and path["status"] != "fail":
                 try:
                     proof = verify_seat(self, seat, result)
@@ -236,6 +254,18 @@ def evaluate(scene, request, positions):
                     "coverage": "partial",
                     "message": str(exc),
                 }
+            if stage.straight and "path" not in record:
+                reason = record["reason"]
+                record["path"] = {
+                    "method": "unavailable",
+                    "status": "unknown",
+                    "reason": reason,
+                    "coverage": "partial",
+                    "interval_count": 1,
+                    "sample_count": 0,
+                    "first_unbounded_t": 0.0,
+                    "intervals": [dict(t0=0.0, t1=1.0, status="unresolved", reason=reason)],
+                }
             pairs.append({"moving": member, "fixed": obstacle, **record})
     status = motion._status(pairs)
     reason = "nominal_seating_only" if seats else "clear"
@@ -244,7 +274,7 @@ def evaluate(scene, request, positions):
     elif status != "pass":
         reason = next(row["reason"] for row in pairs if row["status"] == status)
     subject = scene.report(positions=stage.pose)
-    return {
+    report = {
         "schema": "os-mech/group-motion-report/1",
         "kind": "group_motion",
         "units": "mm",
@@ -262,3 +292,10 @@ def evaluate(scene, request, positions):
         "status": status,
         "reason": reason,
     }
+    if stage.straight:
+        length = report["travel_mm"] = math.hypot(*stage.approach["offset"])
+        first = report["first_obstruction"]
+        if first:
+            first["possible_from_mm"] = first["possible_from_t"] * length
+            first["witness_mm"] = first["witness_t"] * length
+    return report

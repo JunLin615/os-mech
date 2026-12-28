@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from . import model
+import math
+from copy import copy
+
+from . import engine, model
 from .frames import _triple
 from .mates import _bind, check_mate
+from .planning import _corners
 
 # For nominal contact and face measurements only. Never widen the solid support.
 _WITNESS_MM = 1e-10
+_NORMAL_ROUNDOFF = 2 * math.ulp(1.0)
 
 
 def resolve_seats(obj, inventory):
@@ -58,20 +63,170 @@ def _terminal_only(result, removal):
 
 def _interior(binding, stations):
     """The trim distances in a seats mate also admit edge-only contact."""
-    from OCP.BRepAdaptor import BRepAdaptor_Surface
-    from OCP.ElSLib import ElSLib
-    from OCP.gp import gp_Pnt
-
-    from ._kernel import _occt_errors
-    from ._references import _inside
+    from ._swept_faces import interior
 
     _, _, face, inverse = binding
-    with _occt_errors("seat_trim_failed"):
-        plane = BRepAdaptor_Surface(face.native).Plane()
-        return [
-            _inside(face.native, *ElSLib.Parameters_s(plane, gp_Pnt(*inverse.point(p))))
-            for p in stations
+    return interior(face, inverse, stations)
+
+
+def _select_trims(stage, seat, evidence):
+    """Narrow an ambiguous plane only for this seat, never for a later pair."""
+    from ._swept_faces import interior
+
+    queries = {}
+    for role in ("moving", "fixed"):
+        end = seat[role]
+        status, _ = _bind(stage.scene, stage.frames, end, role, stage.queries)
+        name, datum = end["instance"], end["datum"]
+        key = stage.scene._nodes[name]["part"]
+        original = stage.queries[key]
+        local = queries.setdefault(key, copy(original))
+        if status != "ambiguous":
+            continue
+        _, candidates = original._binding(datum)
+        inverse = stage.frames[name].inverse()
+        matches = [
+            face
+            for face in candidates
+            if face.support["type"] == "plane" and all(interior(face, inverse, seat["stations_mm"]))
         ]
+        evidence.setdefault("trim_selection", {})[role] = {
+            "candidate_count": len(candidates),
+            "interior_matches": len(matches),
+        }
+        if len(matches) == 1:
+            local._matches = {**local._matches, datum: matches}
+    return queries
+
+
+def _world_box(face, frame):
+    from ._surfaces import bounds
+
+    corners = [frame.point(p) for p in _corners(bounds(face.native))]
+    return [(min(values), max(values)) for values in zip(*corners, strict=True)]
+
+
+def _support_faces(stage, end, bound, row, axis, direction, plane):
+    """Cover all possible axial extremes, including faces outside the seat."""
+    from ._swept_faces import advances
+
+    name = end["instance"]
+    frame = stage.frames[name]
+    key = stage.scene._nodes[name]["part"]
+    query = stage.queries[key]
+    datum = query._datums[end["datum"]]
+    anchor = frame.point(datum["point"])
+    row["datum_coordinate_mm"] = anchor[axis]
+    row["normal_residual"] = math.dist(bound[1], direction)
+    if row["normal_residual"] > _NORMAL_ROUNDOFF:
+        return None, "not_outward_normal"
+    if row["datum_coordinate_mm"] != plane:
+        return None, "datum_off_plane"
+
+    faces = []
+    for index, face in enumerate(query._catalog._faces):
+        surface = face.support.copy()
+        for field in ("normal", "axis"):
+            if field in surface:
+                surface[field] = frame.direction(surface[field])
+        if not advances(surface, direction):
+            continue
+        box = _world_box(face, frame)
+        extent = box[axis][1 if direction[axis] > 0 else 0]
+        if face is bound[2]:
+            # Bound the distance of the entire trimmed plane from the common
+            # nominal plane. Do not absorb any axial offset of parallel planes.
+            p, normal = bound[:2]
+            scale = max(1.0, *map(abs, p), *(abs(c) for span in box for c in span))
+            deviation = abs(p[axis] - plane) + math.fsum(
+                abs(normal[i] / normal[axis]) * max(abs(x - p[i]) for x in span)
+                for i, span in enumerate(box)
+                if i != axis
+            )
+            tilted = any(normal[k] for k in range(3) if k != axis)
+            limit = min(_WITNESS_MM, 4 * math.ulp(scale)) if tilted else 0.0
+            anchor_error = abs(
+                math.fsum((q - c) * n for q, c, n in zip(p, anchor, normal, strict=True))
+            )
+            anchor_limit = min(limit, 2 * math.ulp(max(1.0, abs(plane))))
+            row.update(
+                face=index,
+                plane_deviation_bound_mm=deviation,
+                roundoff_limit_mm=limit,
+                anchor_residual_mm=anchor_error,
+                anchor_limit_mm=anchor_limit,
+            )
+            if deviation > limit or anchor_error > anchor_limit:
+                return None, "support_not_established"
+            extent = plane
+        elif surface.get("normal") == tuple(direction):
+            # A trim's edge boxes may protrude by an ulp beyond its own plane.
+            extent = frame.point(surface["point"])[axis]
+        faces.append((index, extent, box))
+    row["facing_count"] = len(faces)
+    if "face" not in row:
+        return None, "support_not_established"
+    return faces, None
+
+
+def _local_support(stage, seat, bindings, support, axis, normal):
+    """Prove axial order or a strictly positive lateral gap for every face pair."""
+    plane = seat["stations_mm"][0][axis]
+    if any(p[axis] != plane for p in seat["stations_mm"]):
+        return "fail", "station_off_plane"
+    support.update(method="opposed_faces", plane_coordinate_mm=plane, normal_limit=_NORMAL_ROUNDOFF)
+    faces = {}
+    for role, side in (("fixed", 1), ("moving", -1)):
+        direction = [side * c for c in normal]
+        faces[role], reason = _support_faces(
+            stage, seat[role], bindings[role], support[role], axis, direction, plane
+        )
+        if reason:
+            return "unknown", reason
+
+    # A lower/upper endpoint of a solid on an axial line lies on one of
+    # these facing patches (or their closure). If the two lines are laterally
+    # close, every such pair must be in order before translating outward.
+    cap = math.inf
+    noise = sum(stage.noises[seat[role]["instance"]] for role in faces)
+    support["lateral_pairs"] = 0
+    for i, upper, a in faces["fixed"]:
+        for j, lower, b in faces["moving"]:
+            if (lower - upper) * normal[axis] >= 0:
+                continue
+            gap = max(max(b[k][0] - a[k][1], a[k][0] - b[k][1]) for k in range(3) if k != axis)
+            scale = max(1.0, *(abs(x) for span in a + b for x in span))
+            gap -= 2 * engine.CONTACT_GUARD_MM + noise + 64 * math.ulp(scale)
+            if not math.isfinite(gap) or gap <= engine.CONTACT_GUARD_MM:
+                support["unresolved_pair"] = {
+                    "fixed_face": i,
+                    "moving_face": j,
+                    "fixed_extent_mm": upper,
+                    "moving_extent_mm": lower,
+                }
+                return "unknown", "support_not_established"
+            support["lateral_pairs"] += 1
+            if gap < cap:
+                cap = gap
+                support["lateral_limit"] = {
+                    "fixed_face": i,
+                    "moving_face": j,
+                    "lower_bound_mm": cap,
+                }
+    travel = abs(stage.approach["offset"][axis])
+    formula = "t * travel_mm" if stage.removal else "(1 - t) * travel_mm"
+    residual = sum(support[role]["plane_deviation_bound_mm"] for role in faces)
+    if residual:
+        support["plane_residual_mm"] = residual
+        formula = f"max(0, {formula} - plane_residual_mm)"
+    support.update(
+        travel_mm=travel,
+        t="(0,1]" if stage.removal else "[0,1)",
+        gap_lower_bound_mm=f"min({formula}, lateral_limit.lower_bound_mm)"
+        if cap < math.inf
+        else formula,
+    )
+    return "pass", "nominal_seating_only"
 
 
 def verify_seat(stage, seat, result):
@@ -88,7 +243,13 @@ def verify_seat(stage, seat, result):
     offset = approach["offset"]
     if approach["angle_deg"] or offset.count(0) != 2:
         return finish("unknown", "unsupported_seat_motion")
-    if not _terminal_only(result, removal):
+    if stage.straight:
+        others = result["samples"][1:] if removal else result["samples"][:-1]
+        if result.get("sweep", {}).get("conflict"):
+            return finish("unknown", "unresolved_sweep_conflict")
+        if endpoint["reason"] != "unresolved_contact" or any(s["status"] != "pass" for s in others):
+            return finish("unknown", "not_endpoint_only")
+    elif not _terminal_only(result, removal):
         return finish("unknown", "not_endpoint_only")
     if (
         endpoint["reason"] != "unresolved_contact"
@@ -102,13 +263,16 @@ def verify_seat(stage, seat, result):
         "relation": "seats",
         "left": seat["fixed"],
         "right": seat["moving"],
-        "tolerance_deg": 0,
+        # Each plane still has to satisfy its own direction and trim-scale
+        # tests. Their normals can differ by the sum of those roundoffs.
+        "tolerance_deg": math.degrees(2 * _NORMAL_ROUNDOFF) if stage.straight else 0,
         "gap_mm": [-_WITNESS_MM, _WITNESS_MM],
         "trim_mm": _WITNESS_MM,
         "stations_mm": seat["stations_mm"],
     }
+    queries = _select_trims(stage, seat, evidence) if stage.straight else stage.queries
     mate = evidence["mate"] = check_mate(
-        stage.scene, stage.pose, stage.frames, rule, "seat", stage.queries
+        stage.scene, stage.pose, stage.frames, rule, "seat", queries
     )
     if mate["status"] != "pass":
         return finish(mate["status"], "seat_mate")
@@ -121,8 +285,10 @@ def verify_seat(stage, seat, result):
     sign = 1 if offset[axis] > 0 else -1
     normal = [sign if i == axis else 0 for i in range(3)]
     support = evidence["support"] = {"axis": "XYZ"[axis], "normal": normal}
+    bindings = {}
     for role, side in (("fixed", 1), ("moving", -1)):
-        _, bound = _bind(stage.scene, stage.frames, seat[role], role, stage.queries)
+        _, bound = _bind(stage.scene, stage.frames, seat[role], role, queries)
+        bindings[role] = bound
         box = stage.boxes[seat[role]["instance"]]
         extent = [box[k][axis] for k in ("min", "max")]
         row = support[role] = {
@@ -132,12 +298,15 @@ def verify_seat(stage, seat, result):
             "support_mm": extent[1 if sign * side > 0 else 0],
             "interior": _interior(bound, seat["stations_mm"]),
         }
-        if row["world_normal"] != [side * c for c in normal]:
+        if not stage.straight and row["world_normal"] != [side * c for c in normal]:
             return finish("unknown", "not_outward_normal")
         if not all(row["interior"]):
             return finish("unknown", "seat_trim_boundary")
-        if abs(row["face_coordinate_mm"] - row["support_mm"]) > _WITNESS_MM:
+        if not stage.straight and abs(row["face_coordinate_mm"] - row["support_mm"]) > _WITNESS_MM:
             return finish("unknown", "support_not_established")
+
+    if stage.straight:
+        return finish(*_local_support(stage, seat, bindings, support, axis, normal))
 
     # Equality is intentional. Even a small crossing may hide an early contact.
     plane = support["fixed"]["support_mm"]
