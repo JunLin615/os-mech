@@ -19,8 +19,8 @@ If the branch moved, keep the evidence with the revision that actually ran.
 
 | Job | Checks |
 | --- | --- |
-| Linux, Python 3.14 | Frozen development environment, pytest, Ruff lint and formatting. This job also runs alone for `focus`. |
-| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs pytest, replays M0 fixtures, builds its own wheel and tests the installed CLI in a fresh environment. |
+| Linux, Python 3.14 | Frozen development environment, separate core and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
+| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds two wheels and tests both installed CLIs in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
 about untested combinations. For a local wheel check, from a checkout with uv installed run
@@ -34,6 +34,10 @@ the wheel with its declared runtime dependencies and runs the installed `os-mech
 the checkout. It checks JSON output, two clearance decisions, a mounting interface edit,
 both insertion paths and STEP exports. It also checks a clipped shell, a wall
 rule, cold and incremental batch results, and a posed observation round trip.
+It reads an installed guide, builds a discovered feature recipe, checks a workflow
+and imports the plate from STEP to measure its volume and recheck its clearance.
+Only then does it install the matching kit, read its bundled skill and check a
+fastener stack and a blocked machining operation.
 It needs package access or a warm uv cache and leaves no release artifacts.
 
 ## Check the result independently

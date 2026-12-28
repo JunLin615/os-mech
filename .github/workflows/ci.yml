@@ -35,8 +35,9 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python 3.14
       - run: uv run --no-sync pytest -q
-      - run: uv run --no-sync ruff check src tests examples benchmarks .github/scripts
-      - run: uv run --no-sync ruff format --check src tests examples benchmarks .github/scripts
+      - run: uv run --no-sync pytest -q kit/tests
+      - run: uv run --no-sync ruff check src tests examples benchmarks kit tools .github/scripts
+      - run: uv run --no-sync ruff format --check src tests examples benchmarks kit tools .github/scripts
 
   flight:
     if: inputs.suite == 'flight'
@@ -63,7 +64,8 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python ${{ matrix.python }}
       - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync pytest -q kit/tests
       - name: Replay original geometry and checks
         run: uv run --no-sync python benchmarks/replay.py
-      - name: Build and exercise the installed wheel outside the checkout
+      - name: Exercise core alone, then the matching kit outside the checkout
         run: uv run --no-sync python .github/scripts/smoke_wheel.py

@@ -1,4 +1,4 @@
-"""Build a wheel, install it outside the checkout and exercise its console script."""
+"""Exercise the installed engine alone before adding its independent kit wheel."""
 
 import json
 import math
@@ -21,7 +21,9 @@ def smoke(work: Path) -> None:
 
     dist = work / "dist"
     uv("build", "--wheel", "--python", sys.executable, "--out-dir", dist, ROOT)
+    uv("build", "--wheel", "--python", sys.executable, "--out-dir", dist, ROOT / "kit")
     (wheel,) = dist.glob("os_mech-*.whl")
+    (kit,) = dist.glob("os_mech_kit-*.whl")
     venv = work / "venv"
     uv("venv", "--python", sys.executable, venv)
     scripts = venv / ("Scripts" if os.name == "nt" else "bin")
@@ -29,8 +31,8 @@ def smoke(work: Path) -> None:
     cli = scripts / ("os-mech.exe" if os.name == "nt" else "os-mech")
     uv("pip", "install", "--python", python, wheel)
 
-    def invoke(*args: str | Path, expected: int = 0) -> dict:
-        result = subprocess.run([cli, *args], cwd=work, env=env, stdout=subprocess.PIPE)
+    def invoke(*args: str | Path, expected: int = 0, executable: Path = cli) -> dict:
+        result = subprocess.run([executable, *args], cwd=work, env=env, stdout=subprocess.PIPE)
         if result.returncode != expected:
             detail = result.stdout.decode("utf-8", errors="replace")[:1200]
             raise RuntimeError(
@@ -44,6 +46,22 @@ def smoke(work: Path) -> None:
 
     invoke("capabilities")
     examples = ROOT / "examples"
+    if not invoke("guide", "audit")["text"].strip():
+        raise ValueError("Missing bundled audit guide")
+    recipe = invoke("describe", "cylinder")
+    cylinder = work / "cylinder.json"
+    cylinder.write_text(json.dumps(recipe["example"]), encoding="utf-8")
+    if invoke("run", cylinder)["volume_mm3"] <= 0:
+        raise ValueError("The discovered feature recipe did not make a solid")
+    result = invoke("task", examples / "agent-workflow.json")
+    outputs = result["outputs"]
+    if (
+        result["status"] != "pass"
+        or outputs["acceptance"] != "pass"
+        or not math.isclose(outputs["gap_mm"], 0.2, abs_tol=1e-7)
+        or not math.isclose(outputs["wall_mm"], 1.5, abs_tol=1e-7)
+    ):
+        raise ValueError("Unexpected result from the isolated workspace workflow")
     run = ("run", examples / "plate.json", "--requirements", examples / "shaft.json")
     step = work / "plate.step"
     nominal = invoke(*run, "--step", step)
@@ -59,6 +77,14 @@ def smoke(work: Path) -> None:
     payload = step.read_bytes().strip()
     if not payload.startswith(b"ISO-10303-21;") or not payload.endswith(b"END-ISO-10303-21;"):
         raise ValueError("Missing STEP header or trailer")
+    replay = work / "imported.json"
+    invoke("import", step, "--out", replay)
+    imported = invoke("run", replay, "--requirements", examples / "shaft.json")
+    expected_volume = 6 * (64 * 40 - math.pi * (11**2 + 4 * 1.7**2))
+    if imported["status"] != "pass" or not math.isclose(
+        imported["volume_mm3"], expected_volume, abs_tol=1e-5
+    ):
+        raise ValueError("The imported plate lost material or clearance")
 
     edit = invoke(
         "diff",
@@ -138,6 +164,33 @@ def smoke(work: Path) -> None:
     )
     if hit["observation_id"] != summary["observation_id"] or not 13 <= hit["point_mm"][0] <= 17:
         raise ValueError("The observation and CAD query disagree on the slide pose")
+
+    uv("pip", "install", "--python", python, kit)
+    uv("pip", "check", "--python", python)
+    kit_cli = scripts / ("os-mech-kit.exe" if os.name == "nt" else "os-mech-kit")
+    kit_examples = ROOT / "kit" / "examples"
+    info = invoke("capabilities", executable=kit_cli)
+    subprocess.run(
+        [
+            python,
+            "-I",
+            "-c",
+            "from importlib.resources import files\nimport sys\n"
+            "data = files('os_mech_kit').joinpath(sys.argv[1]).read_text(encoding='utf-8')\n"
+            "if 'name: os-mech-kit' not in data: raise ValueError('Missing skill')",
+            info["skill_resource"],
+        ],
+        env=env,
+        cwd=work,
+        check=True,
+    )
+    joint = invoke("run", kit_examples / "joint.json", executable=kit_cli)
+    protrusion = next(x for x in joint["checks"] if x["kind"] == "protrusion")
+    if joint["status"] != "pass" or not math.isclose(protrusion["actual_mm"], 1.2):
+        raise ValueError("Unexpected fastener stack or access result")
+    blocked_cut = invoke("run", kit_examples / "blocked.json", expected=1, executable=kit_cli)
+    if blocked_cut["status"] != "fail":
+        raise ValueError("The holder obstruction was missed")
 
 
 if __name__ == "__main__":
