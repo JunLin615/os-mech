@@ -44,6 +44,10 @@ approval, compliance, fit class or allowable loads follows from these nominal mo
 | [608, NTN](https://eshop.ntn-snr.com/en/product/608-NTN/608) | 8 bore, 22 outside, 7 wide | Occupied annular envelope including voids |
 | [LCM095G-03-S, Lee Spring](https://www.leespring.com/product/compression-spring-lcm095g03s-stainless-steel) | 11.99 outside, 0.94 wire, 19 free, 4.55 solid, 4.66 total turns, 1.874 N/mm | Annular envelope or open, uniformly pitched wire. Actual end coils are squared and ground. |
 
+The [internal hex fixture](drivers.md) takes socket depth, phase, driver dimensions
+and fit limits from the caller. No drive depth or tool tolerance is inferred from
+a thread designation or from the catalog's across-flats dimension.
+
 The joint fixture uses a washer below the plate. A 20 mm screw extends
 20 − 12 − 1.6 − 5.2 = 1.2 mm beyond the nut. The catalog sources have different
 material and product specifications. Select compatible components separately.

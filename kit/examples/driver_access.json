@@ -1,0 +1,65 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "driver_access",
+  "args": {
+    "assembly": {
+      "schema": "os-mech/assembly/1",
+      "units": "mm",
+      "parts": {
+        "screw": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [
+            {
+              "id": "blank", "op": "revolve",
+              "profile": [[0, -12], [1.5, -12], [1.5, 0], [2.75, 0], [2.75, 3], [0, 3]]
+            },
+            {
+              "id": "bit", "op": "extrude", "z": 1.5, "height": 2,
+              "profile": [
+                [1.4433756729740645, 0], [0.7216878364870323, 1.25],
+                [-0.7216878364870323, 1.25], [-1.4433756729740645, 0],
+                [-0.7216878364870323, -1.25], [0.7216878364870323, -1.25]
+              ]
+            },
+            {"id": "socket", "op": "cut", "left": "blank", "right": "bit"}
+          ],
+          "result": "socket"
+        },
+        "guard": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [{"id": "block", "op": "box", "origin": [2, -1, 5], "size": [2, 2, 4]}],
+          "result": "block"
+        }
+      },
+      "instances": [{"id": "bolt", "part": "screw"}, {"id": "guard", "part": "guard"}]
+    },
+    "target": "bolt",
+    "item": {
+      "kind": "cap_screw",
+      "name": "M3 fixture",
+      "source": "Illustrative dimensions in driver_access.json",
+      "designation": "M3x0.5",
+      "length_mm": 12,
+      "head_mm": 5.5,
+      "head_height_mm": 3,
+      "socket_af_mm": 2.5
+    },
+    "socket_depth_mm": 1.5,
+    "driver": {
+      "bit_af_mm": 2.42,
+      "tip_length_mm": 1.6,
+      "extension_mm": 3.2,
+      "reach_mm": 11.4,
+      "holder_mm": 12,
+      "holder_height_mm": 73
+    },
+    "insertion_mm": 1.3,
+    "travel_mm": 4,
+    "minimum_engagement_mm": 1.2,
+    "maximum_af_gap_mm": 0.08,
+    "minimum_mm": 0.01
+  }
+}

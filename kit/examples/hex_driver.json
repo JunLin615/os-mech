@@ -1,0 +1,13 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "hex_driver",
+  "args": {
+    "bit_af_mm": 2.42,
+    "tip_length_mm": 1.6,
+    "extension_mm": 3.2,
+    "reach_mm": 11.4,
+    "holder_mm": 12,
+    "holder_height_mm": 73
+  }
+}

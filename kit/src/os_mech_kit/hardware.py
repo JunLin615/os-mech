@@ -7,7 +7,19 @@ from copy import deepcopy
 
 from os_mech import Frame
 
-from ._base import choice, design, fields, frame_of, invalid, name, packet, positive, tube, turn
+from ._base import (
+    choice,
+    design,
+    fields,
+    frame_of,
+    invalid,
+    name,
+    number,
+    packet,
+    positive,
+    tube,
+    turn,
+)
 from ._data import HARDWARE, REVISIONS
 from .threads import thread
 
@@ -38,7 +50,15 @@ def _item(item):
     return name(item["name"], "item.name"), deepcopy(item), None
 
 
-def _screw(spec, frame):
+def _hex_prism(label, af, z, height, phase=0):
+    radius = af / math.sqrt(3)
+    start = math.radians(math.remainder(phase, 360))
+    angles = (start + k * math.pi / 3 for k in range(6))
+    profile = [[radius * math.cos(a), radius * math.sin(a)] for a in angles]
+    return {"id": label, "op": "extrude", "profile": profile, "z": z, "height": height}
+
+
+def _screw(spec, frame, socket_depth, phase):
     info = thread(spec["designation"])
     r, h = info["major_mm"] / 2, spec["head_mm"] / 2
     length = spec["length_mm"]
@@ -58,11 +78,36 @@ def _screw(spec, frame):
             invalid("item.length_mm", "Head consumes the entire shank")
         profile = [[0, -length], [r, -length], [r, -depth], [h, 0], [0, 0]]
         origin = "top plane, length includes head"
-    return turn(profile, frame=frame), {
+    extra = {
         "thread": info,
         "reference": origin,
         "omitted": ["socket recess", "threads", "edge breaks"],
     }
+    if socket_depth is None:
+        return turn(profile, frame=frame), extra
+
+    depth = positive(socket_depth, "socket_depth_mm")
+    head = spec["head_height_mm"]
+    if not 0 < head - depth < head:
+        invalid("socket_depth_mm", "A blind socket must end inside the head")
+    af = spec["socket_af_mm"]
+    # Extend past the top face. Only the floor determines the depth of the cut.
+    body = design(
+        *turn(profile)["features"],
+        _hex_prism("recess", af, head - depth, head, phase),
+        {"id": "screw", "op": "cut", "left": "solid", "right": "recess"},
+        frame=frame,
+    )
+    extra["socket"] = {
+        "kind": "internal_hex",
+        "af_mm": af,
+        "depth_mm": depth,
+        "depth_origin": "caller",
+        "phase_deg": phase,
+        "floor_z_mm": head - depth,
+    }
+    extra["omitted"].remove("socket recess")
+    return body, extra
 
 
 def _nut(spec, frame):
@@ -71,9 +116,8 @@ def _nut(spec, frame):
     if af <= 2 * r:
         invalid("item.af_mm", "Across flats must exceed the bore diameter")
     a = af / math.sqrt(3)
-    profile = [[a * math.cos(k * math.pi / 3), a * math.sin(k * math.pi / 3)] for k in range(6)]
     body = design(
-        {"id": "hex", "op": "extrude", "profile": profile, "z": 0, "height": h},
+        _hex_prism("hex", af, 0, h),
         {"id": "bore", "op": "cylinder", "origin": [0, 0, 0], "radius": r, "height": h},
         {"id": "nut", "op": "cut", "left": "hex", "right": "bore"},
         frame=frame,
@@ -144,15 +188,30 @@ def _spring(spec, installed, detail, frame):
     return body, extra
 
 
-def hardware(item, *, installed_mm=None, detail="envelope", frame=None):
-    """Make one OS Mech design. A washer, bearing, nut or spring starts at local Z=0."""
+def hardware(
+    item,
+    *,
+    installed_mm=None,
+    detail="envelope",
+    frame=None,
+    socket_depth_mm=None,
+    socket_phase_deg=0,
+):
+    """Make one design. Supply socket_depth_mm to cut a flat-bottomed hex in a cap screw."""
     key, spec, revision = _item(item)
     kind = spec["kind"]
     choice(detail, ("envelope", "wire"), "detail")
     if kind != "spring" and (installed_mm is not None or detail != "envelope"):
         invalid("item", "Only springs accept installed_mm or wire detail")
+    phase = number(socket_phase_deg, "socket_phase_deg")
+    if socket_depth_mm is not None:
+        if kind != "cap_screw":
+            invalid("socket_depth_mm", "Only cap screws accept an internal hex")
+        detail = "internal_hex"
+    elif phase:
+        invalid("socket_phase_deg", "A socket phase requires socket_depth_mm")
     if kind in ("cap_screw", "flat_screw"):
-        body, extra = _screw(spec, frame)
+        body, extra = _screw(spec, frame, socket_depth_mm, phase)
     elif kind == "nut":
         body, extra = _nut(spec, frame)
     elif kind == "spring":

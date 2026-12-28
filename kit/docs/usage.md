@@ -124,6 +124,11 @@ extend from the under-head plane toward −Z. Flat screws extend from the head t
 and extend along +Z. Rotational placement follows the frame. See
 [model simplifications](sources.md#hardware-dimensions) before checking tight fits.
 
+Cap screws have a solid head by default. For a blind internal hex, supply
+`socket_depth_mm` and optionally `socket_phase_deg` to `hardware`. Use
+[`hex_driver` and `driver_access`](drivers.md) to check insertion into an installed
+socket. The through-bolt and group checks retain their external tool envelopes.
+
 ```python
 from os_mech_kit import hardware
 
