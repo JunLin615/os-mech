@@ -13,8 +13,11 @@ from .interfaces import Query
 CONTACT_GUARD_MM = 1e-6
 
 
-def _identity(data: dict) -> str:
-    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+def _identity(data: object) -> str:
+    try:
+        encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise model.ModelError("invalid_type", "$", "Expected finite JSON data") from exc
     return "sha256:" + hashlib.sha256(encoded.encode("ascii")).hexdigest()
 
 

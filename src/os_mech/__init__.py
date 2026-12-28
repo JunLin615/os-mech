@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from .assembly import Assembly
+from .audit import audit
 from .batch import evaluate_batch
 from .cache import FeatureCache
 from .engine import Part, build, capabilities
@@ -11,9 +12,11 @@ from .frames import Frame
 from .isolation import IsolatedWorker, WorkerError
 from .model import ModelError, loads
 from .parameters import resolve_parameters
+from .planning import check_tool, plan_assembly
 from .project import compile_project, evaluate, explain, instantiate
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
+from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
 
 if TYPE_CHECKING:
@@ -40,10 +43,12 @@ __all__ = [
     "Revision",
     "WorkerError",
     "array_frames",
+    "audit",
     "body_assembly",
     "build",
     "build_bodies",
     "capabilities",
+    "check_tool",
     "compare",
     "compile_project",
     "evaluate",
@@ -54,7 +59,9 @@ __all__ = [
     "material_intervals",
     "observe",
     "pick",
+    "plan_assembly",
     "resolve_parameters",
     "revision",
     "section",
+    "solve_sketch",
 ]

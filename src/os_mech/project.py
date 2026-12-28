@@ -32,6 +32,10 @@ def _bind(value, params, profiles, path, depth=0):
         }
     if type(value) in (list, tuple):
         return [_bind(v, params, profiles, f"{path}[{i}]", depth + 1) for i, v in enumerate(value)]
+    if type(value) in (int, float):
+        model._literal(value, path)
+    elif value is not None and type(value) not in (bool, str):
+        raise model.ModelError("invalid_type", path, "Expected a JSON value")
     return value
 
 

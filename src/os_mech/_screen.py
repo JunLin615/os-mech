@@ -1,0 +1,133 @@
+"""Boundary topology and straight stock intervals. Never infer global thickness from samples."""
+
+import math
+from itertools import product
+
+from OCP.BRep import BRep_Tool
+from OCP.BRepClass3d import BRepClass3d
+from OCP.BRepGProp import BRepGProp
+from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher
+from OCP.GProp import GProp_GProps
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_SHELL
+from OCP.TopExp import TopExp
+from OCP.TopoDS import TopoDS
+
+from ._kernel import _occt_errors
+from ._surfaces import bounds, describe
+from .errors import KernelError
+from .sections import material_intervals
+
+
+def _unique(shape, kind):
+    indices = IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher()
+    TopExp.MapShapes_s(shape, kind, indices)
+    for i in range(1, indices.Extent() + 1):
+        yield indices.FindKey(i)
+
+
+def topology(part, minimum):
+    with _occt_errors("topology_failed"):
+        outer = BRepClass3d.OuterShell_s(TopoDS.Solid(part._shape))
+        if outer.IsNull():
+            raise KernelError("no_outer_shell", "Cannot identify the exterior shell")
+        voids = [
+            bounds(shell) for shell in _unique(part._shape, TopAbs_SHELL) if not shell.IsSame(outer)
+        ]
+        shortest = None
+        short = []
+        for shape in _unique(part._shape, TopAbs_EDGE):
+            edge = TopoDS.Edge(shape)
+            if BRep_Tool.Degenerated_s(edge):
+                continue
+            properties = GProp_GProps()
+            BRepGProp.LinearProperties_s(edge, properties)
+            length = properties.Mass()
+            if not math.isfinite(length) or length <= 0:
+                raise KernelError("invalid_edge", "Unexpected edge length")
+            if shortest is None or length < shortest["length_mm"] or length < minimum:
+                item = {"length_mm": length, "bounds_mm": bounds(edge)}
+                if shortest is None or length < shortest["length_mm"]:
+                    shortest = item
+                if length < minimum:
+                    short.append(item)
+        return {"cavities": voids, "shortest_edge": shortest, "short_edges": short}
+
+
+def _directions(data, grid):
+    # A blind pocket's planar bottom leads directly to a useful witness even when
+    # a uniform grid misses its footprint. Cylinder diameters probe narrow webs.
+    for face in data["faces"]:
+        if face["type"] == "plane":
+            yield face["centroid_mm"], face["normal"]
+        if face["type"] == "cylinder":
+            from .frames import _cross, _unit
+
+            axis = face["axis"]
+            basis = [0.0, 0.0, 0.0]
+            basis[min(range(3), key=lambda i: abs(axis[i]))] = 1.0
+            u = _unit(_cross(axis, basis))
+            v = _unit(_cross(axis, u))
+            dot = sum(
+                (x - y) * z
+                for x, y, z in zip(face["centroid_mm"], face["point"], axis, strict=True)
+            )
+            center = [c + dot * d for c, d in zip(face["point"], axis, strict=True)]
+            for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)):
+                yield center, _unit(tuple(a * x + b * y for x, y in zip(u, v, strict=True)))
+    low, high = data["bounds_mm"]["min"], data["bounds_mm"]["max"]
+    for i in range(3):
+        j, k = (i + 1) % 3, (i + 2) % 3
+        vector = [0.0, 0.0, 0.0]
+        vector[i] = 1.0
+        for a, b in product(range(grid), repeat=2):
+            point = [(x + y) * 0.5 for x, y in zip(low, high, strict=True)]
+            point[j] = low[j] + (high[j] - low[j]) * (a + 0.5) / grid
+            point[k] = low[k] + (high[k] - low[k]) * (b + 0.5) / grid
+            yield point, vector
+
+
+def walls(part, minimum, grid, budget):
+    data = describe(part._shape)
+    box = data["bounds_mm"]
+    length = math.dist(box["min"], box["max"]) + 1.0
+    errors = {}
+    violations = []
+    best = None
+    seen = set()
+    count = 0
+    exhausted = False
+    for point, direction in _directions(data, grid):
+        a, b = (
+            [p + d * length * sign for p, d in zip(point, direction, strict=True)]
+            for sign in (-1, 1)
+        )
+        key = tuple(sorted((tuple(a), tuple(b))))
+        if key in seen:
+            continue
+        if len(seen) >= budget:
+            exhausted = True
+            break
+        seen.add(key)
+        probe = material_intervals(part, a, b)
+        if probe["status"] == "unknown":
+            reason = probe["reason"]
+            errors[reason] = errors.get(reason, 0) + 1
+            continue
+        for span in probe["intervals"]:
+            count += 1
+            if best is None or span["thickness_mm"] < best["thickness_mm"]:
+                best = span
+            if minimum - span["thickness_mm"] > min(1e-9, 1e-12 * minimum):
+                violations.append(span)
+    status = "fail" if violations else ("unknown" if exhausted or not count or errors else "pass")
+    return {
+        "scope": "sampled_chords",
+        "status": status,
+        "minimum_mm": minimum,
+        "lines": len(seen),
+        "interval_count": count,
+        "unresolved": errors,
+        "truncated": exhausted,
+        "thinnest": best,
+        "violations": violations,
+    }
