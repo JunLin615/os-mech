@@ -38,9 +38,29 @@ def capabilities() -> dict:
         "probe": "os-mech/material-intervals/1",
         "placement": {"optional_field": "frame", "axes": ["origin", "x", "z"]},
         "datums": ["plane", "cylinder"],
-        "queries": ["inspect", "diff", "section", "probe"],
+        "queries": ["inspect", "diff", "section", "probe", "observe", "pick"],
+        "batch": {
+            "schema": "os-mech/batch/1",
+            "report": "os-mech/batch-report/1",
+            "summary": "os-mech/batch-summary/1",
+            "candidate_fields": ["id", "overrides"],
+            "defaults": {
+                "isolated": True,
+                "max_features": 256,
+                "timeout_s": 30.0,
+                "max_output_bytes": 8388608,
+            },
+            "status_priority": ["error", "fail", "unknown", "pass", "not_run"],
+        },
+        "observation": {
+            "schema": "os-mech/observation/1",
+            "summary": "os-mech/observation-summary/1",
+            "pick": "os-mech/pick/1",
+            "subjects": ["part", "assembly"],
+            "defaults": {"deflection_mm": 0.05, "angle_deg": 15},
+        },
         "contact_guard_mm": CONTACT_GUARD_MM,
-        "exports": ["step"],
+        "exports": ["step", "observation"],
         "assembly": {
             "schema": "os-mech/assembly/1",
             "requirements": "os-mech/assembly-requirements/1",
@@ -78,7 +98,11 @@ def _check(shape: Any, check: dict) -> dict:
             "status": "unknown",
             "error": {"code": exc.code, "feature": exc.feature, "message": str(exc)},
         }
-    reason = _verdict(measurement, minimum)
+    return _clearance_result(record, measurement)
+
+
+def _clearance_result(record: dict, measurement: dict) -> dict:
+    reason = _verdict(measurement, record["minimum_mm"])
     return {
         **record,
         **measurement,

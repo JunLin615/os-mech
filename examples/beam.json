@@ -1,0 +1,20 @@
+{
+  "schema": "example/straight-segments/1",
+  "units": "mm",
+  "source": {"id": "synthetic-beam", "revision": "r1"},
+  "scope": {
+    "kind": "listed_straight_segments",
+    "stations_mm": [0, 8],
+    "sample_ids": ["A", "B", "C"]
+  },
+  "frame": {
+    "origin": [40, -12, 8],
+    "x": [0.8, -0.6, 0],
+    "z": [0.36, 0.48, 0.8]
+  },
+  "segments": [
+    {"id": "A", "start": [3, 4, 0], "end": [6, 8, 8]},
+    {"id": "B", "start": [-4, 0, 0], "end": [-11, 0, 8]},
+    {"id": "C", "start": [1, -2, 0], "end": [-1, 2, 8]}
+  ]
+}

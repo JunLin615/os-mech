@@ -35,8 +35,8 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python 3.14
       - run: uv run --no-sync pytest -q
-      - run: uv run --no-sync ruff check src tests benchmarks .github/scripts
-      - run: uv run --no-sync ruff format --check src tests benchmarks .github/scripts
+      - run: uv run --no-sync ruff check src tests examples benchmarks .github/scripts
+      - run: uv run --no-sync ruff format --check src tests examples benchmarks .github/scripts
 
   flight:
     if: inputs.suite == 'flight'

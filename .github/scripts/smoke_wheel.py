@@ -31,12 +31,15 @@ def smoke(work: Path) -> None:
 
     def invoke(*args: str | Path, expected: int = 0) -> dict:
         result = subprocess.run([cli, *args], cwd=work, env=env, stdout=subprocess.PIPE)
-        print(result.stdout.decode("utf-8"))
         if result.returncode != expected:
-            raise RuntimeError(f"Expected exit {expected}, got {result.returncode} for {args}")
+            detail = result.stdout.decode("utf-8", errors="replace")[:1200]
+            raise RuntimeError(
+                f"Expected exit {expected}, got {result.returncode} for {args}: {detail}"
+            )
         data = json.loads(result.stdout)
         if not isinstance(data, dict) or not data:
             raise ValueError("Expected a nonempty JSON object")
+        print(args[0], data.get("schema"), data.get("status"), data.get("counts", ""))
         return data
 
     invoke("capabilities")
@@ -85,6 +88,56 @@ def smoke(work: Path) -> None:
         or b"NEXT_ASSEMBLY_USAGE_OCCURRENCE" not in pose.read_bytes()
     ):
         raise ValueError("Expected two distinct insertion results and a posed assembly STEP")
+
+    shell = examples / "housing.json"
+    rules = examples / "rules" / "production.json"
+    thin = invoke("run", shell, "--requirements", rules, expected=1)
+    thick = invoke("run", shell, "--requirements", rules, "--set", "wall=3")
+    cut = invoke("section", shell, "--z", "8")
+    if (
+        thin["checks"][0]["reason"] != "wall_too_thin"
+        or thick["status"] != "pass"
+        or cut["design_id"] != thin["design_id"]
+        or not math.isclose(cut["area_mm2"], 239.5880423813, abs_tol=1e-6)
+    ):
+        raise ValueError("Unexpected wall assessment or section area")
+
+    candidates = (
+        "batch",
+        examples / "plate.json",
+        examples / "bores.json",
+        "--requirements",
+        examples / "shaft.json",
+    )
+    warm = invoke(*candidates, expected=1)
+    cold = invoke(*candidates, "--cold", "--in-process", expected=1)
+    statuses = [row["status"] for row in warm["results"]]
+    if statuses != ["pass", "fail", "fail", "unknown", "pass", "pass"]:
+        raise ValueError("Unexpected candidate decisions")
+    for a, b in zip(warm["results"], cold["results"], strict=True):
+        if a.get("report") != b.get("report") or a.get("error") != b.get("error"):
+            raise ValueError(f"Rebuild disagrees on {a['id']}")
+    if len(warm["results"][4]["cache"]["reused"]) != 11:
+        raise ValueError("Failed candidates disturbed the worker cache")
+
+    packet = work / "posed.mesh.json"
+    target = (examples / "slider.json", "--position", "slide=15")
+    summary = invoke("observe", *target, "--out", packet)
+    hit = invoke(
+        "pick",
+        *target,
+        packet,
+        "--instance",
+        "slide",
+        "--triangle",
+        "0",
+        "--weights",
+        "0.2",
+        "0.3",
+        "0.5",
+    )
+    if hit["observation_id"] != summary["observation_id"] or not 13 <= hit["point_mm"][0] <= 17:
+        raise ValueError("The observation and CAD query disagree on the slide pose")
 
 
 if __name__ == "__main__":

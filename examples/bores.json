@@ -1,0 +1,12 @@
+{
+  "schema": "os-mech/batch/1",
+  "units": "mm",
+  "candidates": [
+    {"id": "reference", "overrides": {"bore": 11}},
+    {"id": "tight", "overrides": {"bore": 10.8}},
+    {"id": "interference", "overrides": {"bore": 10}},
+    {"id": "empty", "overrides": {"bore": 100}},
+    {"id": "recovered", "overrides": {"bore": 11}},
+    {"id": "wider", "overrides": {"bore": 11.5}}
+  ]
+}

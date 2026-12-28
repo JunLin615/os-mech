@@ -11,6 +11,11 @@ build/
 out/
 /plate.step
 /out-barrel.step
+/barrel.step
+/two-sleeves.step
+/results.json
+/cold.json
+/mesh.json
 .env
 .env.*
 AGENTS.local.md

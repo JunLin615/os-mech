@@ -62,6 +62,10 @@ def wall_check(part: Part, check: dict) -> dict:
     from .sections import material_intervals
 
     probe = material_intervals(part, check["start"], check["end"])
+    return _wall_result(check, probe)
+
+
+def _wall_result(check: dict, probe: dict) -> dict:
     record = {**check, "measurement": probe}
     if probe["status"] == "unknown":
         return {**record, "status": "unknown", "reason": probe["reason"]}

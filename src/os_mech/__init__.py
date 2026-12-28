@@ -1,25 +1,49 @@
 """OS Mech, a headless mechanical design engine."""
 
+from typing import TYPE_CHECKING
+
 from .assembly import Assembly
+from .batch import evaluate_batch
+from .cache import FeatureCache
 from .engine import Part, build, capabilities
 from .errors import KernelError
 from .frames import Frame
+from .isolation import IsolatedWorker, WorkerError
 from .model import ModelError, loads
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
 
+if TYPE_CHECKING:
+    from .observation import observe, pick
+
+
+def __getattr__(name: str):
+    # Construction and verification remain usable without loading the observer.
+    if name in ("observe", "pick"):
+        from . import observation
+
+        return getattr(observation, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 __all__ = [
     "Assembly",
+    "FeatureCache",
     "Frame",
+    "IsolatedWorker",
     "KernelError",
     "ModelError",
     "Part",
     "Revision",
+    "WorkerError",
     "build",
     "capabilities",
     "compare",
+    "evaluate_batch",
     "loads",
     "material_intervals",
+    "observe",
+    "pick",
     "revision",
     "section",
 ]
