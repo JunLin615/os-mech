@@ -65,6 +65,30 @@ def test_every_operation_resolves_to_independent_plain_data():
             "source": "out",
             "frame": {"origin": [1, 2, 3], "x": [1, 0, 0], "z": [0, 0, 1]},
         },
+        {
+            "id": "loft",
+            "op": "loft",
+            "ruled": True,
+            "sections": [
+                {"z": 0, "profile": [[0, 0], [2, 0], [0, 1]]},
+                {"z": 5, "profile": [[0, 0], [2, 0], [0, 2]]},
+            ],
+        },
+        {
+            "id": "pipe",
+            "op": "sweep",
+            "profile": [[0, 0], [2, 0], [0, 1]],
+            "path": {"start": [0, 0, 0], "segments": [{"line": [0, 0, 5]}]},
+        },
+        {
+            "id": "wall",
+            "op": "shell",
+            "source": "body",
+            "thickness": 0.2,
+            "openings": [{"type": "plane", "point": [0, 0, 5], "normal": [0, 0, 1]}],
+        },
+        {"id": "round", "op": "fillet", "source": "body", "edges": [[0, 0, 3]], "radius": 0.1},
+        {"id": "bevel", "op": "chamfer", "source": "body", "edges": [[0, 0, 3]], "distance": 0.1},
     )
     source = design(parameters={"width": 3, "offset": -1}, features=features, result="out")
     original = deepcopy(source)

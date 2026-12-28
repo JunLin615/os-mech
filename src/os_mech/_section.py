@@ -20,10 +20,13 @@ from OCP.GeomAbs import (
     GeomAbs_BezierCurve,
     GeomAbs_BSplineCurve,
     GeomAbs_Circle,
+    GeomAbs_Cone,
     GeomAbs_Cylinder,
     GeomAbs_Ellipse,
     GeomAbs_Line,
     GeomAbs_Plane,
+    GeomAbs_Sphere,
+    GeomAbs_Torus,
 )
 from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
 from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Vec
@@ -120,6 +123,36 @@ def _cutting_face(shape, frame: Frame, inverse: Frame):
                 and _distance(cutter, node) <= _GUARD
             ):
                 raise KernelError("tangent_section", "Section grazes a cylindrical face")
+        elif surface.GetType() == GeomAbs_Sphere:
+            sphere = surface.Sphere()
+            if (
+                abs(plane.Distance(sphere.Location()) - sphere.Radius()) <= _GUARD
+                and _distance(cutter, node) <= _GUARD
+            ):
+                raise KernelError("tangent_section", "Section grazes a spherical face")
+        elif surface.GetType() == GeomAbs_Torus:
+            torus = surface.Torus()
+            axis = torus.Axis().Direction()
+            # Critical signed heights of a torus along the cutting normal are
+            # ± the projected major radius ± the rolling circle radius. An
+            # internal cavity can disappear while a surrounding section survives.
+            tilt = math.hypot(*gp_Vec(normal).Crossed(gp_Vec(axis)).Coord())
+            major, minor = torus.MajorRadius() * tilt, torus.MinorRadius()
+            height = plane.Distance(torus.Location())
+            if (
+                min(abs(height - level) for level in (major + minor, abs(major - minor))) <= _GUARD
+                and _distance(cutter, node) <= _GUARD
+            ):
+                raise KernelError("tangent_section", "Section grazes a toroidal face")
+        elif surface.GetType() == GeomAbs_Cone:
+            cone = surface.Cone()
+            if (
+                plane.Distance(cone.Apex()) <= _GUARD
+                and abs(abs(normal.Dot(cone.Axis().Direction())) - abs(math.sin(cone.SemiAngle())))
+                <= 1e-10
+                and _distance(cutter, node) <= _GUARD
+            ):
+                raise KernelError("tangent_section", "Section grazes a conical face")
     return cutter
 
 

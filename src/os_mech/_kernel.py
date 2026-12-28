@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from io import BytesIO
 
-from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Check, BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
@@ -105,6 +105,14 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op in ("shell", "fillet", "chamfer"):
+        from ._finishing import make
+
+        return make(feature, shapes[feature["source"]])
+    if op in ("loft", "sweep") or isinstance(feature.get("profile"), dict):
+        from ._forming import make
+
+        return make(feature)
     if op == "transform":
         return shapes[feature["source"]]
     if op == "box":
@@ -128,6 +136,12 @@ def _evaluate(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
         solids = list(_solids(shape))
         if len(solids) != 1:
             raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
+        if feature["op"] in ("loft", "sweep", "shell", "fillet", "chamfer") or isinstance(
+            feature.get("profile"), dict
+        ):
+            # Topological validity alone can miss swept sections folding over the bend centre.
+            if not BRepAlgoAPI_Check(solids[0], True, True).IsValid():
+                raise KernelError("invalid_geometry", "Solid failed the Boolean suitability check")
         volume(solids[0])
         return solids[0]
 

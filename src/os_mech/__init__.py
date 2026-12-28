@@ -6,6 +6,7 @@ from .errors import KernelError
 from .frames import Frame
 from .model import ModelError, loads
 from .revisions import Revision, compare, revision
+from .sections import material_intervals, section
 
 __all__ = [
     "Assembly",
@@ -18,5 +19,7 @@ __all__ = [
     "capabilities",
     "compare",
     "loads",
+    "material_intervals",
     "revision",
+    "section",
 ]

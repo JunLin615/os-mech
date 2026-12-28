@@ -31,10 +31,14 @@ def capabilities() -> dict:
         "report": "os-mech/report/1",
         "units": "mm",
         "operations": {op: list(fields) for op, fields in model.OPERATIONS.items()},
-        "checks": ["clearance", "interface"],
+        "checks": ["clearance", "interface", "wall"],
+        "rules": "os-mech/rules/1",
+        "profiles": ["polygon", "line", "arc"],
+        "section": "os-mech/section/1",
+        "probe": "os-mech/material-intervals/1",
         "placement": {"optional_field": "frame", "axes": ["origin", "x", "z"]},
         "datums": ["plane", "cylinder"],
-        "queries": ["inspect", "diff"],
+        "queries": ["inspect", "diff", "section", "probe"],
         "contact_guard_mm": CONTACT_GUARD_MM,
         "exports": ["step"],
         "assembly": {
@@ -117,14 +121,21 @@ class Part:
         if datums and query is None:
             query = Query(self._shape, datums)
         criteria_id = None
+        pack = {}
         if requirements is not None:
             criteria = model.resolve_requirements(requirements)
             criteria_id = _identity(criteria)
+            if criteria["schema"] == "os-mech/rules/1":
+                pack["rules"] = {key: value for key, value in criteria.items() if key != "checks"}
             for check in criteria["checks"]:
                 if check["kind"] == "interface":
                     if query is None:
                         query = Query(self._shape, datums)
                     checks.append(query.check(check))
+                elif check["kind"] == "wall":
+                    from .rules import wall_check
+
+                    checks.append(wall_check(self, check))
                 else:
                     checks.append(_check(self._shape, check))
         statuses = {c["status"] for c in checks}
@@ -139,6 +150,7 @@ class Part:
             "parameters": self._design["parameters"].copy(),
             "volume_mm3": self.volume_mm3,
             "checks": checks,
+            **pack,
             **({"datums": query.inspect()} if datums else {}),
         }
 

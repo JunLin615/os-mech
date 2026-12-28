@@ -11,6 +11,8 @@ os-mech run DESIGN [--requirements REQUIREMENTS] [--set NAME=NUMBER]... [--step 
 os-mech inspect DESIGN [--set NAME=NUMBER]...
 os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
 os-mech assembly MODEL [--requirements CHECKS] [--position INSTANCE=NUMBER]... [--step NEW_FILE]
+os-mech section DESIGN (--z NUMBER | --plane FRAME) [--deflection-mm NUMBER] [--set NAME=NUMBER]...
+os-mech probe DESIGN --start X Y Z --end X Y Z [--set NAME=NUMBER]...
 ```
 
 `python -m os_mech` has the same interface. Run `capabilities` for the installed schema
@@ -38,6 +40,11 @@ optional `feature`. A failed requirement is an ordinary report.
 the unchecked report. `diff` compares a base to a candidate. Omit `AFTER` to edit
 the base. Overrides apply only to the candidate. The exit status reflects its
 verification. For automatic recovery after a failed edit see [revisions](revisions.md).
+
+[Sections and probes](sections.md) return measurements with status `ok` or
+`empty` and exit 0. A contact or incomplete measurement can give `unknown` and
+exit 3. Use exactly one of `--z` for a plane parallel to XY or `--plane` for a
+literal frame file. Supply the two ends of a probe in world coordinates.
 
 ## Design
 
@@ -73,8 +80,13 @@ finite positive volume. Empty or disconnected results cannot serve as a feature.
 | --- | --- | --- |
 | `box` | `origin`, `size` | Minimum XYZ corner and three positive side lengths along the local axes |
 | `cylinder` | `origin`, `radius`, `height` | Lower centre XYZ, positive radius and positive height along +Z |
-| `extrude` | `profile`, `z`, `height` | Polygon of XY pairs at the given Z, swept along +Z by a positive height |
-| `revolve` | `profile` | Full revolution of a polygon of [radius, Z] pairs about local Z. Radii must be nonnegative |
+| `extrude` | `profile`, `z`, `height` | XY profile at the given Z, swept along +Z by a positive height |
+| `revolve` | `profile` | Full revolution of a [radius, Z] profile about local Z. Radii must be nonnegative |
+| `loft` | `sections`, `ruled` | Join ordered, parallel sections with straight or smooth generators |
+| `sweep` | `profile`, `path` | Transport an XY profile along an open tangent path starting along +Z |
+| `shell` | `source`, `openings`, `thickness` | Offset inward while opening the indicated planar faces |
+| `fillet` | `source`, `edges`, `radius` | Round edges selected by points on the source |
+| `chamfer` | `source`, `edges`, `distance` | Apply equal setbacks on the faces meeting at selected edges |
 | `cut` | `left`, `right` | Subtract right from left |
 | `fuse` | `left`, `right` | Union |
 | `common` | `left`, `right` | Volumetric intersection |
@@ -86,8 +98,9 @@ result first, then place that result. For Boolean operations the input features 
 already been placed. The optional top-level `datums` object selects surfaces on the
 final solid in **world coordinates**. A named frame alone cannot verify an interface.
 
-Use a simple profile of at least three distinct points with nonzero area. The closing
-edge is implicit. Each Boolean operand must name a preceding feature. Feature IDs
+Use a polygon of at least three distinct points with nonzero area and implicit
+closure or a [line and circular arc chain](profiles.md). See [finishing](finishing.md)
+for opening and edge selectors. Each operand must name a preceding feature. Feature IDs
 identify construction results within a design. Resolve named surfaces by geometry
 at every revision. Never store a face list index as a persistent reference.
 
@@ -106,6 +119,9 @@ An [interface check](interfaces.md) binds a named surface and measures it agains
 independent criteria. A `clearance` check includes
 `against` containing a complete design in the same coordinate frame, and
 a nonnegative literal `minimum_mm`. Its parameters are local to that reference design.
+The `wall` check specifies a finite probe, expected interval count and thickness
+limits. A separate [rule pack](rules.md) can version any mixture of these checks
+and their assumptions. Supply either document to `--requirements` or `part.report()`.
 
 A successful build returns a report with schema `os-mech/report/1`. The report includes
 the selected `result`, effective `parameters`, `volume_mm3`, package `versions`,

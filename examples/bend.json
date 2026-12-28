@@ -1,0 +1,25 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {"entry_z": -16},
+  "features": [
+    {
+      "id": "bend",
+      "op": "sweep",
+      "profile": {
+        "start": [-2, -2],
+        "segments": [
+          {"line": [2, -2]},
+          {"arc": {"through": [4, 0], "to": [2, 2]}},
+          {"line": [-2, 2]},
+          {"arc": {"through": [-4, 0], "to": [-2, -2]}}
+        ]
+      },
+      "path": {
+        "start": [0, 0, "$entry_z"],
+        "segments": [{"line": [0, 0, 0]}, {"arc": {"through": [4.8, 0, 9.6], "to": [12, 0, 12]}}]
+      }
+    }
+  ],
+  "result": "bend"
+}

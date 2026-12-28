@@ -82,3 +82,9 @@ a 0.000001 mm contact guard. Unresolved contacts, a probe ending in material or
 on its boundary, an ambiguous edge hit, crossings closer than twice the guard,
 insufficient coordinate precision and failed native measurements can all give
 `unknown`. This guard is a numerical convention for these queries.
+
+The cutter tests for coincidence with planar supports and for grazing
+cylinders, spheres, cones and tori, including internal cavities. A surviving
+outer loop alone cannot establish that the kernel recovered every tiny inner
+loop. For general freeform surfaces, avoid cuts near tangencies. A
+[wall limit](rules.md) compares complete intervals along a specified segment.

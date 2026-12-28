@@ -104,11 +104,32 @@ Read about [kinematics](docs/kinematics.md), [path coverage](docs/motion.md)
 and [assembly STEP](docs/assembly-step.md). Check only the pairs of interest and
 inspect unresolved intervals explicitly.
 
+## Does the lid still fit after thickening the wall?
+
+The clipped [housing](examples/housing.json) has a 2 mm floor and walls.
+The [prototype](examples/rules/prototype.json) rule pack accepts this thickness.
+The [production example](examples/rules/production.json) requires 2.5 mm at
+the same locations. Both packs are illustrative. Neither can find a thin
+spot between probes.
+
+```sh
+uv run --no-sync os-mech section examples/housing.json --z 8
+uv run --no-sync os-mech probe examples/housing.json --start -5 12 8 --end 45 12 8
+uv run --no-sync os-mech run examples/housing.json --set wall=3 --requirements examples/rules/production.json
+uv run --no-sync python examples/enclosure.py
+```
+
+At 3 mm, both wall probes pass but the [lid](examples/lid.json) now interferes.
+The script recovers from a failed 4 mm shell, tests the fit and reduces the
+register radius to restore the insertion path. See [rules and recovery](docs/rules.md),
+[sections](docs/sections.md), [shells and edge finishing](docs/finishing.md)
+and [curved profiles, lofts and sweeps](docs/profiles.md).
+
 ## Scope
 
-Place boxes, cylinders, extrusions, revolutions and Boolean results with rigid transforms.
-Each feature produces one solid in millimetres. Check static clearances and interfaces,
-then export STEP. Without requirements a successful build reports
+Place solids, build features and assemble parts using rigid transforms.
+Each feature produces one solid in millimetres. Check clearances, interfaces,
+wall sections and joint paths, then export STEP. Without requirements a successful build reports
 `not_run` for verification. Unresolved measurements report `unknown`.
 
 General topological naming, closed-loop constraint solving, tolerance analysis and

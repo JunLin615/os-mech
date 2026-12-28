@@ -13,6 +13,11 @@ OPERATIONS: dict[str, tuple[str, ...]] = {
     "fuse": ("left", "right"),
     "common": ("left", "right"),
     "transform": ("source", "frame"),
+    "loft": ("sections", "ruled"),
+    "sweep": ("profile", "path"),
+    "shell": ("source", "openings", "thickness"),
+    "fillet": ("source", "edges", "radius"),
+    "chamfer": ("source", "edges", "distance"),
 }
 
 
@@ -177,6 +182,15 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
     node = {"id": name, "op": op}
     if "frame" in obj:
         node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
+    if op in ("loft", "sweep"):
+        from .profiles import resolve_feature
+
+        return {**node, **resolve_feature(obj, path, params)}
+    if op in ("shell", "fillet", "chamfer"):
+        from .finishing import resolve_feature
+
+        node["source"] = _reference(obj["source"], f"{path}.source", seen)
+        return {**node, **resolve_feature(obj, path, params)}
     for field in OPERATIONS[op]:
         value, location = obj[field], f"{path}.{field}"
         if field == "frame":
@@ -186,7 +200,9 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
         elif field in ("origin", "size"):
             node[field] = _vector(value, location, params, 3, positive=field == "size")
         elif field == "profile":
-            node[field] = _profile(value, location, params, revolve=op == "revolve")
+            from .profiles import resolve_profile
+
+            node[field] = resolve_profile(value, location, params, revolve=op == "revolve")
         else:
             node[field] = _number(value, location, params, positive=field in ("radius", "height"))
     return node
@@ -238,7 +254,13 @@ def resolve(design: dict, overrides: dict | None = None) -> dict:
 
 def resolve_requirements(requirements: dict) -> dict:
     """Validate independent checks, resolving each reference design in its own scope."""
-    doc = _document(requirements, "", "os-mech/requirements/1", ("checks",))
+    raw_doc = _object(requirements, "")
+    if raw_doc.get("schema") == "os-mech/rules/1":
+        from .rules import resolve_pack
+
+        doc = resolve_pack(raw_doc)
+    else:
+        doc = _document(raw_doc, "", "os-mech/requirements/1", ("checks",))
     seen = set()
     checks = []
     for i, raw in enumerate(_array(doc["checks"], "checks")):
@@ -247,6 +269,11 @@ def resolve_requirements(requirements: dict) -> dict:
         name = _new_id(check, path, seen)
         seen.add(name)
         kind = _required(check, "kind", path)
+        if type(kind) is str and kind == "wall":
+            from .rules import resolve_wall
+
+            checks.append(resolve_wall(check, path))
+            continue
         if type(kind) is str and kind == "interface":
             from .interfaces import resolve_check
 
