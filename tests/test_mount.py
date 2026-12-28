@@ -65,6 +65,23 @@ def test_displacing_both_solid_and_its_own_selectors_cannot_fool_evaluator():
     assert report["checks"][1]["reason"] == "support_mismatch"
 
 
+@pytest.mark.parametrize("shift", [-0.001, 0.001, 0.00099, 0.00101])
+def test_same_positive_limit_at_both_eccentric_bores(shift):
+    design, req = example(BRACKET), example(MOUNT)
+    for datum in design["datums"].values():
+        datum["point"][0] += shift
+    part = build(design, overrides={"shift": shift})
+    report = part.report(req)
+    expected = "pass" if abs(shift) <= 0.001 else "fail"
+    assert [c["status"] for c in report["checks"][1:]] == [expected, expected]
+    pin = example(MOUNT)
+    pin["checks"][-1]["surface_points"][0][0] += shift
+    assert build(example(BRACKET)).report(pin)["checks"][-1]["status"] == expected
+    for c in req["checks"]:
+        c["tolerance_mm"] = 0
+    assert part.report(req)["status"] == "fail"
+
+
 def test_face_split_deletion_and_unrelated_hole():
     design, req = example(BRACKET), example(MOUNT)
     drilled = add_cut(

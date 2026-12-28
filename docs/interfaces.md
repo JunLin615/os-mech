@@ -70,7 +70,9 @@ An optional check then compares the **measured face** to `expect`.
 
 A resolved check requires the same surface type and cylinder side. The following
 errors must each be at or below the corresponding tolerance. Length tolerance is
-nonnegative. Angle tolerance ranges from 0 to 180 degrees.
+nonnegative. Angle tolerance ranges from 0 to 180 degrees. The comparison allows
+rounding slack of `min(1e-9, limit × 1e-11)` in the quantity's units, including
+for trimmed witness distances. Zero tolerance allows no slack.
 
 - `offset_mm` is the distance from the expected point to the actual plane or
   cylinder axis. For a tilted support this measures position at the stated anchor.
