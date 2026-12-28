@@ -102,3 +102,43 @@ def test_world_anchor_coincidence_does_not_erase_a_local_gap(mode, delta, slope)
         assert row["status"] == report["status"] == "pass"
     else:
         assert row["status"] != "fail" and report["status"] != "fail"
+
+
+@pytest.mark.parametrize("limit", [0, 0.0625])
+@pytest.mark.parametrize("source", ["frame", "slide", "solid"])
+def test_pair_without_stations_retains_relative_opening_at_a_distant_origin(limit, source):
+    # The opening error is smaller than half an ulp of the world origin,
+    # but exceeds the residual allowed on a nominal contact.
+    origin = 100000
+    extra = 7e-12
+    assert origin + (5 + limit + extra) == origin + (5 + limit)
+
+    def pad(height):
+        feature = dict(id="pad", op="box", origin=[0, 0, 0], size=[8, 8, height])
+        return dict(schema="os-mech/design/1", units="mm", features=[feature], result="pad")
+
+    rule = dict(left="a", right="b", reason="pair closure", required=True, maximum_gap_mm=limit)
+    policy = dict(
+        schema="os-mech/audit/1",
+        units="mm",
+        required=["contacts"],
+        contacts=[rule],
+        screen=dict(sample_walls=False),
+    )
+    for excess in (0, extra):
+        a = dict(id="a", part="lower", frame=Frame((0, 0, origin)).to_dict())
+        b = dict(id="b", part="upper", parent="a", frame=Frame((0, 0, 5 + limit)).to_dict())
+        if source == "slide":
+            b["joint"] = dict(type="prismatic", axis=[0, 0, 1], limits=[0, 1], value=excess)
+        elif source == "frame":
+            b["frame"]["origin"][2] += excess
+        parts = dict(lower=pad(5 - excess if source == "solid" else 5), upper=pad(5))
+        scene = Assembly(
+            dict(schema="os-mech/assembly/1", units="mm", parts=parts, instances=[a, b])
+        )
+        pair = scene.check_contacts([rule])["pairs"][0]
+        relative = pair["proximity"]["relative_check"]
+        assert relative["relative_to"] == "a"
+        assert relative["gap_mm"] == pytest.approx(limit + excess, abs=1e-15)
+        expected = "unknown" if excess else "pass"
+        assert pair["status"] == relative["status"] == audit(scene, policy)["status"] == expected

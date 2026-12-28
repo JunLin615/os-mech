@@ -66,6 +66,19 @@ class _ProbeFrame:
     def point(self, vector):
         return _add(self.origin, self.direction(vector))
 
+    def relative(self, other):
+        """Express another instance in this frame and bound conversion to binary64."""
+        origin = self.local(other.origin)
+        axes = tuple(tuple(_dot(row, v) for row in self.inverse) for v in other.axes)
+        frame = Frame(
+            tuple(map(float, origin)), tuple(map(float, axes[0])), tuple(map(float, axes[2]))
+        )
+        offset = math.hypot(*_subtract(origin, map(Fraction, frame.origin)))
+        rotation = math.hypot(
+            *(v for a, b in zip(axes, _axes(frame), strict=True) for v in _subtract(a, b))
+        )
+        return frame, offset, rotation
+
 
 def _add(a, b):
     return tuple(x + y for x, y in zip(a, b, strict=True))

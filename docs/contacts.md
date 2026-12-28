@@ -36,6 +36,13 @@ limit. A zero gap reported by the kernel or two touching projections alone
 cannot establish required contact.
 A missing pair in a broad-phase candidate set still needs a measurement.
 
+When placement uncertainty could change a passing decision, the engine
+checks both solids again in one occurrence's coordinates. This preserves
+small relative translations that disappear when added to a distant assembly
+origin. The optional `proximity.relative_check` records the reference
+occurrence, conversion error and result. An inconsistent or unresolved
+local check leaves the proximity decision `unknown`, even without patches.
+
 Add patches when a different part of the same pair could be touching, such as
 a side stop under a lifted clamp. The unit normal points from left to right.
 Each point names an expected material exit on the left, in world coordinates
