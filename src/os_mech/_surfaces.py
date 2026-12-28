@@ -132,21 +132,22 @@ class _Face:
                 "bounds_mm": bounds(self.native),
             }
 
+    def _closest(self, point):
+        vertex = BRepBuilderAPI_MakeVertex(point).Vertex()
+        query = BRepExtrema_DistShapeShape(vertex, self.native)
+        if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
+            raise KernelError("surface_failed", "Could not establish point distance")
+        distance = query.Value()
+        closest = list(query.PointOnShape2(1).Coord())
+        _finite(distance, *closest)
+        if distance < 0:
+            raise KernelError("surface_failed", "Invalid point distance")
+        return distance, closest
+
     def point_distances(self, points: list) -> list[float]:
         """Minimum Euclidean distances to the trimmed face, including its boundary."""
-        distances = []
         with _occt_errors("surface_failed"):
-            for point in points:
-                vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
-                query = BRepExtrema_DistShapeShape(vertex, self.native)
-                if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
-                    raise KernelError("surface_failed", "Could not establish point distance")
-                distance = query.Value()
-                _finite(distance)
-                if distance < 0:
-                    raise KernelError("surface_failed", "Invalid point distance")
-                distances.append(distance)
-        return distances
+            return [self._closest(gp_Pnt(*point))[0] for point in points]
 
     def measure_trim(self, selector: dict) -> dict:
         """Measure a requested qualifier on the actual trim in part coordinates."""
@@ -161,6 +162,18 @@ class _Face:
                 state = BRepClass_FaceClassifier(self.native, uv, 1e-6).State()
                 if distance <= BIND_MM and state not in (TopAbs_IN, TopAbs_OUT):
                     raise KernelError("datum_boundary", "Cannot establish strict trim interior")
+                if state == TopAbs_IN and distance <= BIND_MM:
+                    # Keep the finite-face witness independent of the input
+                    # pick. A stale interior flag cannot by itself select a face.
+                    measured, nearest = self._closest(point)
+                    if (
+                        abs(measured - distance) > BIND_MM
+                        or math.dist(point.Coord(), nearest) > 2 * BIND_MM
+                    ):
+                        raise KernelError(
+                            "datum_trim_failed", "Trimmed and planar distances disagree"
+                        )
+                    row["closest_point_mm"] = nearest
                 return {
                     **row,
                     "sample_point_mm": list(point.Coord()),
