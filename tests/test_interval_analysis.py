@@ -3,6 +3,7 @@
 import json
 import math
 from copy import deepcopy
+from decimal import Decimal, localcontext
 from random import Random
 
 import pytest
@@ -41,6 +42,12 @@ def _part(**feature):
 
 def _box(x0, x1, y0=-2, y1=2):
     return _part(op="box", origin=[x0, y0, 8], size=[x1 - x0, y1 - y0, 2])
+
+
+def _round_stock(kind, radius):
+    if kind == "sphere":
+        return _part(op=kind, radius=radius, center=[0, 0, 9])
+    return _part(op=kind, radius=radius, origin=[0, 0, 8], height=2)
 
 
 def _scene(**parts):
@@ -266,6 +273,49 @@ def test_rounded_station_cannot_hide_a_negative_acceptance_margin():
     assert check["status"] == "fail" and check["worst"]["margin"] == 2 - (2 + 5e-9)
 
 
+def test_oblique_length_is_not_rounded_before_applying_station_and_thickness_limits():
+    scene = _scene(a=_box(2, 4))
+    a, b = [-1e8, -1, 9], [8, 0, 9]
+    request = _request(
+        {"id": "go", "start_mm": a, "end_mm": b},
+        {"id": "back", "start_mm": b, "end_mm": a},
+        checks=[
+            _check("entry", "start_mm", "a", segments=["go"], maximum=100000002),
+            _check("width", "total_mm", "a", maximum=2),
+            _check("minimum", "shortest_mm", "a", minimum=2),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["complete"] and report["status"] == "fail"
+    checks = _checks(report)
+    with localcontext() as ctx:
+        ctx.prec = 80
+        excess = (1 + Decimal(1) / 100000008**2).sqrt() - 1
+        for key, distance in (("entry", 100000002), ("width", 2)):
+            for sample in checks[key]["samples"]:
+                assert sample["status"] == "fail" and sample["value"] == distance
+                assert sample["margin"] == float(-distance * excess)
+    assert checks["minimum"]["status"] == "pass"
+    assert checks["minimum"]["worst"]["margin"] == -checks["width"]["worst"]["margin"]
+
+
+def test_unresolved_irrational_limit_does_not_certify_a_rounded_equality():
+    scene = _scene(a=_box(2, 4))
+    request = _request(
+        {"id": "s", "start_mm": [-1e8, -1e-32, 9], "end_mm": [8, 0, 9]},
+        checks=[
+            _check("tight", "start_mm", "a", maximum=100000002),
+            _check("loose", "start_mm", "a", maximum=100000003),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown" and not report["complete"]
+    checks = _checks(report)
+    assert checks["tight"]["worst"]["reason"] == "station_precision"
+    assert checks["tight"]["worst"]["margin"] is None and not checks["tight"]["extrema"]["complete"]
+    assert checks["loose"]["status"] == "pass"
+
+
 @pytest.mark.parametrize("far,delta", [(1e8, 5e-9), (1e8, -5e-9), (20, -1e-15), (20, 0)])
 def test_clipping_does_not_promote_nearby_face_to_finite_limit(far, delta):
     scene = _scene(stock=_box(0, 2 + delta))
@@ -317,6 +367,85 @@ def test_round_surfaces_on_a_long_line_use_locally_confirmed_crossings(kind, del
     report = analyze_intervals(scene, _both([-1e4, y, 9], [8, y, 9]))
     _assert_join(report, delta)
     assert report["segments"][0]["gaps_mm"] == pytest.approx([delta], abs=1e-13)
+
+
+@pytest.mark.parametrize("kind", ["sphere", "cylinder"])
+def test_oblique_diameter_keeps_exact_width_despite_irrational_stations(kind):
+    scene = _scene(a=_round_stock(kind, 1))
+    request = _request(
+        {"id": "go", "start_mm": [-5, -5, 9], "end_mm": [5, 5, 9]},
+        {"id": "back", "start_mm": [5, 5, 9], "end_mm": [-5, -5, 9]},
+        checks=[_check("width", "continuous_mm", "a", minimum=2, maximum=2)],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "pass" and _values(_checks(report)["width"]) == [2, 2]
+
+
+@pytest.mark.parametrize("kind", ["sphere", "cylinder"])
+@pytest.mark.parametrize("x", [0.0046904156316733515, 0.004690415631732884])
+def test_shallow_chord_resolves_both_sides_of_a_nearby_plane_in_either_direction(kind, x):
+    y = 9.9999989
+    with localcontext() as ctx:
+        ctx.prec = 80
+        half_chord = (100 - Decimal(y) ** 2).sqrt()
+        gap = float(Decimal(x) - half_chord)
+    scene = _scene(a=_round_stock(kind, 10), b=_box(x, x + 2, y - 2, y + 2))
+    request = _both([-12, y, 9], [12, y, 9])
+    request["checks"][0]["minimum"] = 2.005
+    request["checks"].append(_check("chord", "total_mm", "a", minimum=2 * float(half_chord)))
+    report = analyze_intervals(scene, request)
+    assert report["probe"] == probe_segments(scene, request["segments"])
+    assert report["complete"] and report["status"] == "fail"
+    checks = _checks(report)
+    assert checks["joined"]["status"] == ("fail" if gap > 0 else "pass")
+    assert checks["clear"]["status"] == ("pass" if gap > 0 else "fail")
+    assert checks["order"]["status"] == checks["distance"]["status"] == checks["clear"]["status"]
+    assert checks["chord"]["status"] == "fail" and checks["chord"]["worst"]["margin"] < 0
+    for row in report["segments"]:
+        assert row["gaps_mm"] == [gap]
+        assert row["common"]["total_mm"] == max(0, -gap)
+    go, back = report["segments"]
+    point = go["sequence"][0]["exit_mm"]
+    assert point == back["sequence"][1]["entry_mm"] == [float(half_chord), y, 9]
+
+
+@pytest.mark.parametrize("kind", ["sphere", "cylinder"])
+@pytest.mark.parametrize("n,x", [(2000, 1.93011), (3000, 2.363876)])
+@pytest.mark.parametrize("clip", [False, True])
+def test_large_radius_crossing_disagreement_cannot_certify_continuity_or_clips(kind, n, x, clip):
+    radius = 1000000
+    y = radius - n * 2**-30
+    part = _round_stock(kind, radius)
+    with localcontext() as ctx:
+        ctx.prec = 80
+        half_chord = (radius**2 - Decimal(y) ** 2).sqrt()
+        gap = Decimal(x) > half_chord
+        assert gap == (n == 2000)
+    if clip:
+        scene = _scene(a=part)
+        start, end = 0, x
+        bounds = {"minimum": 1.930105} if gap else {"maximum": 2.363874}
+        check = _check("length", "total_mm", "a", **bounds)
+    else:
+        scene = _scene(a=part, b=_box(x, x + 2, y - 2, y + 2))
+        start, end = -radius - 2, radius + 2
+        check = (
+            _check("joined", "union_continuous_mm", "a", "b", minimum=5)
+            if gap
+            else _check("clear", "common_mm", "a", "b", maximum=0)
+        )
+    request = _request(
+        _segment("go", start, end, y), _segment("back", end, start, y), checks=[check]
+    )
+    report = analyze_intervals(scene, request)
+    assert report["probe"] == probe_segments(scene, request["segments"])
+    for sample in _checks(report)[check["id"]]["samples"]:
+        # A kernel that resolves the crossing may reject the limit directly.
+        if sample["status"] == "unknown":
+            assert sample["issues"][0]["reason"] == "station_precision"
+            assert sample["value"] is None and sample["margin"] is None
+        else:
+            assert sample["status"] == "fail" and sample["margin"] < 0
 
 
 def test_ambiguous_local_crossings_remain_unknown_without_hiding_other_layers():

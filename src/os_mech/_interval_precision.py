@@ -29,6 +29,20 @@ def _exact_root(value):
     return root if root**2 == value else None
 
 
+def _root(value):
+    """Return a rational midpoint and a certified absolute error for a square root."""
+    root = _exact_root(value)
+    if root is not None:
+        return root, Fraction(0)
+    # sqrt(n/d) * 2**bits lies between k and k+1. Keep at least 192
+    # significant bits even for a short chord on a very long segment.
+    n, d = value.as_integer_ratio()
+    bits = max(0, 192 + (d.bit_length() - n.bit_length()) // 2)
+    k = math.isqrt((n << (2 * bits)) // d)
+    error = Fraction(1, 2 << bits)
+    return (2 * k + 1) * error, error
+
+
 def _local(frame, point):
     delta = _subtract(point, map(Fraction, frame.origin))
     return tuple(_dot(delta, map(Fraction, axis)) for axis in (frame.x, frame.y, frame.z))
@@ -37,9 +51,19 @@ def _local(frame, point):
 @dataclass
 class _Boundary:
     t: Fraction
-    error: float
+    error: Fraction = Fraction(0)
     plane: tuple | None = None
     at_origin: bool = False
+    radial: tuple | None = None
+
+    def station(self, length, length_error):
+        # Keep the shared length error signed so it cancels in differences.
+        # On an oblique diameter the half-chord in mm can be exact even
+        # though both the segment length and the root parameter are irrational.
+        if self.radial:
+            center, error = self.radial
+            return self.t * length, (center * length_error, error)
+        return self.t * length, (self.t * length_error, self.error * (length + length_error))
 
 
 def _plane(frame, a, d, support):
@@ -48,7 +72,7 @@ def _plane(frame, a, d, support):
     normal = tuple(map(Fraction, support["normal"]))
     point = tuple(map(Fraction, support["point"]))
     t = _dot(normal, _subtract(point, a)) / _dot(normal, d)
-    boundary = _Boundary(t, 0)
+    boundary = _Boundary(t)
     if normal.count(0) == 2:
         # A repeated rotated part may be placed exactly at the preceding
         # part's end face by Frame.compose(). Recognize that same declared
@@ -65,8 +89,8 @@ def _plane(frame, a, d, support):
     return boundary
 
 
-def _round_face(a, d, support, estimate):
-    """Recover an exact transverse sphere or cylinder root when representable."""
+def _round_face(a, d, support, estimate, world_length):
+    """Intersect the original line with the native sphere or cylinder support."""
     delta = _subtract(a, map(Fraction, support["point"]))
     if support["type"] == "cylinder":
         axis = tuple(map(Fraction, support["axis"]))
@@ -81,14 +105,26 @@ def _round_face(a, d, support, estimate):
     discriminant = ab**2 - aa * bb
     if discriminant <= 0:
         raise ArithmeticError
-    root = _exact_root(discriminant)
-    if root is not None:
-        # The native crossing still identifies the physical, trimmed branch.
-        return _Boundary((-ab + (root if estimate * aa > -ab else -root)) / aa, 0)
-    return None
+    center = -ab / aa
+    if estimate == center:
+        raise ArithmeticError
+    # The native crossing identifies the trimmed branch, never the root's
+    # magnitude. A shallow crossing amplifies even a tiny radial error.
+    sign = 1 if estimate > center else -1
+    squared = discriminant / aa**2
+    exact = _exact_root(squared)
+    if exact is not None:
+        return _Boundary(center + sign * exact)
+    # Use a single midpoint for the station and its parameter. Independently
+    # rounded roots could otherwise order two very close crossings differently.
+    length_squared, length, length_error = world_length
+    distance, error = _root(squared * length_squared)
+    offset = distance / length
+    t_error = (error + offset * length_error) / (length - length_error)
+    return _Boundary(center + sign * offset, t_error, radial=(center, error))
 
 
-def _recut(stock, frame, start, end, extend):
+def _recut(stock, frame, start, end, extend, world_length):
     """Reprobe only the finite stock slab, from its same end in either direction."""
     from ._section import probe
 
@@ -104,16 +140,20 @@ def _recut(stock, frame, start, end, extend):
         raise ArithmeticError
     supports = []
     spans = probe(stock.part._shape, p, q, length, supports=supports)
-    error = 64 * math.ulp(max(1.0, *map(abs, (*p, *q, length))))
+    scale = abs(high - low) / Fraction(length)
+    error = scale * Fraction(64 * math.ulp(max(1.0, *map(abs, (*p, *q, length)))))
 
     def crossing(distance, support):
         if support["type"] == "plane":
             return _plane(frame, a, d, support)
         t = low + (high - low) * Fraction(distance) / Fraction(length)
         if support["type"] in ("sphere", "cylinder"):
-            exact = _round_face(a, d, support, t)
-            if exact is not None:
-                return exact
+            boundary = _round_face(a, d, support, t, world_length)
+            # Compare before clipping: an incorrect root beyond the finite
+            # endpoint must not disappear behind a matching clipped limit.
+            if abs(boundary.t - t) + boundary.error > scale * Fraction(CONTACT_GUARD_MM):
+                raise ArithmeticError
+            return boundary
         return _Boundary(t, error)
 
     result = []
@@ -123,16 +163,14 @@ def _recut(stock, frame, start, end, extend):
         if low > high:
             left, right = right, left
         for boundary in (left, right):
-            if boundary.error and min(abs(boundary.t), abs(1 - boundary.t)) * length <= (
-                abs(high - low) * boundary.error
-            ):
+            if boundary.error and min(abs(boundary.t), abs(1 - boundary.t)) <= boundary.error:
                 raise ArithmeticError
         if left.t >= 1 or right.t <= 0:
             continue
         if left.t < 0:
-            left = _Boundary(Fraction(0), 0)
+            left = _Boundary(Fraction(0))
         if right.t > 1:
-            right = _Boundary(Fraction(1), 0)
+            right = _Boundary(Fraction(1))
         if left.t >= right.t:
             raise ArithmeticError
         result.append((left, right))
@@ -141,7 +179,7 @@ def _recut(stock, frame, start, end, extend):
     return result
 
 
-def _resolve_neighbours(boundaries, length, unresolved):
+def _resolve_neighbours(boundaries, start, d, unresolved):
     anchors = {p.plane: p.t for p, _, _ in boundaries if p.at_origin and p.plane is not None}
     for p, _, _ in boundaries:
         if p.plane in anchors:
@@ -151,19 +189,29 @@ def _resolve_neighbours(boundaries, length, unresolved):
     ordered = sorted(boundaries, key=lambda row: row[0].t)
     for sign, rows in ((1, ordered), (-1, reversed(ordered))):
         reach = {}
+        witnesses = set()
         for boundary, name, side in rows:
-            station = sign * boundary.t * length
-            error = Fraction(boundary.error)
+            station = sign * boundary.t
+            error = boundary.error
             if error and 1 - side in reach and station - error <= reach[1 - side]:
                 unresolved.add(name)
             reach[side] = max(reach.get(side, station), station + error)
+            if boundary.radial:
+                # Keep a nominal join between two independently rounded
+                # curved faces unresolved when their world witnesses coincide.
+                point = tuple(_point(start, d, boundary.t))
+                if (point, 1 - side) in witnesses:
+                    unresolved.add(name)
+                witnesses.add((point, side))
 
 
 def _refine(scene, frames, path, omissions):
     start = tuple(map(Fraction, path["events"][0]["start_mm"]))
     end = tuple(map(Fraction, path["events"][0]["end_mm"]))
     d = _subtract(end, start)
-    length = _exact_root(_dot(d, d)) or Fraction(math.dist(start, end))
+    length_squared = _dot(d, d)
+    length, length_error = _root(length_squared)
+    world_length = length_squared, length, length_error
     unresolved, precise, boundaries = set(), {}, []
     for event in path["events"]:
         name = event["instance"]
@@ -171,27 +219,38 @@ def _refine(scene, frames, path, omissions):
             continue
         try:
             stock = stock_for(scene, event["part"])
-            spans = _recut(stock, frames[name], start, end, "rechecked" in event)
+            spans = _recut(stock, frames[name], start, end, "rechecked" in event, world_length)
             if len(spans) != len(event["intervals"]):
                 raise ArithmeticError
             # Apply the same correspondence test used by _section._verify_clip
             # to the two cuts. It never joins neighbours or widens a limit.
             for (left, right), raw in zip(spans, event["intervals"], strict=True):
-                if (right.t - left.t) * length <= MIN_SPAN:
+                width = right.t - left.t - left.error - right.error
+                if width * (length - length_error) <= MIN_SPAN:
                     raise ArithmeticError
-                shifts = (
-                    left.t * length - Fraction(raw["start_mm"]),
-                    right.t * length - Fraction(raw["end_mm"]),
-                )
-                if max(map(abs, shifts)) > CONTACT_GUARD_MM:
-                    raise ArithmeticError
+                for p, key in ((left, "start_mm"), (right, "end_mm")):
+                    value, (drift, error) = p.station(length, length_error)
+                    if abs(value - Fraction(raw[key])) + abs(drift) + error > CONTACT_GUARD_MM:
+                        raise ArithmeticError
             precise[name] = spans
             boundaries.extend(
                 (p, name, i) for span in spans for i, p in enumerate(span) if 0 < p.t < 1
             )
         except (ArithmeticError, KernelError):
             unresolved.add(name)
-    _resolve_neighbours(boundaries, length, unresolved)
+    _resolve_neighbours(boundaries, start, d, unresolved)
+    errors = {}
+
+    def station(boundary):
+        value, uncertainty = boundary.station(length, length_error)
+        if any(uncertainty):
+            if value in errors and errors[value] != uncertainty:
+                # Different supports at the same station may have different
+                # error sources. Retain an enclosure valid for either one.
+                uncertainty = (0, max(abs(d) + e for d, e in (errors[value], uncertainty)))
+            errors[value] = uncertainty
+        return value
+
     events = []
     for event in path["events"]:
         name = event["instance"]
@@ -200,8 +259,8 @@ def _refine(scene, frames, path, omissions):
         elif name in precise:
             spans = [
                 {
-                    "start_mm": left.t * length,
-                    "end_mm": right.t * length,
+                    "start_mm": station(left),
+                    "end_mm": station(right),
                     "entry_mm": _point(start, d, left.t),
                     "exit_mm": _point(start, d, right.t),
                 }
@@ -209,7 +268,7 @@ def _refine(scene, frames, path, omissions):
             ]
             event = {**event, "intervals": spans}
         events.append(event)
-    return {**path, "events": events, "length_mm": length}
+    return {**path, "events": events, "length_mm": length, "errors": errors}
 
 
 def refine_paths(scene, probe, omissions):
