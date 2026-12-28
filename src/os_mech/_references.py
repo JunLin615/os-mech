@@ -10,7 +10,6 @@ from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepTools import BRepTools
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher as ShapeMap
-from OCP.GCPnts import GCPnts_AbscissaPoint
 from OCP.GeomAbs import GeomAbs_Circle, GeomAbs_Line
 from OCP.gp import gp_Dir, gp_Lin, gp_Pnt
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
@@ -22,6 +21,7 @@ from OCP.TopTools import TopTools_FormatVersion_VERSION_3
 from . import _surfaces
 from ._finishing import _unique
 from ._kernel import _occt_errors
+from ._quadrature import length
 from .errors import KernelError
 from .frames import Frame, _cross, _dot, _unit
 
@@ -131,7 +131,7 @@ def _edge(edge, neighbors):
     midpoint = list(curve.Value(low / 2 + high / 2).Coord())
     result = {
         "type": kind.name.removeprefix("GeomAbs_").lower(),
-        "length_mm": GCPnts_AbscissaPoint.Length_s(curve, 1e-9),
+        "length_mm": length(curve),
         "start_mm": a,
         "end_mm": b,
         "witness_mm": midpoint,

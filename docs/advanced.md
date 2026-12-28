@@ -9,6 +9,15 @@ The examples below run in order in one Python session. The dictionaries work
 unchanged as JSON feature data. As elsewhere, a numeric dimension or pole
 coordinate can refer to a design parameter such as `"$pitch"`.
 
+Spline weights can concentrate most of the physical length in a fraction of a
+parameter interval. Spline lengths and trimmed face areas use adaptive integration
+over the actual curves and surfaces, including inner boundaries. Volumes on these
+supports use the kernel's adaptive Gauss–Kronrod rule with knot spans. Inspection,
+reference signatures and import diagnostics use the same measurements. Error
+estimates are numerical. An exhausted integration budget or unresolved integral
+can return `integration_failed`. Changing weights can change shape, except for
+special reparameterizations such as [these test cases](../tests/test_geometric_measures.py).
+
 ```python
 import math
 from os_mech import advanced, build

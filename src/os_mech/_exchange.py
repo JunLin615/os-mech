@@ -9,11 +9,9 @@ from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Check
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
-from OCP.BRepGProp import BRepGProp
 from OCP.BRepLib import BRepLib
 from OCP.BRepTools import BRepTools
 from OCP.gp import gp_Pnt, gp_Trsf
-from OCP.GProp import GProp_GProps
 from OCP.ShapeFix import ShapeFix_Shape, ShapeFix_Solid
 from OCP.TopAbs import (
     TopAbs_COMPOUND,
@@ -30,6 +28,7 @@ from OCP.TopTools import TopTools_FormatVersion_VERSION_3
 from . import engine, model
 from ._finishing import _unique
 from ._kernel import _occt_errors
+from ._quadrature import signed_volume
 from ._surfaces import bounds
 from .errors import KernelError
 from .exchange import _SCALES, _available
@@ -79,9 +78,7 @@ def _topology(shape: TopoDS_Shape) -> dict:
     if not report["closed"]:
         failures.append("open_boundary")
     if not failures:
-        props = GProp_GProps()
-        BRepGProp.VolumeProperties_s(shape, props, Eps=1e-9, OnlyClosed=True)
-        value = props.Mass()
+        value = signed_volume(shape)
         if math.isfinite(value):
             report["signed_volume_mm3"] = value
         if not math.isfinite(value) or value <= 0:

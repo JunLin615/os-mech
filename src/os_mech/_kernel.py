@@ -9,7 +9,6 @@ from OCP.BRepAlgoAPI import BRepAlgoAPI_Check, BRepAlgoAPI_Common, BRepAlgoAPI_C
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
-from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import (
     BRepPrimAPI_MakeBox,
     BRepPrimAPI_MakeCylinder,
@@ -18,7 +17,6 @@ from OCP.BRepPrimAPI import (
 )
 from OCP.collections import List_TopoDS_Shape
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
-from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.Message import Message_Messenger
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
@@ -27,6 +25,7 @@ from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
 
 from . import advanced
 from . import solids as composition
+from ._quadrature import signed_volume
 from .errors import KernelError
 
 _BOOLEAN = {"cut": BRepAlgoAPI_Cut, "fuse": BRepAlgoAPI_Fuse, "common": BRepAlgoAPI_Common}
@@ -48,9 +47,7 @@ def _occt_errors(code: str, feature: str | None = None) -> Iterator[None]:
 def volume(shape: TopoDS_Shape) -> float:
     """Volume of a closed, positively oriented solid, without tessellation."""
     with _occt_errors("volume_failed"):
-        props = GProp_GProps()
-        BRepGProp.VolumeProperties_s(shape, props, Eps=1e-9, OnlyClosed=True)
-        value = props.Mass()
+        value = signed_volume(shape)
         if not math.isfinite(value) or value <= 0:
             raise KernelError("invalid_volume", "Expected a finite positive solid volume")
         return value

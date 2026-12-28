@@ -4,15 +4,15 @@ import math
 from itertools import product
 
 from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepClass3d import BRepClass3d
-from OCP.BRepGProp import BRepGProp
 from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher
-from OCP.GProp import GProp_GProps
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_SHELL
 from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS
 
 from ._kernel import _occt_errors
+from ._quadrature import length as curve_length
 from ._section import probe
 from ._surfaces import bounds, describe
 from .errors import KernelError
@@ -39,9 +39,7 @@ def topology(part, minimum):
             edge = TopoDS.Edge(shape)
             if BRep_Tool.Degenerated_s(edge):
                 continue
-            properties = GProp_GProps()
-            BRepGProp.LinearProperties_s(edge, properties)
-            length = properties.Mass()
+            length = curve_length(BRepAdaptor_Curve(edge))
             if not math.isfinite(length) or length <= 0:
                 raise KernelError("invalid_edge", "Unexpected edge length")
             if shortest is None or length < shortest["length_mm"] or length < minimum:

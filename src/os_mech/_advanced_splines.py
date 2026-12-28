@@ -15,7 +15,6 @@ from OCP.BRepLib import BRepLib
 from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid
 from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
 from OCP.collections import Array1_double, Array1_gp_Pnt
-from OCP.GCPnts import GCPnts_AbscissaPoint
 from OCP.Geom import Geom_BSplineCurve, Geom_Circle
 from OCP.Geom2d import Geom2d_Circle, Geom2d_Line
 from OCP.Geom2dAPI import Geom2dAPI_InterCurveCurve
@@ -28,6 +27,7 @@ from . import _advanced as cad
 from . import _forming
 from ._advanced_pipe import check_path
 from ._advanced_support import check_support
+from ._quadrature import length as curve_length
 from .errors import KernelError
 
 
@@ -96,7 +96,7 @@ def _sweep(f):
     if not pipe.IsDone() or not 0 <= pipe.ErrorOnSurface() <= cad.TOL or not pipe.MakeSolid():
         raise KernelError("sweep_failed", "Could not approximate the pipe within surface tolerance")
     solid = _forming._finish(pipe, "spline_sweep")
-    length = GCPnts_AbscissaPoint.Length_s(curve, 1e-9)
+    length = curve_length(curve)
     return cad.check_volume(solid, math.pi * radius**2 * length, "sweep_failed")
 
 

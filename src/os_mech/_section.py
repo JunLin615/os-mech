@@ -13,9 +13,7 @@ from OCP.BRepBuilderAPI import (
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
-from OCP.BRepGProp import BRepGProp
 from OCP.BRepTools import BRepTools, BRepTools_WireExplorer
-from OCP.GCPnts import GCPnts_AbscissaPoint
 from OCP.GeomAbs import (
     GeomAbs_BezierCurve,
     GeomAbs_BSplineCurve,
@@ -30,7 +28,6 @@ from OCP.GeomAbs import (
 )
 from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
 from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Vec
-from OCP.GProp import GProp_GProps
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.IntCurveSurface import IntCurveSurface_In, IntCurveSurface_Out, IntCurveSurface_Tangent
 from OCP.TopAbs import (
@@ -47,6 +44,7 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Iterator, TopoDS_Shape
 
 from ._kernel import _boolean, _occt_errors
+from ._quadrature import face_properties, length
 from ._surfaces import bounds
 from .engine import CONTACT_GUARD_MM as _GUARD
 from .errors import KernelError
@@ -220,7 +218,7 @@ class _Contours:
         kind = curve.GetType()
         record = {
             "type": kind.name.removeprefix("GeomAbs_").lower(),
-            "length_mm": _positive(GCPnts_AbscissaPoint.Length_s(curve, 1e-9)),
+            "length_mm": _positive(length(curve)),
             "start_mm": self.xy(curve.Value(start)),
             "end_mm": self.xy(curve.Value(end)),
             "samples_mm": None,
@@ -262,10 +260,7 @@ class _Contours:
         return record
 
     def region(self, face):
-        props = GProp_GProps()
-        error = BRepGProp.SurfaceProperties_s(face, props, Eps=1e-9)
-        if not 0 <= error <= 1e-7:
-            raise KernelError("area_unresolved", "Section area integration did not converge")
+        area, centre = face_properties(face, strict=True)
         outer = BRepTools.OuterWire_s(face)
         loops = []
         for node in _members(face, TopAbs_WIRE):
@@ -287,8 +282,8 @@ class _Contours:
         if sum(loop["role"] == "outer" for loop in loops) != 1:
             raise KernelError("ambiguous_loop", "Expected exactly one outer wire per face")
         return {
-            "area_mm2": _positive(props.Mass()),
-            "centroid_mm": self.xy(props.CentreOfMass()),
+            "area_mm2": _positive(area),
+            "centroid_mm": self.xy(centre),
             "perimeter_mm": math.fsum(loop["perimeter_mm"] for loop in loops),
             "loops": sorted(loops, key=lambda loop: loop["role"] != "outer"),
         }
