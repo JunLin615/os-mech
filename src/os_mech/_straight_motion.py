@@ -94,15 +94,17 @@ def _replay(stage, travel, result, candidates):
     """Only a failed measurement of the original solids qualifies as a hit."""
     minimum = stage.controls["minimum_mm"]
     check = dict(left="moving", right="stationary", minimum_mm=minimum)
-    # On removal two distinct parameters can round to the very same
-    # coordinate in 1 - t. Spend the budget on distinct physical poses.
-    tested = {sample["positions"]["u"] for sample in result["samples"]}
+    # Rounding in 1 - t, 1 - u or scaling the offset can repeat a placement.
+    # Compare the actual frames exactly, including every transverse component.
+    tested = {travel._frame_at(sample["positions"]) for sample in result["samples"]}
     for t, face in sorted(candidates):
-        u = 1.0 - t if stage.removal else t
-        if u in tested or len(result["samples"]) >= motion.MAX_SAMPLES:
+        if len(result["samples"]) >= motion.MAX_SAMPLES:
+            break
+        pose = {"u": 1.0 - t if stage.removal else t}
+        frame = travel._frame_at(pose)
+        if frame in tested:
             continue
-        tested.add(u)
-        pose = {"u": u}
+        tested.add(frame)
         sample = {"t": t, "positions": pose, **motion._measure(travel, check, pose)}
         result["samples"].append(sample)
         if sample["status"] == "fail":
@@ -125,7 +127,7 @@ def _straight_route(stage, travel, fixed, seat):
     controls = stage.controls
     initial = controls if seat else {**controls, "refine": 0}
     obstacle = stage.shapes[fixed]
-    result = _route(travel, obstacle, initial, removal=stage.removal)
+    result = _route(travel, obstacle, initial, removal=stage.removal, pose_key=travel._frame_at)
     if result["status"] != "unknown":
         return result
     installed = result["samples"][0 if stage.removal else -1]
@@ -166,7 +168,12 @@ def _straight_route(stage, travel, fixed, seat):
         _replay(stage, travel, result, hits)
     if not seat and controls["refine"] and result["status"] == "unknown":
         refined = _route(
-            travel, obstacle, controls, removal=stage.removal, prior_samples=result["samples"]
+            travel,
+            obstacle,
+            controls,
+            removal=stage.removal,
+            prior_samples=result["samples"],
+            pose_key=travel._frame_at,
         )
         if refined["status"] == "pass" and evidence.get("conflict"):
             result.update(
