@@ -7,6 +7,7 @@ from . import model
 from .assembly import Assembly
 from .engine import Part
 from .errors import KernelError
+from .exchange import _unstable_instance
 from .frames import Frame, _dot
 from .references import _bind, _inventory, catalog
 
@@ -154,8 +155,16 @@ def _assemblies(before, after):
     }
     old, new = before.summary(), after.summary()
     a, b = [{item["id"]: item for item in side["instances"]} for side in (old, new)]
+    uncertain_a = {key for key in a if _unstable_instance(key)}
+    uncertain_b = {key for key in b if _unstable_instance(key)}
+    # If a formerly unique source ID became non-unique, an unmatched part
+    # occurrence can be one of those siblings. Withhold additions/removals too.
+    unclear_a = {a[key]["part"] for key in uncertain_a}
+    unclear_b = {b[key]["part"] for key in uncertain_b}
+    uncertain_a.update(key for key in a.keys() - b.keys() if a[key]["part"] in unclear_b)
+    uncertain_b.update(key for key in b.keys() - a.keys() if b[key]["part"] in unclear_a)
     moves = []
-    for key in sorted(a.keys() & b.keys()):
+    for key in sorted((a.keys() & b.keys()) - uncertain_a - uncertain_b):
         diff = _pose_change(a[key], b[key])
         if (
             diff["translation_mm"] > 1e-7
@@ -164,11 +173,14 @@ def _assemblies(before, after):
         ):
             moves.append({"id": key, "before": a[key], "after": b[key], **diff})
     occurrences = {
-        "added": sorted(b.keys() - a.keys()),
-        "removed": sorted(a.keys() - b.keys()),
+        "added": sorted(b.keys() - a.keys() - uncertain_b),
+        "removed": sorted(a.keys() - b.keys() - uncertain_a),
         "changed": moves,
     }
     statuses = {item["status"] for item in parts["retained"].values()}
+    if uncertain_a or uncertain_b:
+        statuses.add("unknown")
+        occurrences["ambiguous"] = {"before": sorted(uncertain_a), "after": sorted(uncertain_b)}
     changed = (
         parts["removed"] or parts["added"] or any(occurrences.values()) or "changed" in statuses
     )

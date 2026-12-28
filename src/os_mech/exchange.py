@@ -20,6 +20,13 @@ _HEADER = re.compile(
     rb"CASCADE Topology V[123], \(c\) (?:Open Cascade|Matra-Datavision)\s+Locations \d+\s"
 )
 _ROOT = re.compile(rb"\*\s+[+\-]1 \d+\s*\Z")
+# STEP path components escape every literal '~' as '~0'. This prefix cannot
+# collide with a source ID, even when the source itself uses this syntax.
+_UNRESOLVED = "~2unresolved/"
+
+
+def _unstable_instance(name: str) -> bool:
+    return name.startswith(_UNRESOLVED)
 
 
 class ExchangeError(KernelError):

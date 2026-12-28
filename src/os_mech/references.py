@@ -8,7 +8,7 @@ from copy import deepcopy
 from . import model
 from .assembly import Assembly
 from .engine import Part, _identity
-from .exchange import _part
+from .exchange import _part, _unstable_instance
 from .frames import _cross, _dot
 from .isolation import _check_json
 
@@ -103,6 +103,12 @@ def _verify(value):
             model._number(sig["length_mm"], "reference.signature.length_mm", {}, positive=True)
         if sig["type"] in ("cylinder", "circle", "hole"):
             model._number(sig["radius_mm"], "reference.signature.radius_mm", {}, positive=True)
+        if sig["type"] == "hole":
+            if sig["access"] not in ("blind", "through", "enclosed", "unknown"):
+                raise ValueError
+            for key in ("start_open", "end_open"):
+                if sig[key] is not None and type(sig[key]) is not bool:
+                    raise ValueError
         if sig["type"] in ("cylinder", "circle"):
             model._number(sig["sweep_rad"], "reference.signature.sweep_rad", {}, positive=True)
             model._vector(sig["mid_radial"], "reference.signature.mid_radial", {}, 3)
@@ -111,9 +117,31 @@ def _verify(value):
             axis = model._vector(sig[key], "reference.signature." + key, {}, 3)
             if abs(math.hypot(*axis) - 1) > 1e-9:
                 raise ValueError
-        if sig["type"] == "plane":
-            for point in sig["interior_mm"]:
-                model._vector(point, "reference.signature.interior_mm", {}, 3)
+        if sig["type"] in ("plane", "cylinder"):
+            # Early cylinder references did not carry interior evidence.
+            # They remain readable, but cannot certify a trim in a new design.
+            points = sig.get("interior_mm", [])
+            if type(points) not in (list, tuple):
+                raise ValueError
+            for point in points:
+                point = model._vector(point, "reference.signature.interior_mm", {}, 3)
+                if sig["type"] == "plane":
+                    if abs(_dot(axis, _delta(point, sig["centroid_mm"]))) > 1e-6:
+                        raise ValueError
+                else:
+                    offset = _delta(point, sig["start_mm"])
+                    radius = math.hypot(*_cross(offset, axis))
+                    if (
+                        radius <= 0
+                        or abs(radius - sig["radius_mm"]) > 1e-6
+                        or not -1e-6 <= _dot(offset, axis) <= sig["length_mm"] + 1e-6
+                    ):
+                        raise ValueError
+        if sig["type"] == "axis" and "intervals_mm" in sig:
+            for item in model._array(sig["intervals_mm"], "reference.signature.intervals_mm"):
+                lo, hi = model._vector(item, "reference.signature.intervals_mm", {}, 2)
+                if not -1e-6 <= lo < hi <= sig["length_mm"] + 1e-6:
+                    raise ValueError
         if (kind in ("hole", "axis") and sig["type"] != kind) or not _compatible(sig, sig, 0):
             raise ValueError
         if kind == "edge" and sig["type"] in ("plane", "cylinder", "hole", "axis"):
@@ -151,6 +179,17 @@ def _shared_span(a, b, tol):
     return min(hi, a["length_mm"]) - max(lo, 0) > 1e-9
 
 
+def _axis_overlap(a, b):
+    offset = _dot(_delta(b["start_mm"], a["start_mm"]), a["axis"])
+    scale = _dot(a["axis"], b["axis"])
+    for u, v in b.get("intervals_mm", [[0, b["length_mm"]]]):
+        low, high = sorted((offset + scale * u, offset + scale * v))
+        for lo, hi in a.get("intervals_mm", [[0, a["length_mm"]]]):
+            if min(high, hi) - max(low, lo) > 1e-9:
+                return True
+    return False
+
+
 def _box_overlap(a, b, tol):
     overlaps = [
         min(hi, high) - max(lo, low)
@@ -184,6 +223,8 @@ def _compatible(old, new, tol):
             return False
         if not _shared_span(old, new, tol):
             return False
+        if kind == "axis":
+            return _axis_overlap(old, new)
         return kind != "cylinder" or _arc_overlap(old, new)
     if kind == "circle":
         if (
@@ -239,7 +280,35 @@ def _partition(old, candidates, tol):
     return False
 
 
-def _bind(reference: dict, entries: list, tolerance: float, geometry):
+def _stage_conflict(original, candidate, tol):
+    # A pure diameter change preserves the axial stations. If both change,
+    # the surviving section might instead belong to a different bore stage.
+    if original["type"] not in ("hole", "cylinder"):
+        return False
+    if original.get("access") == candidate.get("access") == "blind":
+        end = "start_open" if _dot(original["axis"], candidate["axis"]) > 0 else "end_open"
+        if original["start_open"] != candidate[end]:
+            return True
+    guard = min(1e-5, max(1e-7, tol))
+    if abs(original["radius_mm"] - candidate["radius_mm"]) <= guard:
+        return False
+    lo, hi = _range(candidate, original["start_mm"], original["axis"])
+    return abs(lo) > guard or abs(hi - original["length_mm"]) > guard
+
+
+def _trim_overlap(reference, candidate, geometry, tolerance):
+    original = reference["signature"]
+    if original["type"] not in ("plane", "cylinder"):
+        return True
+    target = candidate["signature"]
+    if reference["design_id"] == candidate["design_id"] and all(
+        target.get(key) == value for key, value in original.items()
+    ):
+        return True
+    return geometry.intersects_witnesses(target, original, tolerance)
+
+
+def _bind(reference: dict, entries: list, tolerance: float, geometry, *, uncertain_scope=False):
     original = reference["signature"]
     candidates = [
         item
@@ -249,20 +318,21 @@ def _bind(reference: dict, entries: list, tolerance: float, geometry):
         and _compatible(original, item["signature"], tolerance)
     ]
     candidates.sort(key=lambda item: item["reference_id"])
-    if not candidates:
+    if uncertain_scope or (
+        geometry is not None
+        and original["type"] == "hole"
+        and any(_shared_span(original, wall, tolerance) for wall in geometry.other_inner_walls)
+    ):
+        status = "ambiguous"
+    elif not candidates:
         status = "deleted"
+    elif not all(_trim_overlap(reference, item, geometry, tolerance) for item in candidates):
+        # A missing witness cannot exclude a thin surviving piece. Never
+        # promote another candidate to a unique match on that basis.
+        status = "ambiguous"
     elif len(candidates) == 1:
-        candidate = candidates[0]["signature"]
-        # An L-shaped face and a face inside its missing corner can have
-        # overlapping boxes with completely disjoint trimmed interiors.
-        if (
-            original["type"] == "plane"
-            and original != candidate
-            and not geometry.intersects_witnesses(candidate, original["interior_mm"])
-        ):
-            status = "ambiguous"
-        else:
-            status = "matched"
+        conflict = _stage_conflict(original, candidates[0]["signature"], tolerance)
+        status = "ambiguous" if conflict else "matched"
     elif _partition(original, [item["signature"] for item in candidates], tolerance):
         status = "split"
     else:
@@ -291,6 +361,9 @@ def resolve_reference(
         raise model.ModelError("invalid_number", "tolerance_mm", "Expected a nonnegative tolerance")
     scope = reference["scope"]
     instance = scope["path"][-1] if scope is not None else None
+    uncertain = bool(scope and any(_unstable_instance(name) for name in scope["path"]))
+    if type(subject) is dict and subject.get("schema") == "os-mech/assembly/1":
+        subject = Assembly(subject)
     from ._references import Geometry
 
     try:
@@ -298,7 +371,14 @@ def resolve_reference(
     except model.ModelError as exc:
         if exc.code != "unknown_instance":
             raise
-        return _bind(reference, [], tol, None)
+        if scope and isinstance(subject, Assembly):
+            uncertain |= any(
+                _unstable_instance(name) and row["part"] == scope["part"]
+                for name, row in subject.instances.items()
+            )
+        return _bind(reference, [], tol, None, uncertain_scope=uncertain)
+    if new_scope != scope:
+        return _bind(reference, [], tol, None, uncertain_scope=uncertain)
     geometry = Geometry(part._shape)
     entries = _inventory(part, new_scope, geometry)[reference["kind"]]
-    return _bind(reference, entries, tol, geometry)
+    return _bind(reference, entries, tol, geometry, uncertain_scope=uncertain)

@@ -2,6 +2,7 @@
 
 import math
 import re
+from collections import Counter
 from io import BytesIO
 
 from OCP.collections import Sequence_TDF_Label
@@ -13,7 +14,8 @@ from OCP.StepBasic import (
     StepBasic_SiUnitAndLengthUnit,
 )
 from OCP.STEPCAFControl import STEPCAFControl_Reader
-from OCP.STEPConstruct import STEPConstruct_ExternRefs
+from OCP.STEPConstruct import STEPConstruct_ExternRefs, STEPConstruct_Tool
+from OCP.StepRepr import StepRepr_NextAssemblyUsageOccurrence
 from OCP.StepShape import StepShape_ShapeRepresentation
 from OCP.TCollection import TCollection_AsciiString, TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
@@ -22,7 +24,7 @@ from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 from .errors import KernelError
-from .exchange import _SCALES
+from .exchange import _SCALES, _UNRESOLVED
 from .frames import Frame
 from .model import ModelError
 
@@ -127,14 +129,47 @@ def _frame(location) -> Frame:
     return Frame(origin, x, z)
 
 
-def _products(document):
+def _occurrence_ids(reader, tool):
+    """Map product usage IDs by the XDE transfer map, never display order or pose."""
+    basic = reader.Reader()
+    model = basic.StepModel()
+    transfer = STEPConstruct_Tool(basic.WS())
+    labels = reader.GetShapeLabelMap()
+    identities = {}
+    for index in range(1, model.NbEntities() + 1):
+        item = model.Value(index)
+        if not isinstance(item, StepRepr_NextAssemblyUsageOccurrence):
+            continue
+        component = reader.FindInstance_s(item, tool, transfer, labels)
+        if component.IsNull():
+            continue
+        key = _key(component)
+        identifier = item.Id().ToCString() if item.Id() is not None else ""
+        if key in identities or not identifier.strip() or not identifier.isprintable():
+            identities[key] = None
+        else:
+            identities[key] = identifier
+    return identities
+
+
+def _instance_key(path):
+    components = [item for item in path if "occurrence_id" in item]
+    if not components:
+        return path[-1]["name"]
+    parts = [item["occurrence_id"] or item["name"] for item in components]
+    encoded = "/".join(part.replace("~", "~0").replace("/", "~1") for part in parts)
+    return encoded if all(item["unique_id"] for item in components) else _UNRESOLVED + encoded
+
+
+def _products(document, reader):
     tool = XCAFDoc_DocumentTool.ShapeTool_s(document.Main())
+    identities = _occurrence_ids(reader, tool)
     roots = Sequence_TDF_Label()
     tool.GetFreeShapes(roots)
     definitions, rows = {}, []
     is_assembly = roots.Length() > 1
 
-    def visit(label, parent: Frame, path: list, active: set) -> None:
+    def visit(label, parent: Frame, path: list, active: set, siblings=None) -> None:
         nonlocal is_assembly
         definition = label
         frame = parent
@@ -148,18 +183,27 @@ def _products(document):
             raise KernelError("invalid_step", "Circular STEP assembly reference")
         product = _name(definition, f"part-{definition.Tag()}")
         name = _name(label, product)
-        trail = [*path, {"name": name, "product": product}]
+        record = {"name": name, "product": product}
+        if siblings is not None:
+            identifier = identities.get(_key(label))
+            record["occurrence_id"] = identifier
+            record["unique_id"] = identifier is not None and siblings[identifier] == 1
+        trail = [*path, record]
         if tool.IsAssembly_s(definition):
             is_assembly = True
             children = Sequence_TDF_Label()
             if not tool.GetComponents_s(definition, children) or children.IsEmpty():
                 raise KernelError("invalid_step", "Empty STEP assembly")
-            for i in range(1, children.Length() + 1):
-                visit(children.Value(i), frame, trail, active | {key})
+            members = [children.Value(i) for i in range(1, children.Length() + 1)]
+            counts = Counter(identities.get(_key(child)) for child in members)
+            for child in members:
+                visit(child, frame, trail, active | {key}, counts)
         else:
             if key not in definitions:
                 definitions[key] = product, tool.GetShape_s(definition)
-            rows.append({"key": key, "name": name, "frame": frame.to_dict(), "path": trail})
+            rows.append(
+                {"key": key, "name": _instance_key(trail), "frame": frame.to_dict(), "path": trail}
+            )
 
     for i in range(1, roots.Length() + 1):
         visit(roots.Value(i), Frame(), [], set())
@@ -199,4 +243,4 @@ def extract(data: bytes, units: str | None):
     warnings["transfer"] = _check(session.TransferReader().LastCheckList(), "transfer")
     if basic.SystemLengthUnit() != 1.0:
         raise KernelError("scale_failed", "STEP target is not mm")
-    return *_products(document), lengths, warnings
+    return *_products(document, reader), lengths, warnings
