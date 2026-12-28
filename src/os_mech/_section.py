@@ -27,7 +27,7 @@ from OCP.GeomAbs import (
     GeomAbs_Torus,
 )
 from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
-from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Vec
+from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.IntCurveSurface import IntCurveSurface_In, IntCurveSurface_Out, IntCurveSurface_Tangent
 from OCP.TopAbs import (
@@ -41,6 +41,7 @@ from OCP.TopAbs import (
     TopAbs_WIRE,
 )
 from OCP.TopExp import TopExp_Explorer
+from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Iterator, TopoDS_Shape
 
 from ._kernel import _boolean, _occt_errors
@@ -355,6 +356,17 @@ def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[di
     with _occt_errors("probe_failed"):
         _check_resolution(*start, *end, length)
         a, b = gp_Pnt(*start), gp_Pnt(*end)
+        # A short segment far from the origin loses significant digits in
+        # line/cylinder intersections. Use the same midpoint in either
+        # direction, translating a view of the solid without copying geometry.
+        # Full screening lines already near the origin need no placement.
+        if max(map(abs, (*start, *end))) > length:
+            shift = gp_Vec(*(-(x / 2 + y / 2) for x, y in zip(start, end, strict=True)))
+            move = gp_Trsf()
+            move.SetTranslation(shift)
+            shape = shape.Moved(TopLoc_Location(move))
+            a.Translate(shift)
+            b.Translate(shift)
         classifier = BRepClass3d_SolidClassifier(shape)
         for point in (a, b):
             classifier.Perform(point, _GUARD)
@@ -370,14 +382,14 @@ def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[di
             return []
         _verify_clip(shape, edge, a, crossings)
 
-        def point_at(t):
-            return [x + t * d for x, d in zip(start, direction.Coord(), strict=True)]
+        def point_at(origin, t):
+            return [x + t * d for x, d in zip(origin, direction.Coord(), strict=True)]
 
         intervals = []
         for index, (lo, hi) in enumerate(pairwise([0.0, *crossings, length])):
             if hi - lo <= 2 * _GUARD:
                 raise KernelError("ambiguous_probe", "Crossings are too close to distinguish")
-            classifier.Perform(gp_Pnt(*point_at(lo / 2 + hi / 2)), _GUARD)
+            classifier.Perform(gp_Pnt(*point_at(a.Coord(), lo / 2 + hi / 2)), _GUARD)
             if classifier.State() != (TopAbs_IN if index % 2 else TopAbs_OUT):
                 raise KernelError("ambiguous_probe", "Unconfirmed interior or exterior interval")
             if index % 2:
@@ -386,8 +398,8 @@ def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[di
                         "start_mm": lo,
                         "end_mm": hi,
                         "thickness_mm": hi - lo,
-                        "entry_mm": point_at(lo),
-                        "exit_mm": point_at(hi),
+                        "entry_mm": point_at(start, lo),
+                        "exit_mm": point_at(start, hi),
                     }
                 )
         return intervals
