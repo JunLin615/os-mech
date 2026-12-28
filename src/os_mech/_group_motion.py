@@ -99,6 +99,13 @@ def _swept_gap(moving, fixed, approach, noise):
 def _path_evidence(result):
     record = {"method": "motion_bound", **_route_summary(result)}
     if result["status"] != "pass":
+        record["first_unbounded_t"] = min(
+            i["t0"] for i in result["intervals"] if i["status"] != "bounded"
+        )
+        if result["status"] == "fail":
+            record["first_failed_interval"] = next(
+                i for i in result["intervals"] if i["status"] == "failed"
+            )
         bounded = [i["lower_bound_mm"] for i in result["intervals"] if i["status"] == "bounded"]
         record["bounded_intervals"] = len(bounded)
         if bounded:
@@ -183,6 +190,29 @@ class _Stage:
         return {"path": path, **{k: path[k] for k in ("status", "reason", "coverage")}}
 
 
+def _first_obstruction(pairs):
+    """Bracket the first possible violation without treating a sample as a time of impact."""
+    hits = [row for row in pairs if row.get("path", {}).get("status") == "fail"]
+    if not hits:
+        return None
+    first = min(hits, key=lambda row: row["path"]["witness"]["t"])
+    # An earlier unresolved pair may obstruct the whole group first. A
+    # missing endpoint seat alone says nothing about an obstruction.
+    start = min(
+        row.get("path", {}).get("first_unbounded_t", 0)
+        for row in pairs
+        if row["status"] != "pass" and row.get("path", {}).get("status") != "pass"
+    )
+    hit = first["path"]["witness"]
+    return {
+        "possible_from_t": start,
+        "witness_t": hit["t"],
+        "moving": first["moving"],
+        "fixed": first["fixed"],
+        "reason": hit["reason"],
+    }
+
+
 def evaluate(scene, request, positions):
     criteria, seats = _resolve(scene, request)
     stage = _Stage(scene, criteria, positions)
@@ -227,6 +257,7 @@ def evaluate(scene, request, positions):
         "start_frames": installed if stage.removal else staged,
         "end_frames": staged if stage.removal else installed,
         "pair_count": len(pairs),
+        "first_obstruction": _first_obstruction(pairs),
         "pairs": pairs,
         "status": status,
         "reason": reason,

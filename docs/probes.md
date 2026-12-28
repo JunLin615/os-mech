@@ -139,3 +139,8 @@ transforms and regression controls.
 does not establish a clearance distance, beam diameter, continuous field,
 power transmission or completeness of the producer's samples. Regenerate
 the paths when a design or pose change affects their trajectories.
+
+Even when every line is clear, `coverage.continuous_region` and
+`coverage.convergence` remain `unchecked`. The mechanical report also
+counts `coverage.unresolved_pairs`, including uncertain segments on paths
+where a different segment already establishes a blockage.

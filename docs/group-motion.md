@@ -122,6 +122,15 @@ partition. A successful seat preserves the original `path.status = "unknown"`
 and adds `seat.endpoint`, `seat.mate` and `seat.support` evidence. The overall
 reason is then `nominal_seating_only`.
 
+For any observed path failure, `first_obstruction` names the pair with the
+earliest failing sample. A violation may begin anywhere between
+`possible_from_t` and `witness_t`. Earlier unresolved pairs widen this range.
+Each failing path retains its `first_failed_interval`. Time runs from 0 at
+the start of the requested direction to 1 at the end. The sample locates a
+violation within that sweep, without establishing an exact time of impact.
+A null `first_obstruction` means no failing motion sample was found. Always
+check the overall status for unverified travel and missing seats.
+
 These checks use nominal Open CASCADE measurements without certified error
 bounds. The witnesses establish local engagement only. They establish no
 contact area, load capacity, preload, sliding fit, tool access, manufacturing

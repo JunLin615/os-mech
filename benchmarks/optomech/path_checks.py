@@ -69,6 +69,12 @@ def screen(scene, roles, pose, packet, output, expected):
     )
     total = report["segments"] * list(roles.values()).count("obstacle")
     pairs = report["pairs"]
+    coverage = report["coverage"]
+    require(
+        coverage["convergence"] == coverage["continuous_region"] == "unchecked"
+        and coverage["unresolved_pairs"] == pairs["unknown"],
+        f"{output} finite coverage",
+    )
     require(
         pairs["total"] == total == sum(pairs[k] for k in ("clear", "blocked", "unknown")),
         f"{output} pair coverage",

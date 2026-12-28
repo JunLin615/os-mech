@@ -86,6 +86,7 @@ recess or a contact that the finite probe cannot distinguish.
 | `incomplete_station` | Find a chord with missing ends, several intervals or an unresolved contact. |
 | `not_spherical`, `holdout_residual` | Review the height errors and any localized features at the sampled positions. |
 | `unsupported_surface` | Check for a cylinder, a decentered sphere, a tilted plane, an unresolved curvature or a change of support. |
+| `radius_mismatch` | A shallow sag can give a small height residual and an inaccurate radius. Compare `signed_radius_mm` with the unsigned `support_radius_mm` and `max_radius_error_mm`. Widen the sampling rings within the clear aperture or rebuild near the local origin. |
 | `unresolved_center` | The center is empty, uncertain or has multiple intervals. The fit may still be available. |
 | `disagrees_with_center`, `center_surface_mismatch` | Inspect the center for a feature missed by the sampling rings. |
 

@@ -86,6 +86,18 @@ def _fit(chords, supports):
         for i, side in enumerate(sides)
     ):
         return _unknown("unsupported_surface", max_residual_mm=residual)
+    # Tiny sag differences at large local Z can round to a convincing
+    # but ill-conditioned fit. Keep the independent estimate and compare
+    # its curvature with the actual faces only after checking the holdouts.
+    for i, side in enumerate(sides):
+        if side["type"] == "sphere":
+            radius = abs(side["signed_radius_mm"])
+            side["support_radius_mm"] = supports[0][i]["sphere_radius_mm"]
+            side["max_radius_error_mm"] = max(
+                abs(radius - pair[i]["sphere_radius_mm"]) for pair in supports
+            )
+    if any(side.get("max_radius_error_mm", 0) > _LIMIT for side in sides):
+        return _unknown("radius_mismatch", sides=sides, max_residual_mm=residual)
     width = sides[1]["vertex_local_z_mm"] - sides[0]["vertex_local_z_mm"]
     if width <= _LIMIT:
         return _unknown("unresolved_thickness", max_residual_mm=residual)
@@ -178,7 +190,13 @@ def axial_profile(part: Part, *, radius_mm: float | None = None) -> dict:
     if difference > _LIMIT:
         return _unknown("disagrees_with_center", **report)
     if not all(
-        _supported(side, center["events"][i], supports[0][i]) for i, side in enumerate(fit["sides"])
+        _supported(side, center["events"][i], supports[0][i])
+        and (
+            side["type"] == "plane"
+            or abs(abs(side["signed_radius_mm"]) - center["events"][i]["sphere_radius_mm"])
+            <= _LIMIT
+        )
+        for i, side in enumerate(fit["sides"])
     ):
         return _unknown("center_surface_mismatch", **report)
     return {"status": "ok", **report}

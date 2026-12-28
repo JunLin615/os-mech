@@ -110,6 +110,11 @@ def axes(key, restored, ref, out):
         fit = profile["fit"]
         for side, z in zip(fit["sides"], expected, strict=True):
             near(side["vertex_local_z_mm"], z, f"{name} fitted vertex")
+            if side["type"] == "sphere":
+                require(
+                    side["max_radius_error_mm"] <= profile["limit_mm"],
+                    f"{name} fitted radius",
+                )
         near(fit["center_thickness_mm"], expected[1] - expected[0], f"{name} fitted thickness")
         forward = profile["center"]
         reverse = material_intervals(part, forward["end"], forward["start"])

@@ -44,6 +44,7 @@ def test_installed_contact_is_an_opt_in_at_only_the_correct_end():
     for report, t, interval in ((forward, 1, "[0,1)"), (back, 0, "(0,1]")):
         json.dumps(report, allow_nan=False)
         assert report["status"] == "pass" and report["reason"] == "nominal_seating_only"
+        assert report["first_obstruction"] is None
         assert report["moving"] == ["grip", "lid"]
         assert report["pair_count"] == 4
         assert {(p["moving"], p["fixed"]) for p in report["pairs"]} == {
@@ -75,6 +76,13 @@ def test_blocked_child_and_pose_binding_even_after_removing_another_component():
     assert result["status"] == "fail" and result["pair_count"] == 6
     hit = pair(result, "grip", "clamp")["path"]["witness"]
     assert hit["t"] == 0 and hit["interference_mm3"] == pytest.approx(0.875)
+    assert result["first_obstruction"] == {
+        "possible_from_t": 0,
+        "witness_t": 0,
+        "moving": "grip",
+        "fixed": "clamp",
+        "reason": hit["reason"],
+    }
     assert pair(result, "lid", "clamp")["status"] == "pass"
     clear = check_group_motion(scene, request)
     away = check_group_motion(scene, request, positions={"lid": 2.25})
@@ -126,6 +134,11 @@ def test_swept_arc_hits_between_clear_endpoints_with_parent_already_removed():
     report = check_group_motion(doc, {**request, "refine": 1})
     hit = report["pairs"][0]["path"]["witness"]
     assert hit["t"] == 0.5 and hit["interference_mm3"] == pytest.approx(1)
+    assert unresolved["first_obstruction"] is None
+    assert report["first_obstruction"]["possible_from_t"] == 0
+    assert report["first_obstruction"]["witness_t"] == 0.5
+    bracket = report["pairs"][0]["path"]["first_failed_interval"]
+    assert (bracket["t0"], bracket["t1"]) == (0, 0.5)
 
 
 def test_descendants_are_transitive_and_explicit_removals_cut_the_link():

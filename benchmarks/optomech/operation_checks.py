@@ -96,6 +96,12 @@ def doublet(scene, out):
     row = next(p for p in report["pairs"] if p["moving"] == "L3")
     hit = row["path"]["witness"]
     near(hit["t"], 0.75, "Intermediate doublet hit")
+    first = report["first_obstruction"]
+    require(
+        0 <= first["possible_from_t"] <= first["witness_t"] <= hit["t"]
+        and first["fixed"] == "barrel",
+        "Missing doublet travel interval",
+    )
     near(hit["interference_mm3"], 155.369, "Doublet interference", absolute=0.001)
     return hit["interference_mm3"]
 

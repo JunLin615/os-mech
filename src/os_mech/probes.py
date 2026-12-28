@@ -227,6 +227,12 @@ def _report(scene, paths, instances, positions, accelerate, schema, input_id, **
         "positions": pose,
         "status": next(k for k in _STATES if by_path[k]),
         "by_path": _counts(by_path),
+        "coverage": {
+            "scope": "finite_segments_only",
+            "continuous_region": "unchecked",
+            "convergence": "unchecked",
+            "unresolved_pairs": counts["unknown"],
+        },
         "paths": rows,
         "segments": segments,
         "by_instance": by_instance,

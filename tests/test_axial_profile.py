@@ -42,6 +42,8 @@ def test_sphere_uses_two_construction_chords_and_fourteen_holdouts(exchange):
     for side, sign in [(first, 1), (last, -1)]:
         assert side["type"] == "sphere"
         assert side["signed_radius_mm"] == pytest.approx(10 * sign)
+        assert side["support_radius_mm"] == pytest.approx(10)
+        assert side["max_radius_error_mm"] <= report["limit_mm"]
         assert side["vertex_local_z_mm"] == pytest.approx(-10 * sign)
         assert side["max_residual_mm"] < report["limit_mm"]
     rows = report["chords"]
@@ -54,6 +56,16 @@ def test_sphere_uses_two_construction_chords_and_fourteen_holdouts(exchange):
             assert a["ends_mm"] == pytest.approx(b["ends_mm"])
             assert a["surfaces"] == ["sphere", "sphere"]
     json.dumps(report, allow_nan=False)
+
+
+def test_shallow_local_sag_far_from_origin_cannot_certify_the_wrong_radius():
+    sphere = part(dict(BALL, center=[0, 0, 1e9], radius=1))
+    report = axial_profile(sphere, radius_mm=0.005)
+    assert report["center"]["status"] == "ok"
+    assert report["status"] == report["fit"]["status"] == "unknown"
+    assert report["reason"] == "radius_mismatch"
+    assert report["fit"]["max_residual_mm"] < report["limit_mm"]
+    assert any(s["max_radius_error_mm"] > report["limit_mm"] for s in report["fit"]["sides"])
 
 
 def test_partial_sphere_obtains_a_planar_entry_and_spherical_exit():
