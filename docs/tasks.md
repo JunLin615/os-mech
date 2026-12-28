@@ -5,10 +5,18 @@ names, arguments and bundled guides. `os-mech describe evaluate` returns a task 
 `os-mech describe cylinder` returns feature fields, limits and a runnable example design.
 The `brep` operation instead gives import instructions for an actual file.
 `os-mech guide project` reads an installed guide as JSON, including worked examples.
-Guides are available offline. Begin with `protocol` for primitive parts, `project` for
-cross-part parameterization, `audit` for acceptance and `workspace` for collaboration.
-Use `repair` for diagnosis and search, `tolerances` for analytical or rebuilt variation,
-and `session` for repeated candidates and poses.
+Guides are available offline. Begin with [protocol](protocol.md) for primitive parts,
+[project](project.md) for cross-part parameters, [audit](audit.md) for acceptance
+and [workspace](workspace.md) for collaboration. Use [repair](repair.md) for
+diagnosis and search, [tolerances](tolerances.md) for analytical or rebuilt
+variation and [session](session.md) for repeated candidates and poses.
+
+Every guide also returns `links`, a map for the relative paths in its Markdown.
+Drop the fragment after `#` when looking up a link. A `guide` value is a topic
+for `os-mech guide`. An `example` value names an installed input for `os-mech example`.
+Entries marked `source` point into the checkout and are optional for offline use.
+For example, the [workflow input](../examples/agent-workflow.json) resolves to
+`{"example":"agent-workflow.json"}`.
 
 ## Run an example from the installed package
 

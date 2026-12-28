@@ -22,6 +22,15 @@ def test_all_guides_and_examples_are_advertised(examples, capsys):
     assert main(["guide"]) == 0
     assert loads(capsys.readouterr().out) == kit.guide("skill")
     assert "name: os-mech-kit" in kit.guide()["text"]
+    links = kit.guide("usage")["links"]
+    assert links["../examples/group.json"] == {"example": "fastener_group"}
+    assert links["processes.md"] == {"guide": "processes"}
+    for topic in info["guides"]:
+        for path, ref in kit.guide(topic)["links"].items():
+            source = examples.parent / "docs" / path
+            assert source.is_file()
+            if "example" in ref:
+                assert kit.example(ref["example"]) == loads(source.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("op", sorted(kit.capabilities()["operations"]))

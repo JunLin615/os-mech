@@ -33,6 +33,27 @@ def read(name):
     return loads((EXAMPLES / (name + ".json")).read_text(encoding="utf8"))
 
 
+def test_guides_resolve_to_offline_examples_and_mark_source_only_links():
+    docs = EXAMPLES.parent / "docs"
+    topics = capabilities()["tasks"]["guides"]
+    assert set(topics) == {p.stem for p in docs.glob("*.md")}
+    for topic in topics:
+        page = guide(topic)
+        for path, link in page["links"].items():
+            assert (docs / path).exists()
+            if path.startswith("../examples/") and path.endswith(".json"):
+                assert link == {"example": path.removeprefix("../examples/")}
+            elif "/" not in path and path.endswith(".md"):
+                assert link == {"guide": path[:-3]}
+            else:
+                assert link == {"source": path}
+    assert guide("tasks")["links"]["../examples/agent-workflow.json"] == {
+        "example": "agent-workflow.json"
+    }
+    assert guide("tasks")["links"]["audit.md"] == {"guide": "audit"}
+    assert "source" in guide("mesh-client")["links"]["../examples/mesh_client.py"]
+
+
 def test_discovery_json_and_every_task_is_described():
     info = capabilities()
     tasks = info["tasks"]

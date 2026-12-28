@@ -54,7 +54,7 @@ def capabilities() -> dict:
             "workflow_bytes": MAX_BYTES,
             "operations": task_index(),
             "guides": guides(),
-            "discovery": ["describe OP", "guide TOPIC", "task REQUEST"],
+            "discovery": ["describe OP", "guide TOPIC", "example NAME", "task REQUEST"],
         },
         "checks": ["clearance", "interface", "wall"],
         "rules": "os-mech/rules/1",

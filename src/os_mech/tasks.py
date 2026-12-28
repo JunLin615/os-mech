@@ -10,6 +10,7 @@ from pathlib import Path
 from . import engine, model
 from ._structural import lookup
 from .assembly import Assembly
+from .documentation import guide_links
 from .errors import KernelError
 from .isolation import _check_json
 from .project import instantiate
@@ -197,6 +198,10 @@ def describe_task(op):
 
 
 _GUIDES = (
+    "flight",
+    "incremental-benchmark",
+    "plan.zh-CN",
+    "portable",
     "tasks",
     "protocol",
     "frames",
@@ -221,18 +226,23 @@ def guides():
 
 def guide(topic):
     """Read one of the bundled guides. Arbitrary paths are forbidden."""
-    if model._name(topic, "topic") not in guides():
+    from .samples import DOCUMENTS
+
+    topics = guides()
+    if model._name(topic, "topic") not in topics:
         raise model.ModelError("unknown_guide", "topic", "See capabilities.tasks.guides")
     directory = Path(__file__).resolve().parent
     folder = directory / "_guides"
     if not folder.is_dir() and directory.parent.name == "src":
         folder = directory.parents[1] / "docs"
     path = folder / (topic + ".md")
+    text = path.read_text(encoding="utf-8")
     return {
         "schema": "os-mech/guide/1",
         "topic": topic,
         "format": "markdown",
-        "text": path.read_text(encoding="utf-8"),
+        "text": text,
+        "links": guide_links(text, topics=topics, examples={doc: doc for doc in DOCUMENTS}),
     }
 
 

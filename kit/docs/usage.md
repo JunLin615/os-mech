@@ -10,7 +10,9 @@ Each operation name is also a function in `os_mech_kit`. Calling `run(request)` 
 adds the same `request_id` as the CLI.
 
 Use `os-mech-kit guide` for the installed skill and `os-mech-kit guide processes`
-for machining and drawing conventions. Every operation has an input you can
+for machining and drawing conventions. In a guide's `links` map, open a `guide`
+with the same command, fetch an `example` by operation name and use a `source`
+reference only in a checkout. Every operation has an input you can
 retrieve with `os-mech-kit example OPERATION`. Pass `--out FILE` to save it to a new
 file. The `machining_access` example deliberately fails on a clamp collision.
 In Python, discovery does not initialize the native backend.

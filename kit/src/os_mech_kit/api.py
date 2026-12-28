@@ -6,6 +6,7 @@ from inspect import Parameter, signature
 from pathlib import Path
 
 from os_mech import loads
+from os_mech.documentation import guide_links
 
 from ._base import choice, digest, fields, invalid, packet
 from ._data import ALIASES, HARDWARE, MATERIALS, REVISIONS, THREADS
@@ -66,7 +67,8 @@ def guide(topic="skill"):
         text = (Path(__file__).resolve().parent / _SKILL).read_text(encoding="utf-8")
     else:
         text = _read("_guides", topic + ".md")
-    return packet("guide", topic=topic, format="markdown", text=text)
+    links = guide_links(text, topics=_GUIDES, examples={path: op for op, path in _EXAMPLES.items()})
+    return packet("guide", topic=topic, format="markdown", text=text, links=links)
 
 
 def example(operation):
