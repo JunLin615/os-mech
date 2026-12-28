@@ -5,6 +5,7 @@ import json
 import math
 from copy import deepcopy
 from itertools import product
+from pathlib import Path
 from random import Random
 from statistics import mean, pstdev
 
@@ -54,6 +55,19 @@ def test_shared_drives_cancel_before_extrema_or_comparison():
     inverted = tolerance_report(data)
     assert inverted["status"] == "fail"
     assert inverted["fits"][0]["sensitivity"][0]["max_swing_mm"] == 0.06
+
+
+def test_documented_example_exposes_offset_limit_despite_clean_sampling():
+    data = json.loads(
+        (Path(__file__).parents[1] / "examples" / "tolerances.json").read_text("utf-8")
+    )
+    result = tolerance_report(data)
+    assert result["fits"][0]["lower_mm"] == 0.0255636
+    assert result["stacks"][0]["lower_mm"] == 0.0077818
+    assert result["status"] == "fail" and result["sample_summary"]["pass_fraction"] == 1
+    data["dimensions"]["offset"]["plus_mm"] = 0.0015
+    improved = tolerance_report(data)
+    assert improved["status"] == "pass" and improved["stacks"][0]["lower_mm"] == 0.0082818
 
 
 @pytest.mark.parametrize(
@@ -138,6 +152,17 @@ def test_repeated_reference_and_fixed_operating_temperature():
     assert report["dimensions"]["hole"]["upper_mm"] == 10.1505
     assert report["stacks"][0]["status"] == "pass"
     assert report["stacks"][0]["sensitivity"][0]["max_swing_mm"] == 0
+
+
+def test_material_with_explicit_zero_expansion_retains_size():
+    data = spec(
+        temperature={"reference_c": 20, "minimum_c": -20, "maximum_c": 80},
+        materials={"fixed": {"alpha_ppm_per_k": 0}},
+    )
+    data["dimensions"]["hole"]["material"] = "fixed"
+    result = tolerance_report(data)
+    assert result["dimensions"]["hole"]["lower_mm"] == 10.98
+    assert result["fits"][0]["sensitivity"][-1] == {"source": "temperature_c", "max_swing_mm": 0}
 
 
 def test_bounded_distributions_and_seed_are_reproducible():
