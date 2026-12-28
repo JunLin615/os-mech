@@ -358,3 +358,129 @@ def test_trace_invalid_sample_reports_its_index():
     with pytest.raises(ModelError) as raised:
         trace_linkage(four_bar(search_branches=False), [{"angle": 45}, {"bad": 5}])
     assert raised.value.path == "samples[1].bad"
+
+
+@pytest.mark.parametrize("radius", [0.01, 1, 50, 5e5])
+def test_a_constant_pivot_radius_never_constrains_a_rotor(radius):
+    pin = revolute("arm", 0)
+    source = linkage(
+        [pin],
+        [
+            rule(
+                "distance",
+                {"point": [0, 0, 0]},
+                {"instance": "arm", "point": [radius, 0, 0]},
+                id="radius",
+                value=radius,
+            )
+        ],
+    )
+    for angle in (
+        0,
+        1,
+        5,
+        10,
+        15,
+        20,
+        23,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        60,
+        70,
+        76,
+        80,
+        90,
+        120,
+        155,
+        180,
+    ):
+        pin["joint"]["value"] = angle
+        report = solve_linkage(source)
+        assert report["solved"] and report["diagnosis"] == "underconstrained"
+        assert report["rank"] == report["closure_rank"] == 0
+        assert report["dof"] == report["mobility"] == 1
+        assert report["movable"] == ["arm"] and report["redundant"] == ["radius"]
+        assert not report["ambiguous"] and len(report["solutions"]) == 1
+
+
+def test_a_world_pivot_and_tilted_axis_retain_rotation_but_a_second_anchor_stops_it():
+    origin = (1e6, -500, 1000)
+    base = Frame.axis_angle([1, -2, 3], 47, origin=origin)
+    pin = revolute("arm", 45, parent="base")
+    pin["joint"]["axis"] = [1 / 3, 2 / 3, -2 / 3]
+    tip = {"instance": "arm", "point": [50, 0, 0]}
+    source = linkage(
+        [{"id": "base", "part": "bar", "frame": base.to_dict()}, pin],
+        [rule("distance", {"point": origin}, tip, value=50)],
+        search_branches=False,
+    )
+    report = solve_linkage(source)
+    assert report["solved"] and report["rank"] == 0 and report["mobility"] == 1
+    target = Assembly(source["assembly"]).frames()["arm"].point((50, 0, 0))
+    source["constraints"].append(rule("coincident", tip, {"point": target}, id="stop"))
+    locked = solve_linkage(source)
+    assert locked["solved"] and locked["rank"] == 1 and locked["mobility"] == 0
+
+
+def mounted(doc, tilt, offset):
+    base, crank, _, rocker = doc["assembly"]["instances"]
+    base["frame"] = Frame.axis_angle(
+        (1, 2, 3), tilt, origin=(2 * offset, offset, -offset)
+    ).to_dict()
+    crank["parent"] = rocker["parent"] = "base"
+    return doc
+
+
+@pytest.mark.parametrize("driven", [True, False])
+@pytest.mark.parametrize("tilt, offset", [(0, 0), (30, 500), (30, -500), (79, 1000), (47, 1e6)])
+def test_four_bar_rank_is_invariant_under_a_rigid_mount(tilt, offset, driven):
+    doc = mounted(four_bar(search_branches=False), tilt, offset)
+    if not driven:
+        del doc["drivers"]
+    result = solve_linkage(doc)
+    assert result["solved"] and result["closure_rank"] == result["rank"] == 2
+    assert result["mobility"] == 1 and result["dof"] == (0 if driven else 1)
+    frames = Assembly(doc["assembly"]).frames(result["positions"])
+    assert math.dist(frames["coupler"].point((50, 0, 0)), frames["rocker"].point((40, 0, 0))) < 1e-7
+
+
+@pytest.mark.parametrize("tilt, offset", [(0, 0), (79, 1000), (33, 1e6)])
+def test_four_bar_at_full_extension_from_an_off_axis_start(tilt, offset):
+    doc = mounted(four_bar(coupler=20, rocker=20, search_branches=False), tilt, offset)
+    result = solve_linkage(doc, overrides={"angle": 0})
+    assert result["solved"] and result["closure_rank"] == result["rank"] == 1
+    assert result["mobility"] == 2 and result["dof"] == 1
+
+
+def test_closing_a_loop_does_not_constrain_motion_of_its_common_mount():
+    doc = mounted(four_bar(search_branches=False), 34, 300)
+    base = doc["assembly"]["instances"][0]
+    base["joint"] = revolute("mount", 45)["joint"]
+    result = solve_linkage(doc)
+    assert result["solved"] and result["rank"] == 2
+    assert result["movable"] == ["base"] and result["positions"]["base"] == 45
+    assert result["structural_dof"] == 4 and result["mobility"] == 2
+
+
+@pytest.mark.parametrize("gain", [1e-20, 1e-12, 1, 1e8])
+def test_unopposed_physical_gain_is_preserved_before_row_scaling(gain):
+    doc = linkage([slide(value=5)], [rule("linear", "slide", weights=[gain], value=3 * gain)])
+    report = solve_linkage(doc)
+    assert report["solved"] and report["rank"] == 1
+    assert report["positions"]["slide"] == pytest.approx(3, abs=1e-10)
+
+
+def test_a_weakly_independent_affine_control_is_not_a_repeated_dimension():
+    doc = linkage(
+        [slide("a", value=2), slide("b", value=3)],
+        [
+            rule("linear", "a", "b", weights=[1, 1], value=5),
+            rule("linear", "a", "b", weights=[1, 1 + 1e-9], value=5 + 3e-9),
+        ],
+    )
+    result = solve_linkage(doc)
+    assert result["solved"] and result["rank"] == 2 and result["dof"] == 0

@@ -140,7 +140,8 @@ The following controls and diagnostics also apply to [closed linkages](linkage.m
 * `tolerance` defaults to 10⁻⁷ in the native units of each scalar residual.
   `max_iterations` defaults to 80 per start and accepts 1 through 256. The dense
   solver accepts up to 256 scalar variables and 512 named constraints. It uses
-  finite differences, damped least squares, QR factorization and hard bounds.
+  forward differentiation of the residuals, damped least squares, QR
+  factorization and hard bounds.
 * `status: "ok"` means a candidate met every scalar tolerance and geometry check.
   The local equality Jacobian gives `rank`, and `dof` is variable count minus
   rank. `movable` lists coordinates participating in infinitesimal motion.
@@ -156,3 +157,24 @@ The following controls and diagnostics also apply to [closed linkages](linkage.m
   relaxing others. It carries no global infeasibility or minimality guarantee.
 * `status: "unknown"` covers exhaustion, numerical failures and unusable geometry.
   Unsuccessful solves report an `estimate` for diagnosis and omit usable geometry.
+  In particular, `coordinate_precision` indicates that the remaining violations
+  at a stationary point are comparable to floating-point coordinate spacing.
+  Try local coordinates closer to the part.
+
+### Interpreting rank
+
+Fixing one corner of a 3–4–5 triangle leaves one rotation. Specifying the
+right angle again or constraining an endpoint to its own line adds no
+independent condition. A directed angle to the X axis fixes the rotation.
+The project compiler rejects a profile with remaining degrees of freedom,
+even when its initial coordinates satisfy every dimension.
+
+The solver tracks the magnitude of derivative contributions before scaling.
+This lets a tiny genuine gain survive while terms that cancel to roundoff
+contribute zero. Components of one vector constraint share a scale and the
+strongest independent component enters the basis first. Near a nonlinear
+singularity a displacement can change a residual only to second order.
+For these systems the solver treats a relative projected derivative below
+about 1.2 × 10⁻⁷ as dependent. Affine systems use a tighter threshold tied to
+machine precision and variable count. The resulting rank is a local numerical
+estimate. A direction free to first order can still be blocked by curvature.

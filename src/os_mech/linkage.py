@@ -1,9 +1,11 @@
 """Close loops on the existing assembly tree at one pose or ordered driver samples."""
 
 from . import _solve, constraints, engine, model
+from . import _solve_diff as diff
 from .assembly import Assembly
 from .errors import KernelError
-from .linkage_constraints import Bindings, Pose, compile_constraint
+from .linkage_constraints import Bindings, compile_constraint
+from .linkage_derivatives import RelativePose
 from .parameters import resolve_parameters
 
 
@@ -73,10 +75,10 @@ class _Linkage:
         def state(values):
             positions = {**drivers, **{v.name: x for v, x in zip(variables, values, strict=True)}}
             try:
-                frames = self.assembly.frames(positions)
+                frames = self.assembly.frames({k: diff.real(v) for k, v in positions.items()})
             except KernelError as exc:
                 raise _solve.Undefined(exc.code) from exc
-            return Pose(positions, frames, self.tolerance)
+            return RelativePose(positions, frames, self.bindings.tree, self.tolerance)
 
         def output(pose):
             return {
@@ -87,7 +89,13 @@ class _Linkage:
                 "frames": {name: frame.to_dict() for name, frame in pose.frames.items()},
             }
 
-        return constraints.Problem(variables, rules, state, output)
+        geometric = any(r.data["kind"] not in ("ratio", "linear") for r in rules)
+        nonlinear = (
+            geometric and any(self.joints[v.name]["type"] == "revolute" for v in variables)
+        ) or any(r.data["kind"] == "distance" and r.data["value"] > 0 for r in rules)
+        return constraints.Problem(
+            variables, rules, state, output, tangent=state, nonlinear=nonlinear
+        )
 
     def solve(self, overrides: dict | None, previous: dict | None = None) -> dict:
         params = resolve_parameters(self.doc.get("parameters", {}), overrides)

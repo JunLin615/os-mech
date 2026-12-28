@@ -81,7 +81,7 @@ def _seeds(doc: dict, g: Geometry, params: dict) -> list[list[float]]:
     return starts
 
 
-def _alternatives(g: Geometry, rules: list[constraints.Constraint]) -> list[list[float]]:
+def _nonlinear(rules: list[constraints.Constraint]) -> bool:
     linear = {
         "fixed",
         "x",
@@ -96,8 +96,10 @@ def _alternatives(g: Geometry, rules: list[constraints.Constraint]) -> list[list
         "radius",
         "diameter",
     }
-    if all(rule.data["kind"] in linear for rule in rules):
-        return []
+    return any(rule.data["kind"] not in linear for rule in rules)
+
+
+def _alternatives(g: Geometry, rules: list[constraints.Constraint]) -> list[list[float]]:
     fixed = {r.data["refs"][0]: r.data["value"] for r in rules if r.data["kind"] == "fixed"}
     if len(fixed) == len(g.points):
         return []
@@ -195,11 +197,20 @@ def solve_sketch(document: dict, *, overrides: dict | None = None) -> dict:
         return Geometry(points, initial.lines, initial.centers, radii)
 
     problem = constraints.Problem(
-        _variables(initial), rules, geometry, lambda g: _output(g, boundary, rules)
+        _variables(initial),
+        rules,
+        geometry,
+        lambda g: _output(g, boundary, rules),
+        tangent=geometry,
+        nonlinear=_nonlinear(rules),
     )
     return {
         "schema": "os-mech/sketch-report/1",
         "units": "mm",
         "parameters": params,
-        **problem.solve(doc, _seeds(doc, initial, params), _alternatives(initial, rules)),
+        **problem.solve(
+            doc,
+            _seeds(doc, initial, params),
+            _alternatives(initial, rules) if problem.nonlinear else [],
+        ),
     }

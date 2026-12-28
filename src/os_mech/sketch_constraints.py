@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 
 from . import _solve, model
+from . import _solve_diff as diff
 from .constraints import Constraint
 
 _Point = tuple[float, float]
@@ -41,8 +42,8 @@ class Geometry:
 
     def direction(self, name: str) -> _Point:
         x, y = _delta(*self.endpoints(name))
-        length = math.hypot(x, y)
-        if length <= 1e-12 or not math.isfinite(length):
+        length = diff.hypot(x, y)
+        if diff.real(length) <= 1e-12 or not math.isfinite(diff.real(length)):
             raise _solve.Undefined("degenerate_line")
         return x / length, y / length
 
@@ -160,9 +161,9 @@ def compile_constraint(obj: dict, path: str, params: dict, initial: Geometry) ->
         axis = 0 if kind in ("vertical", "distance_x") else 1
         return Constraint(data, _MM, lambda g: (g.points[b][axis] - g.points[a][axis] - value,))
     if kind == "length":
-        return Constraint(data, _MM, lambda g: (math.dist(*g.endpoints(a)) - value,))
+        return Constraint(data, _MM, lambda g: (diff.dist(*g.endpoints(a)) - value,))
     if kind == "distance" and signature == "pp":
-        return Constraint(data, _MM, lambda g: (math.dist(g.points[a], g.points[b]) - value,))
+        return Constraint(data, _MM, lambda g: (diff.dist(g.points[a], g.points[b]) - value,))
     if kind == "distance" and value:
         return Constraint(data, _MM, lambda g: (abs(g.offset(g.points[a], b)) - value,))
     if kind in ("distance", "point_on_line", "distance_to_line"):
@@ -170,7 +171,7 @@ def compile_constraint(obj: dict, path: str, params: dict, initial: Geometry) ->
     if kind == "midpoint":
         return Constraint(data, _PAIR, lambda g: _delta(_midpoint(*g.endpoints(b)), g.points[a]))
     if kind == "point_on_circle":
-        return Constraint(data, _MM, lambda g: (math.dist(g.points[a], g.center(b)) - g.radii[b],))
+        return Constraint(data, _MM, lambda g: (diff.dist(g.points[a], g.center(b)) - g.radii[b],))
     if kind in ("parallel", "perpendicular", "angle"):
         target = 90.0 if kind == "perpendicular" else math.remainder(value, 360)
         period = 360.0 if kind == "angle" else 180.0
@@ -179,15 +180,15 @@ def compile_constraint(obj: dict, path: str, params: dict, initial: Geometry) ->
             u, v = (
                 ((1, 0), g.direction(a)) if signature == "l" else (g.direction(a), g.direction(b))
             )
-            degrees = math.degrees(math.atan2(_cross(u, v), _dot(u, v)))
-            return (math.remainder(degrees - target, period),)
+            degrees = diff.degrees(_cross(u, v), _dot(u, v))
+            return (diff.remainder(degrees - target, period),)
 
         return Constraint(data, ("deg",), angle, period)
     if kind == "collinear":
         return Constraint(data, _PAIR, lambda g: tuple(g.offset(p, a) for p in g.endpoints(b)))
     if kind == "equal" and signature == "ll":
         return Constraint(
-            data, _MM, lambda g: (math.dist(*g.endpoints(a)) - math.dist(*g.endpoints(b)),)
+            data, _MM, lambda g: (diff.dist(*g.endpoints(a)) - diff.dist(*g.endpoints(b)),)
         )
     if kind == "equal":
         return Constraint(data, _MM, lambda g: (g.radii[a] - g.radii[b],))
@@ -204,7 +205,7 @@ def compile_constraint(obj: dict, path: str, params: dict, initial: Geometry) ->
         sign = 1 if mode == "internal" else -1
 
         def circles(g):
-            return (math.dist(g.center(a), g.center(b)) + sign * g.radii[a] - g.radii[b],)
+            return (diff.dist(g.center(a), g.center(b)) + sign * g.radii[a] - g.radii[b],)
 
         return Constraint(data, _MM, circles)
     if kind == "tangent":

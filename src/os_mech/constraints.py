@@ -4,9 +4,10 @@ import math
 from collections.abc import Callable, Iterator
 from copy import deepcopy
 from dataclasses import dataclass
+from itertools import groupby
 from typing import Any
 
-from . import _solve, model
+from . import _solve, _solve_diff, model
 
 OPTIONS = ("parameters", "seeds", "search_branches", "tolerance", "max_iterations")
 
@@ -60,6 +61,8 @@ class Problem:
     constraints: list[Constraint]
     state: Callable[[_solve.Vector], Any]
     output: Callable[[Any], dict]
+    tangent: Callable[[list[_solve_diff.Dual]], Any] | None = None
+    nonlinear: bool = False
 
     def _evaluate(self, x: _solve.Vector) -> _solve.Vector:
         state = self.state(x)
@@ -68,11 +71,28 @@ class Problem:
     def _periods(self) -> _solve.Vector:
         return [rule.period for rule in self.constraints for _ in rule.units]
 
+    def _derivative(self, x: _solve.Vector) -> _solve.Matrix:
+        if self.tangent is None:
+            return _solve.jacobian(
+                self._evaluate, x, self._evaluate(x), self.variables, self._periods()
+            )
+        state = self.tangent(_solve_diff.variables(x))
+        return [
+            _solve_diff.row(value, len(x))
+            for rule in self.constraints
+            for value in rule.residual(state)
+        ]
+
+    def _independence(self, rows: _solve.Matrix) -> tuple[list[bool], list[int]]:
+        blocks = [
+            len(list(components))
+            for rule in self.constraints
+            for _, components in groupby(rule.units)
+        ]
+        return _solve.independence(rows, len(self.variables), blocks, nonlinear=self.nonlinear)
+
     def rank_at(self, x: _solve.Vector) -> int:
-        rows = _solve.jacobian(
-            self._evaluate, x, self._evaluate(x), self.variables, self._periods()
-        )
-        return sum(_solve.independence(rows, len(x))[0])
+        return sum(self._independence(self._derivative(x))[0])
 
     def _diagnose(self, result: _solve.Result, tolerance: float) -> dict:
         variables = [var.name for var in self.variables]
@@ -82,7 +102,7 @@ class Problem:
                 active[var.name] = "lower" if x == var.lower else "upper"
         independent = rank = dof = movable = None
         if result.jacobian is not None:
-            independent, free = _solve.independence(result.jacobian, len(variables))
+            independent, free = self._independence(result.jacobian)
             rank = sum(independent)
             dof = len(variables) - rank
             movable = [variables[i] for i in free]
@@ -174,6 +194,7 @@ class Problem:
                 self._periods(),
                 tolerance=tolerance,
                 max_iterations=limit,
+                derivative=self._derivative if self.tangent is not None else None,
             )
             payload, error = None, None
             if result.reason == "converged":
