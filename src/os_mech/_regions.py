@@ -49,13 +49,9 @@ def check_region(shapes, rule, path, noise):
     checks = []
     for key, shape in selected.items():
         if kind == "keep_empty":
-            row = engine._clearance_result({"minimum_mm": minimum}, measure(shape, region._shape))
-            if (
-                row["status"] == "pass"
-                and noise > engine.CONTACT_GUARD_MM
-                and row["gap_mm"] - minimum <= noise
-            ):
-                row.update(status="unknown", reason="placement_precision")
+            row = engine._clearance_result(
+                {"minimum_mm": minimum}, measure(shape, region._shape), noise=noise
+            )
         elif noise > engine.CONTACT_GUARD_MM:
             row = {"status": "unknown", "reason": "placement_precision"}
         elif kind == "keep_material":

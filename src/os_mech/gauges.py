@@ -88,15 +88,9 @@ def _one(gauge, target, minimum):
             "lower_bound_mm": lower,
         }
     measurement = _kernel.measure(gauge.shape, target.shape)
-    row = engine._clearance_result({"method": "exact", "minimum_mm": minimum}, measurement)
-    noise = gauge.noise + target.noise
-    if (
-        row["status"] == "pass"
-        and noise > engine.CONTACT_GUARD_MM
-        and row["gap_mm"] - minimum <= noise
-    ):
-        row.update(status="unknown", reason="placement_precision")
-    return row
+    return engine._clearance_result(
+        {"method": "exact", "minimum_mm": minimum}, measurement, noise=gauge.noise + target.noise
+    )
 
 
 def _unknown(exc, minimum):

@@ -93,6 +93,16 @@ def test_side_stop_does_not_count_as_bottom_support(seat):
     assert patch["stations"][0]["left_mm"] == pytest.approx([1, 1, 2])
     assert patch["stations"][0]["right_mm"] == pytest.approx([1, 1, 2.05])
 
+    # Increasing the probe length must never turn numerical uncertainty into
+    # additional clearance at the lower land, even with a touching side stop.
+    rule["maximum_gap_mm"] = 0.05
+    pose = dict(lid=2.0500002)
+    for depth in (0.25, 1e7):
+        rule["patches"][0]["depth_mm"] = depth
+        row = scene.check_contacts([rule], positions=pose)["pairs"][0]
+        assert row["patches"][0]["status"] != "pass"
+        assert audit(scene, policy(dict(rule, required=True)), positions=pose)["status"] != "pass"
+
 
 def test_local_frame_normal_and_trim(seat):
     doc, rule = seat
@@ -157,3 +167,16 @@ def test_no_implicit_permissions_or_repeated_pairs(seat):
             check_contacts(doc, rows)
     with pytest.raises(ModelError):
         audit(Assembly(doc), policy(rule))
+
+
+def test_translation_cannot_enlarge_zero_gap_allowance(seat):
+    doc, rule = seat
+    for node in doc["instances"]:
+        node["frame"] = dict(origin=[1e7, 0, 0], x=[1, 0, 0], z=[0, 0, 1])
+    rule["patches"][0]["relative_to"] = "base"
+    scene = Assembly(doc)
+    pose = dict(lid=2.0000001)
+    result = scene.check_contacts([rule], positions=pose)["pairs"][0]
+    assert result["proximity"]["status"] != "pass"
+    assert result["patches"][0]["status"] != "pass"
+    assert audit(scene, policy(dict(rule, required=True)), positions=pose)["status"] != "pass"

@@ -32,7 +32,7 @@ from OCP.TopoDS import TopoDS
 from ._kernel import _occt_errors
 from ._sphere_plane import sphere_plane
 from ._surfaces import bounds
-from .engine import CONTACT_GUARD_MM
+from .engine import CONTACT_GUARD_MM, _axis_precision
 from .errors import KernelError
 
 
@@ -262,7 +262,7 @@ def evidence(a, b, distance, filler, sections, gap, points):
             support = _separation(left, right)
             if support:
                 hi, lo = support["limits_mm"]
-                if lo - hi > gap + precision:
+                if lo - hi > gap + _axis_precision(hi, lo):
                     return {"method": "unresolved", "reason": "inconsistent_distance"}
                 curves = None if filler.HasWarnings() else sections
                 return sphere_plane(a, b, points, curves, gap, scale) or support

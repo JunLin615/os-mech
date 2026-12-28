@@ -432,3 +432,39 @@ def test_formed_hood_above_two_pillars_needs_the_cap_removed():
     assert (first["moving"], first["fixed"]) == ("hood", "cap")
     assert first["possible_from_mm"] == 0 and 0 < first["witness_mm"] < 1
     assert first["witness_mm"] == pytest.approx(80 * first["witness_t"])
+
+
+@pytest.mark.parametrize("direction", ["assembly", "removal"])
+@pytest.mark.parametrize("budget", [4, 5, 7])
+def test_replay_and_refinement_share_one_measurement_budget(monkeypatch, direction, budget):
+    from os_mech import motion
+
+    # The swept face suggests a hit between grid stations, but replay of
+    # the slanted route clears the flange and needs adaptive subdivision.
+    doc = pair(
+        part(cylinder("slug", 1, 0, 0.1)),
+        part(box("flange", [0.99, -0.05, 8.3], [0.5, 0.1, 0.013])),
+    )
+    controls = dict(
+        moving=["moving"],
+        fixed=["fixed"],
+        approach=[-0.03, 0, 20],
+        proof="straight",
+        direction=direction,
+        segments=3,
+        refine=2,
+    )
+    poses = []
+    measure = motion._measure
+
+    def track(travel, check, pose):
+        poses.append(pose["u"])
+        return measure(travel, check, pose)
+
+    monkeypatch.setattr(motion, "_measure", track)
+    monkeypatch.setattr(motion, "MAX_SAMPLES", budget)
+    report = check_group_motion(doc, controls)
+    path = report["pairs"][0]["path"]
+    assert len(poses) == len(set(poses)) == path["sample_count"] <= budget
+    assert report["status"] != "fail"
+    assert path["intervals"][0]["t0"] == 0 and path["intervals"][-1]["t1"] == 1

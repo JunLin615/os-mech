@@ -114,6 +114,7 @@ def _replay(stage, travel, result, candidates):
             )
             break
     result["samples"].sort(key=lambda s: s["t"])
+    result["sampled_status"] = motion._status(result["samples"])
 
 
 def _straight_route(stage, travel, fixed, seat):
@@ -161,9 +162,15 @@ def _straight_route(stage, travel, fixed, seat):
     if hits:
         _replay(stage, travel, result, hits)
     if not seat and controls["refine"] and result["status"] == "unknown":
-        refined = _route(travel, obstacle, controls, removal=stage.removal)
+        refined = _route(
+            travel, obstacle, controls, removal=stage.removal, prior_samples=result["samples"]
+        )
         if refined["status"] == "pass" and evidence.get("conflict"):
-            result["reason"] = "unresolved_sweep_conflict"
+            result.update(
+                reason="unresolved_sweep_conflict",
+                samples=refined["samples"],
+                sampled_status=refined["sampled_status"],
+            )
         else:
             result = refined
             if evidence:

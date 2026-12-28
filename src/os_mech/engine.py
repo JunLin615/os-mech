@@ -185,6 +185,11 @@ def _matches_section(size: float, signed: float, radius: float, limit: float) ->
     )
 
 
+def _axis_precision(high, low):
+    """Only the projected coordinates can contribute to support roundoff."""
+    return min(1e-12, 64 * math.ulp(max(1.0, abs(high), abs(low))))
+
+
 def _valid_contact(measurement: dict) -> bool:
     """Validate the additional evidence without loading the native backend."""
 
@@ -266,6 +271,13 @@ def _valid_contact(measurement: dict) -> bool:
             and vector(distances, 2)
             and finite(guard)
             and min(distances) > guard >= CONTACT_GUARD_MM
+            # Each reported nearest point lies on its own boundary. The
+            # minimum shell distance cannot exceed the distance to that point.
+            and all(
+                math.isfinite(upper := math.dist(data["point_mm"], point))
+                and distance <= upper + _axis_precision(distance, upper)
+                for distance, point in zip(distances, nearest, strict=True)
+            )
         )
     if method == "separating_axis":
         limits = data.get("limits_mm")
@@ -273,12 +285,13 @@ def _valid_contact(measurement: dict) -> bool:
             data.keys() == {"method", "axis", "limits_mm"}
             and data["axis"] in ("X", "Y", "Z")
             and vector(limits, 2)
-            and 0 <= limits[1] - limits[0] <= gap + CONTACT_GUARD_MM
+            and 0 <= limits[1] - limits[0] <= gap + _axis_precision(*limits)
         ):
             return False
         index = "XYZ".index(data["axis"])
         low, high = sorted(p[index] for p in nearest)
-        return low <= limits[0] + CONTACT_GUARD_MM and high >= limits[1] - CONTACT_GUARD_MM
+        precision = _axis_precision(*limits)
+        return low <= limits[0] + precision and high >= limits[1] - precision
     if method == "opposed_faces":
         counts, error = data.get("faces"), data.get("support_error_mm")
         return (
@@ -347,14 +360,33 @@ def _check(shape: Any, check: dict) -> dict:
     return _clearance_result(record, measurement)
 
 
-def _clearance_result(record: dict, measurement: dict) -> dict:
-    reason = _verdict(measurement, record["minimum_mm"])
-    return {
-        **record,
-        **measurement,
-        "reason": reason,
-        "status": {"clear": "pass", "unresolved_contact": "unknown"}.get(reason, "fail"),
-    }
+def _placed_result(measurement: dict, minimum: float, noise: float) -> dict:
+    """Use the same evidence margins for motion, static pairs, gauges and regions."""
+    reason = _verdict(measurement, minimum)
+    if reason == "common_interior":
+        proof = measurement["contact_evidence"]
+        margin = min(proof["boundary_distances_mm"]) - proof["guard_mm"]
+        if not 0 <= noise < margin:
+            reason = "placement_precision"
+    elif reason == "unresolved_contact" and _valid_contact(measurement):
+        proof = measurement["contact_evidence"]
+        # The sum covers two pose chains, each contributing one support.
+        if proof["method"] == "sphere_plane" and not 0 <= noise <= 2 * proof["limit_mm"]:
+            reason = "placement_precision"
+    elif (
+        reason == "clear" and noise > CONTACT_GUARD_MM and measurement["gap_mm"] - minimum <= noise
+    ):
+        reason = "placement_precision"
+    status = {
+        "clear": "pass",
+        "unresolved_contact": "unknown",
+        "placement_precision": "unknown",
+    }.get(reason, "fail")
+    return {**measurement, "status": status, "reason": reason}
+
+
+def _clearance_result(record: dict, measurement: dict, *, noise: float = 0.0) -> dict:
+    return {**record, **_placed_result(measurement, record["minimum_mm"], noise)}
 
 
 @dataclass(frozen=True, slots=True)

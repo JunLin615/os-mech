@@ -106,7 +106,7 @@ class _Travel:
         return place(self.body, _displacement(self.path, f).to_dict())
 
 
-def _route(travel, obstacle, controls, *, removal=False):
+def _route(travel, obstacle, controls, *, removal=False, prior_samples=None):
     travel.obstacle = obstacle
     check = {
         **controls,
@@ -115,7 +115,7 @@ def _route(travel, obstacle, controls, *, removal=False):
         "start": {"u": 1.0 if removal else 0.0},
         "end": {"u": 0.0 if removal else 1.0},
     }
-    return motion._path(travel, check, check["start"])
+    return motion._path(travel, check, check["start"], prior_samples=prior_samples)
 
 
 def _route_summary(result):

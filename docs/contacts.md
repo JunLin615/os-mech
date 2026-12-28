@@ -43,7 +43,11 @@ between the measured exit and the next material on the right. Probe depth on
 Use interior stations away from trims. Every station must pass, including
 stations on disconnected lands. A missing exit, reversed order or excessive
 gap identifies a fault. An ambiguous measurement or a disagreement below the
-resolution guard can remain `unknown`.
+resolution guard can remain `unknown`. Numerical noise cannot raise a
+positive gap or location limit. At nominal zero the representation
+allowance is capped at 10⁻¹² mm. Near a decision boundary a probe or
+placement with large uncertainty stays unresolved. Move the working frame
+closer or use a shorter probe while retaining both surfaces.
 
 The record retains positions, assembly and query identities, measured boundary
 points, signed gaps, margins, first problematic station and worst measured gap

@@ -1,9 +1,11 @@
 # Evidence for nominal contact
 
 Use `contacts` in an [assembly audit](audit.md) to allow a named pair to touch
-at rest. The declaration reduces that pair's static minimum to zero. A
-separate [clearance requirement](protocol.md) keeps its own minimum. A moving
-pair still needs [path coverage](motion.md).
+at rest. This sets the pair's minimum to zero in the audit's static screen
+and in its `paths` sweep. A moving pair still needs [path coverage](motion.md).
+An allowance alone cannot authorize a touching sample during motion.
+Separate [requirements](protocol.md) of kind `clearance` or `path`
+retain their own minimum.
 
 An empty solid intersection can coexist with shared material. Two slightly
 crossing curved faces may produce an intersection curve without a closed

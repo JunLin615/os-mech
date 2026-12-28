@@ -359,3 +359,48 @@ def test_contact_proof_does_not_run_on_clear_or_contained_pairs(monkeypatch):
     small = design(dict(id="small", op="box", origin=[0.5, 0.5, 0.5], size=[1, 1, 1]))
     hit = part_check(box(0), small)
     assert hit["status"] == "fail" and hit["interference_mm3"] == pytest.approx(1)
+
+
+def test_inconsistent_support_or_interior_cannot_cross_worker_boundary():
+    rule = dict(id="c", kind="clearance", minimum_mm=0)
+    interior = part_check(rib(1), rib(-1))
+    axis = part_check(box(0), box(2))
+    for row in (interior, axis):
+        assert _evidence._clearance(row, rule)
+    interior["contact_evidence"].update(
+        point_mm=interior["nearest_mm"][0], boundary_distances_mm=[1, 1]
+    )
+    axis["contact_evidence"]["limits_mm"] = [2 - 4e-7, 2 + 4e-7]
+    for row in (interior, axis):
+        assert not engine._valid_contact(row)
+        assert not _evidence._clearance(row, rule)
+
+
+@pytest.mark.parametrize(
+    ("offset", "status", "reason"),
+    [(0, "fail", "common_interior"), (1e7, "unknown", "placement_precision")],
+)
+def test_gauge_and_region_respect_interior_witness_margin(offset, status, reason):
+    # Only 5e-9 mm of margin remains above the guard at the shared point.
+    a, b = rib(1, 2.01e-6), rib(-1, 2.01e-6)
+    frame = Frame(origin=(offset, 0, 0)).to_dict()
+    doc = dict(
+        schema="os-mech/assembly/1",
+        units="mm",
+        parts=dict(a=a),
+        instances=[dict(id="a", part="a", frame=frame)],
+    )
+    single = Assembly(doc)
+    gauge = single.check_gauges([dict(id="g", design=b, frame=frame, minimum_mm=0)])
+    world = rib(-1, 2.01e-6)
+    world["features"][0]["frame"] = frame
+    policy = dict(
+        schema="os-mech/audit/1",
+        units="mm",
+        screen=dict(sample_walls=False),
+        regions=[dict(id="zone", kind="keep_empty", region=world, instance="a")],
+    )
+    region = next(c for c in audit(single, policy)["checks"] if c["kind"] == "keep_empty")
+    for row in (gauge["checks"][0], region):
+        item = row["instances"][0]
+        assert (item["status"], item["reason"]) == (status, reason)

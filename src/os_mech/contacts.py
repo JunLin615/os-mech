@@ -15,6 +15,11 @@ SCHEMA = "os-mech/contact-report/1"
 MAX_PAIRS = 4096
 MAX_STATIONS = 8192
 
+# Uncertainty in a long probe or a distant origin cannot relax a requirement.
+# Only representation-scale residuals at nominal zero may be treated as zero.
+_RESIDUAL_MM = 1e-12
+_PRECISION_MM = 1e-9
+
 
 def _patch(raw, scene, path, maximum):
     row = model._object(raw, path)
@@ -101,14 +106,17 @@ def parse_contacts(scene, rows, *, audit=False):
     return allowed, required
 
 
-def _signal(gap, limit, roundoff):
-    if roundoff > engine.CONTACT_GUARD_MM:
+def _signal(gap, limit, uncertainty):
+    if uncertainty > engine.CONTACT_GUARD_MM:
         return "unknown", "insufficient_precision"
-    if gap < -roundoff:
+    if uncertainty > _PRECISION_MM and min(abs(gap), abs(gap - limit)) <= uncertainty:
+        return "unknown", "insufficient_precision"
+    zero = min(_RESIDUAL_MM, uncertainty)
+    if gap < -zero:
         if gap < -engine.CONTACT_GUARD_MM:
             return "fail", "common_material"
         return "unknown", "unresolved_overlap"
-    if gap > limit + roundoff:
+    if gap > (limit if limit else zero):
         if gap - limit <= engine.CONTACT_GUARD_MM:
             return "unknown", "uncertain_opening"
         return "fail", "missing_contact"
@@ -138,7 +146,8 @@ def _station(events, rule, patch, target, axis, noise):
         return end("fail", "missing_material")
     # Select the exit of left at the named station, never the shortest gap anywhere
     # on the part. A candidate clipped at the positive probe end is not an exit.
-    exits = [x for x in material[left] if abs(x["end_mm"] - depth) <= tol + noise]
+    match = tol if tol else min(_RESIDUAL_MM, noise)
+    exits = [x for x in material[left] if abs(x["end_mm"] - depth) <= match]
     if not exits:
         distance = min(abs(x["end_mm"] - depth) for x in material[left])
         result["offset_mm"] = distance
@@ -150,7 +159,9 @@ def _station(events, rule, patch, target, axis, noise):
     support = exits[0]
     position = support["end_mm"]
     result.update(left_mm=support["exit_mm"], offset_mm=position - depth)
-    after = next((s for s in material[right] if s["end_mm"] > position + noise), None)
+    if noise > _PRECISION_MM and tol - abs(position - depth) <= noise:
+        return end("unknown", "insufficient_precision")
+    after = next((s for s in material[right] if s["end_mm"] > position), None)
     if after is None:
         return end("fail", "wrong_material_order")
     gap = after["start_mm"] - position
@@ -224,6 +235,10 @@ def _check(scene, frames, pose, allowed, rule, already):
     whole = dict(status=measurement["status"], reason=measurement["reason"])
     if measurement["status"] == "pass":
         gap = measurement["gap_mm"]
+        evidence = measurement.get("contact_evidence", {})
+        if evidence.get("method") == "separating_axis":
+            high, low = evidence["limits_mm"]
+            gap = max(gap, low - high)
         limit = rule["maximum_gap_mm"]
         noise = sum(scene._pose_noise(k, pose) for k in pair)
         verdict, reason = _signal(gap, limit, noise)
