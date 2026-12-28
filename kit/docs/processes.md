@@ -11,7 +11,7 @@ comparing candidate designs. Treat a revised fixture as a new setup.
 | Process | Fixture limits | Scope |
 | --- | --- | --- |
 | `cnc` | `{"travel_mm":[80,60,30],"minimum_edge_mm":0.2}` | Oriented XYZ extents and closed internal cavities. Edge and sampled wall limits are optional. |
-| `milling` | `{"cutter_mm":6,"flute_mm":12,"probe_xy_mm":[0,0],"section_z_mm":-2}` | Tool reach to the first stock at the probe, cutter approach to one section and its closed inner contours |
+| `milling` | `{"cutter_mm":6,"flute_mm":12,"probe_xy_mm":[0,0],"section_z_mm":-2}` | Full cutter reach to the probed floor and corner radii of closed inner contours at one section |
 | `turning` | `{"stock_diameter_mm":36,"stock_length_mm":24}` | Coaxial round stock, flat shoulders and cylindrical surfaces |
 | `fdm` | `{"extrusion_mm":0.45,"perimeters":2,"overhang_deg":45}` | Sampled wall thickness, downward planar faces and optional mating clearance |
 
@@ -24,14 +24,20 @@ offsets, the stock blank and clamping.
 
 For [end milling](https://www.protolabs.com/resources/design-tips/mastering-complex-features-on-machined-parts/),
 a 6 mm end mill in an R3.5 corner has 0.5 mm radial margin. The test measures the minimum
-arc radius on each inner contour. A discontinuous tangent counts as zero radius. This
-conservative screen applies to closed line-and-arc pockets. Unsupported curves and absent
-blind floors can give `unknown`. External contours, relief paths, bridges and freeform
-surfaces need separate analysis. Pick a section strictly between floor and top. The
-probe checks a single XY location. A second check fits the full cutter diameter there
-from the selected section up through the stock entrance. Other locations can still
-be obstructed. The [tests](../tests/test_process.py) construct a filleted pocket and
-compare R3.5, R2 and sharp corners against one policy.
+arc radius on each closed inner contour. Ordered curve samples orient the exact circular
+tangent. A discontinuity, including a direction reversal at a cusp, counts as zero radius.
+Unsupported curves, missing orientation or absent blind floors can give `unknown`.
+
+Pick a section strictly between floor and top. At the requested XY point the kit measures
+access with a full-diameter cutter cylinder, first to the section and then to the probed
+floor. Both checks allow nominal contact with machined faces. Positive overlap fails.
+For example, an 8 mm cutter clears an 11 mm counterbore but cannot reach the bottom of
+its 6.6 mm passage. The [regression tests](../tests/test_screen_regressions.py) check this
+case at two section heights and exercise a reversing tangent.
+
+The probe covers a single XY location. Obstructions at other locations, external contours,
+relief paths, bridges and freeform surfaces need separate analysis. The
+[pocket tests](../tests/test_process.py) compare R3.5, R2 and sharp corners against one policy.
 
 For turning, the bar starts at the part's lowest axial coordinate. The containment audit
 measures material outside that cylinder. A 32 mm OD sleeve in 36 mm stock leaves 2 mm
@@ -59,11 +65,15 @@ origin lies on the entry plane and the tool tip finishes at local `-depth_mm`.
 ```python
 from os_mech_kit import machining_access
 
-plate = {"schema": "os-mech/design/1", "units": "mm", "result": "blank",
-         "features": [{"id": "blank", "op": "box", "size": [48, 34, 12],
-                       "origin": [-24, -17, -12]}]}
-result = machining_access(plate, cutter_mm=6, depth_mm=8, flute_mm=12,
-                          holder_mm=20, holder_height_mm=12, travel_mm=24)
+plate = {
+    "schema": "os-mech/design/1",
+    "units": "mm",
+    "result": "blank",
+    "features": [{"id": "blank", "op": "box", "size": [48, 34, 12], "origin": [-24, -17, -12]}],
+}
+result = machining_access(
+    plate, cutter_mm=6, depth_mm=8, flute_mm=12, holder_mm=20, holder_height_mm=12, travel_mm=24
+)
 assert result["status"] == "pass"
 ```
 
@@ -81,7 +91,11 @@ clamp at Z=18 to 23. Inspect `checks` for `holder:side_clamp`. The Ø6 flute rem
 The result includes the candidate cut even when access fails. An optional
 `allowed_removal` solid must contain the complete requested cutting cylinder, including
 any programmed through overtravel. Use `end="blind"` with optional `minimum_floor_mm` or
-`end="through"`. This setup excludes lateral motion, fixture loads, holder taper,
+`end="through"`. Both use the [full hole checks](usage.md#hole-tools-and-measured-cuts).
+To drill more holes, feed the returned `design` to the next call and optionally choose
+an `operation_id`. A sealed cavity in uncut stock may open during the cut. The external
+approach test considers interference with the stock, leaving a separate cavity policy
+to `process_check`. This setup excludes lateral motion, fixture loads, holder taper,
 runout and machine control.
 
 ## Drawing data

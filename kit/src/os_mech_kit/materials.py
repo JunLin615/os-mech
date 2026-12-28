@@ -47,7 +47,12 @@ def material(material_id):
             lo, hi = (number(n, "material_id.interval_c") for n in interval)
             if lo >= hi:
                 invalid("material_id.interval_c", "Supply an increasing temperature interval")
-    return packet("material", **data, material_id=digest(data))
+    return packet(
+        "material",
+        **data,
+        material_id=digest(data),
+        origin="catalog" if type(material_id) is str else "caller",
+    )
 
 
 def mass(design, material_id):
@@ -110,7 +115,19 @@ def thermal_gap(
     end = start + change
     coverage = status([bore, shaft])
     slack = min(1e-9, minimum * 1e-12)
-    decision = "pass" if minimum - min(start, end) <= slack else "fail"
+    # The initial dimensions are direct inputs. Their comparison does not
+    # depend on extrapolating either material's expansion coefficient.
+    initial = "pass" if minimum - start <= slack else "fail"
+    final = "pass" if minimum - end <= slack else "fail"
+    checks = [
+        {"kind": "initial_gap", "radial_mm": start, "status": initial},
+        {
+            "kind": "final_gap",
+            "radial_mm": end,
+            "coefficient_coverage": coverage,
+            "status": final if coverage == "pass" else "unknown",
+        },
+    ]
     return packet(
         "thermal-gap",
         bore=bore,
@@ -119,6 +136,7 @@ def thermal_gap(
         final_radial_mm=end,
         change_radial_mm=change,
         minimum_radial_mm=minimum,
-        status=decision if coverage == "pass" else "unknown",
+        checks=checks,
+        status=status(checks),
         scope="concentric, unrestrained dimensions under uniform temperature",
     )

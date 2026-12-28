@@ -53,6 +53,7 @@ def thread(designation, *, sex="external", hand="right", starts=1, turns=1):
         designation=key,
         input=deepcopy(designation),
         revision=REVISIONS["threads"] if built_in else None,
+        origin="catalog" if built_in else "caller",
         source=row["source"],
         major_mm=major,
         pitch_mm=pitch,
@@ -80,11 +81,12 @@ def _side(value, which, sex):
     return thread(value, sex=sex)
 
 
-def thread_pair(left, right, *, spacer_mm=0):
+def thread_pair(left, right, *, spacer_mm=None):
     """Check nominal callouts. Camera applications put lens on left and body on right."""
     a = _side(left, "left", "external")
     b = _side(right, "right", "internal")
-    spacer_mm = number(spacer_mm, "spacer_mm", nonnegative=True)
+    requested = spacer_mm is not None
+    spacer_mm = number(spacer_mm if requested else 0, "spacer_mm", nonnegative=True)
     differences = [
         key
         for key in ("major_mm", "pitch_mm")
@@ -104,13 +106,14 @@ def thread_pair(left, right, *, spacer_mm=0):
         residual = required - spacer_mm
         register = "pass" if abs(residual) < 1e-10 else "fail"
     else:
-        register = "unknown" if spacer_mm or a["register_mm"] or b["register_mm"] else "not_run"
+        register = "unknown" if requested or a["register_mm"] or b["register_mm"] else "not_run"
     checks = [
         callout,
         {
             "kind": "camera_register",
             "status": register,
             "required_spacer_mm": required,
+            "explicit_spacer": requested,
             "spacer_mm": spacer_mm,
             "residual_mm": residual,
         },

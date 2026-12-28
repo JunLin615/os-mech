@@ -170,6 +170,7 @@ def hardware(item, *, installed_mm=None, detail="envelope", frame=None):
         "hardware",
         item=key,
         revision=revision,
+        origin="catalog" if revision is not None else "caller",
         spec=spec,
         design=body,
         representation=detail,

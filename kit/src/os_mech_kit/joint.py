@@ -21,7 +21,7 @@ from ._base import (
     turn,
 )
 from .hardware import hardware
-from .holes import cut_hole
+from .holes import cut_hole, recipe_id
 from .threads import thread_pair
 
 
@@ -123,6 +123,7 @@ def fastener_joint(
     driver=None,
     nut_socket=None,
     obstacles=None,
+    operation_id=None,
 ):
     """Drill solid stock and seat a cap screw, far washer and nut along local -Z."""
     t = positive(thickness_mm, "thickness_mm")
@@ -137,7 +138,7 @@ def fastener_joint(
     callouts = thread_pair(cap["designation"], lock["designation"])
     cut = cut_hole(
         stock,
-        "bolt_hole",
+        recipe_id(stock, "bolt_hole", operation_id),
         {
             "kind": "clearance",
             "depth_mm": t,
@@ -233,6 +234,9 @@ def fastener_joint(
         "fastener-joint",
         status=status([*checks, result]),
         assembly=scene,
+        stock_id=cut["input_id"],
+        operation_id=cut["id"],
+        hole_tool=cut["tool"],
         audit=result,
         policy=policy,
         checks=checks,
