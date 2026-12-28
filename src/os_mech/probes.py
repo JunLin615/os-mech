@@ -22,7 +22,7 @@ _STATES = ("blocked", "unknown", "clear")
 class _Path:
     name: str
     world: list[tuple]
-    uncertain: set[int]
+    roundoff: list[float]
 
 
 def _names(values, path: str) -> list[str]:
@@ -41,7 +41,7 @@ def _path(name, vertices, frame, path) -> _Path:
     if len(vertices) < 2:
         raise model.ModelError("invalid_probe", path, "Expected at least two vertices")
     world = [frame.point(v) for v in vertices]
-    uncertain = set()
+    roundoff = []
     for i, (a, b) in enumerate(pairwise(vertices)):
         length = math.dist(a, b)
         if not math.isfinite(length) or length <= MIN_SPAN:
@@ -50,9 +50,8 @@ def _path(name, vertices, frame, path) -> _Path:
             )
         # Include the original coordinates even if the frame cancels them.
         scale = max(map(abs, (*a, *b, *frame.origin, *world[i], *world[i + 1], length)))
-        if 64 * math.ulp(scale) > engine.CONTACT_GUARD_MM:
-            uncertain.add(i)
-    return _Path(name, world, uncertain)
+        roundoff.append(64 * math.ulp(scale))
+    return _Path(name, world, roundoff)
 
 
 def _packet(packet) -> tuple[list[_Path], Frame]:
@@ -119,10 +118,10 @@ def _coordinates(point):
 def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge):
     part = scene._nodes[name]["part"]
     reason = None
+    pose_noise = 0
     try:
         stock = stock_for(scene, part)
-        if scene._pose_noise(name, pose) > engine.CONTACT_GUARD_MM:
-            reason = "insufficient_precision"
+        pose_noise = scene._pose_noise(name, pose)
         low = tuple(x - MIN_SPAN for x in stock.low)
         high = tuple(x + MIN_SPAN for x in stock.high)
     except KernelError as exc:
@@ -133,7 +132,8 @@ def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge):
     for path in paths:
         local = [_local(point, frame.origin, axes) for point in path.world]
         for i, (a, b) in enumerate(pairwise(local)):
-            if reason or i in path.uncertain or math.dist(a, b) <= MIN_SPAN:
+            noise = path.roundoff[i] + pose_noise
+            if reason or noise > engine.CONTACT_GUARD_MM or math.dist(a, b) <= MIN_SPAN + noise:
                 event = {
                     "status": "unknown",
                     "reason": reason or "insufficient_precision",
@@ -151,7 +151,7 @@ def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge):
                         counts["clear"] += 1
                         continue
                 counts["probed"] += 1
-                event = measure(stock, frame, a, b)
+                event = measure(stock, frame, a, b, noise)
                 if event is None:
                     counts["clear"] += 1
                     continue

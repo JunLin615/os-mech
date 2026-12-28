@@ -99,13 +99,19 @@ def test_bent_centerline_and_child_pose_use_distinct_occurrences_of_one_part():
     ("depth", "expected"),
     [(1.99999999999e-6, "unknown"), (2e-6, "unknown"), (2.1e-6, "blocked")],
 )
-def test_reversing_segment_cannot_push_the_clipped_span_over_the_guard(depth, expected):
-    scene = Assembly(example("barrel.json"))
+@pytest.mark.parametrize("origin", [0, 10_000])
+def test_reversing_segment_cannot_push_the_clipped_span_over_the_guard(depth, expected, origin):
+    frame = Frame((0, 0, origin))
+    doc = example("barrel.json")
+    doc["instances"][1]["frame"] = frame.to_dict()
+    scene = Assembly(doc)
     a, b = [8, 0, -1], [8, 0, depth]
     paths = dict(forward=(a, b), reverse=(b, a))
-    probe = probe_segments(scene, _segments(**paths), positions={"ring": 0}, instances=["ring"])
+    world = {name: [list(frame.point(v)) for v in pts] for name, pts in paths.items()}
+    probe = probe_segments(scene, _segments(**world), positions={"ring": 0}, instances=["ring"])
     roles = {"housing": "reference", "ring": "obstacle"}
-    check = check_paths(scene, _paths(**paths), roles, positions={"ring": 0})
+    packet = {**_paths(**paths), "frame": frame.to_dict()}
+    check = check_paths(scene, packet, roles, positions={"ring": 0})
     assert probe["paths"] == check["paths"]
     assert [row["status"] for row in probe["paths"]] == [expected] * 2
 

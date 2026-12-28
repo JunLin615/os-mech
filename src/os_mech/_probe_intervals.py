@@ -24,15 +24,15 @@ def _interval(frame: Frame, start: float, end: float, entry, exit_) -> dict:
     }
 
 
-def _resolved(start, end, entry, exit_, *scales):
+def _resolved(start, end, entry, exit_, noise, *scales):
     # Projection, extension and clipping subtract lengths that can be many
     # orders larger than a near-threshold crossing. Check the actual clipped
     # endpoints too. Rounding alone must never lift a span over the guard.
     scale = max(map(abs, (*entry, *exit_, start, end, *scales, 1.0)))
-    return min(end - start, math.dist(entry, exit_)) > MIN_SPAN + 16 * math.ulp(scale)
+    return min(end - start, math.dist(entry, exit_)) > MIN_SPAN + 16 * math.ulp(scale) + noise
 
 
-def _clipped(stock: Stock, frame: Frame, a, b) -> dict:
+def _clipped(stock: Stock, frame: Frame, a, b, noise) -> dict:
     from ._section import inside_material
 
     length = math.dist(a, b)
@@ -60,7 +60,7 @@ def _clipped(stock: Stock, frame: Frame, a, b) -> dict:
         end = min(length, offset + span["end_mm"])
         entry = list(a) if start == 0 else span["entry_mm"]
         exit_ = list(b) if end == length else span["exit_mm"]
-        if not _resolved(start, end, entry, exit_, offset, extended["length_mm"], *a, *b):
+        if not _resolved(start, end, entry, exit_, noise, offset, extended["length_mm"], *a, *b):
             continue
         # A shallow ray can have a long nominal overlap while remaining in
         # the boundary guard. Require strict interior on the original segment.
@@ -79,19 +79,19 @@ def _clipped(stock: Stock, frame: Frame, a, b) -> dict:
     return result
 
 
-def measure(stock: Stock, frame: Frame, a, b) -> dict | None:
+def measure(stock: Stock, frame: Frame, a, b, noise) -> dict | None:
     """Return non-clear evidence only. Never use a line extension to certify empty."""
     first = sections.material_intervals(stock.part, a, b)
     if first["status"] == "empty":
         return None
     if first["status"] == "unknown":
         if first["reason"] == "endpoint_not_outside":
-            return _clipped(stock, frame, a, b)
+            return _clipped(stock, frame, a, b, noise)
         return {"status": "unknown", "reason": first["reason"], "intervals": []}
     hits = []
     for span in first["intervals"]:
         values = span["start_mm"], span["end_mm"], span["entry_mm"], span["exit_mm"]
-        if _resolved(*values, first["length_mm"], *a, *b):
+        if _resolved(*values, noise, first["length_mm"], *a, *b):
             hits.append(_interval(frame, *values))
     if not hits:
         return {"status": "unknown", "reason": "ambiguous_probe", "intervals": []}
