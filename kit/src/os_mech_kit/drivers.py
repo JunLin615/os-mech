@@ -119,9 +119,35 @@ def _socket_flats(part, cap):
         left, right = line["intervals"]
         limits.append([extent - left["end_mm"], right["start_mm"] - extent])
     error = max(abs(distance - socket["af_mm"] / 2) for walls in limits for distance in walls)
+    # A tapered pocket can have exactly the intended width at this one
+    # depth. Require six correctly oriented, full-depth planar walls too.
+    floor = socket["floor_z_mm"]
+    depth = socket["depth_mm"]
+    half = socket["af_mm"] / 2
+    side = socket["af_mm"] / math.sqrt(3)
+    precision = 64 * math.ulp(max(extent, floor + depth))
+    faces = part.inspect()["faces"]
+    walls = [f for f in faces if f["type"] == "plane" and abs(f["normal"][2]) <= 1e-12]
+    confirmed = 0
+    for axis in range(6):
+        angle = math.radians(math.remainder(socket["phase_deg"], 360) + 30 + 60 * axis)
+        u, v = math.cos(angle), math.sin(angle)
+        normal = (-u, -v, 0)
+        center = (u * half, v * half, z)
+        confirmed += any(
+            math.dist(w["normal"], normal) <= 1e-12
+            and math.dist(w["centroid_mm"], center) <= precision
+            and abs(w["area_mm2"] - side * depth) <= precision * (side + depth)
+            and abs(w["bounds_mm"]["min"][2] - floor) <= precision
+            and abs(w["bounds_mm"]["max"][2] - floor - depth) <= precision
+            for w in walls
+        )
+    resolved = error <= precision and len(walls) == confirmed == 6
     return {
-        "status": "pass" if error <= 1e-8 else "unknown",
-        "reason": "matched_flats" if error <= 1e-8 else "inconsistent_flats",
+        "status": "pass" if resolved else "unknown",
+        "reason": "matched_flats" if resolved else "inconsistent_flats",
+        "confirmed_walls": confirmed,
+        "precision_mm": precision,
         "z_mm": z,
         "half_widths_mm": limits,
         "max_error_mm": error,
@@ -212,15 +238,20 @@ def _engagement(part, tool, frame, tip, cap, driver, insertion, minimum, match):
     if any(p["status"] != "ok" or len(p["intervals"]) != 1 for p in (floor, end)):
         return {**record, "status": "unknown", "reason": "unresolved_axis"}
     bottom = floor["intervals"][0]["exit_mm"][2]
-    z = frame.inverse().point(end["intervals"][0]["entry_mm"])[2]
+    tip_point = end["intervals"][0]["entry_mm"]
+    head_point = frame.point((0, 0, head))
+    measured = math.fsum(
+        (a - b) * d for a, b, d in zip(head_point, tip_point, frame.z, strict=True)
+    )
+    z = head - measured
     record.update(
-        insertion_mm=head - z,
+        insertion_mm=measured,
         floor_gap_mm=z - bottom,
         engaged_length_mm=max(0, min(head, z + hex_length) - max(bottom, z)),
     )
     # Require both independent probes to reproduce the specified planes before
     # comparing nominal lengths. This tolerance is never added to a fit limit.
-    if max(abs(bottom - socket["floor_z_mm"]), abs(head - z - insertion)) > 1e-8:
+    if max(abs(bottom - socket["floor_z_mm"]), abs(measured - insertion)) > 1e-8:
         return {**record, "status": "unknown", "reason": "inconsistent_planes"}
     reasons = []
     beyond_floor = max(0, insertion - socket["depth_mm"])
@@ -231,7 +262,9 @@ def _engagement(part, tool, frame, tip, cap, driver, insertion, minimum, match):
     # The nominal input can round away when the placed tip is transformed
     # back from world coordinates. A measured zero cannot prove engagement.
     if not reasons and (
-        record["engaged_length_mm"] <= 0
+        measured <= 0
+        or record["engaged_length_mm"] <= 0
+        or measured <= 8 * max(math.ulp(v) for v in (*head_point, *tip_point))
         or record["engaged_length_mm"] + 8 * math.ulp(head) < minimum
     ):
         return {**record, "status": "unknown", "reason": "unresolved_engagement"}

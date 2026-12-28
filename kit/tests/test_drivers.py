@@ -114,6 +114,30 @@ def test_displaced_flats_with_coincident_boolean_faces_do_not_pass():
     assert kit.driver_access(**args)["status"] in ("fail", "unknown")
 
 
+def test_mid_depth_width_alone_does_not_confirm_a_tapered_socket():
+    args = kit.example("driver_access")["args"]
+    pocket = args["assembly"]["parts"]["screw"]["features"][1]
+    sections = []
+    for z in (1.5, 3.5):
+        ratio = (2.5 + (z - 2.25) * 8e-7) / 2.5
+        profile = [[ratio * x, ratio * y] for x, y in pocket["profile"]]
+        sections.append({"profile": profile, "z": z})
+    name = pocket["id"]
+    pocket.clear()
+    pocket.update(id=name, op="loft", ruled=True, sections=sections)
+    args.update(insertion_mm=0.3, minimum_engagement_mm=0.25, maximum_af_gap_mm=0.4)
+    args["driver"]["bit_af_mm"] = 2.50000024 * math.sqrt(3) / 2
+    result = kit.driver_access(**args)
+    assert result["status"] == result["match"]["status"] in ("fail", "unknown")
+
+
+def test_width_exceeding_limit_below_boolean_resolution_is_not_accepted():
+    args = kit.example("driver_access")["args"]
+    actual = {**args["item"], "socket_af_mm": 2.500000019}
+    args["assembly"]["parts"]["screw"] = kit.hardware(actual, socket_depth_mm=1.5)["design"]
+    assert kit.driver_access(**args)["status"] in ("fail", "unknown")
+
+
 def test_rotation_margin_below_flat_measurement_resolution_is_unknown():
     args = kit.example("driver_access")["args"]
     args["driver"]["bit_af_mm"] = 2.5 * math.sqrt(3) / 2 + 1e-9
@@ -153,6 +177,14 @@ def test_positive_request_cannot_override_zero_measured_engagement(depth, world_
     assert result["status"] == "unknown"
     assert result["engagement"]["engaged_length_mm"] == 0
     assert result["engagement"]["reason"] == "unresolved_engagement"
+
+
+def test_remote_rotated_tip_cannot_gain_depth_from_a_cancelled_transform():
+    args = kit.example("driver_access")["args"]
+    args.update(insertion_mm=1e-10, minimum_engagement_mm=1e-10)
+    frame = Frame.axis_angle((0, 1, 0), 3, (1e7, 0, 1e7))
+    args["assembly"]["instances"][0]["frame"] = frame.to_dict()
+    assert kit.driver_access(**args)["status"] == "unknown"
 
 
 def test_exact_bottoming_fails_even_without_positive_overlap():

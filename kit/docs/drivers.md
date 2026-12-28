@@ -68,7 +68,7 @@ print(hit["witness"]["interference_mm3"])
 
 | Record | Question answered |
 | --- | --- |
-| `match` | Does the installed part match the specified screw? OS Mech checks both solid differences using `inside` and `keep_material`. It then probes all six walls at mid-depth. A deviation above 10⁻⁸ mm from the declared position of a flat leaves the match unresolved even when both solid differences vanish. |
+| `match` | Does the installed part match the specified screw? OS Mech checks both solid differences using `inside` and `keep_material`. It then probes all six walls at mid-depth and verifies their orientation, centroid, area and axial extent against six planar flats. The report includes the numerical comparison limit in `flats.precision_mm`. Unsupported wall geometry leaves the match unresolved even when both solid differences vanish. |
 | `profile` | Is the bit coaxial, within the caller's width limit and able to enter at this phase? `maximum_af_gap_mm` limits socket width minus bit width. A centered bit whose opposite vertices fit between the socket flats can turn freely and fails even with a generous limit. |
 | `engagement` | How far do the hex sections overlap axially? A short hex tip can fail `minimum_engagement_mm` even at full insertion. Reaching or crossing the floor fails. The probes locate the installed floor in part coordinates and the bit tip in world coordinates. A discrepancy above 10⁻⁸ mm from the specified planes gives `unknown`. |
 | `endpoint` | What is the measured gap or overlap between the whole driver and the actual target at the end? Closest points use the target's local coordinates. |
