@@ -5,6 +5,7 @@ from ._data import catalog
 from .access import machining_access
 from .api import capabilities, example, guide, run
 from .drawing import annotate
+from .drivers import driver_access, hex_driver
 from .hardware import hardware
 from .holes import cut_hole, hole_tool
 from .joint import fastener_group, fastener_joint
@@ -18,12 +19,14 @@ __all__ = [
     "capabilities",
     "catalog",
     "cut_hole",
+    "driver_access",
     "example",
     "expansion",
     "fastener_group",
     "fastener_joint",
     "guide",
     "hardware",
+    "hex_driver",
     "hole_tool",
     "machining_access",
     "mass",
