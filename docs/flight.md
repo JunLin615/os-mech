@@ -63,3 +63,14 @@ Record the SHA, run URL, platform outcomes, independent measurements, tolerances
 remaining uncertainty. Include the smallest reproducer for a discrepancy and assign
 follow-up to the affected owner. Preserve failed and inconclusive results with the run.
 If a fix changes the SHA, identify the new revision when reporting the recheck.
+
+## Replay and challenge prior assumptions
+
+Run `uv run --no-sync python benchmarks/replay.py` to compare the frozen original
+inputs to analytical values and their original content IDs. Keep new baselines
+separate. The [eccentric bracket](../examples/bracket.json) exercises a different
+failure mode. Changing its bolt radius from 2 to 3 mm while increasing thickness
+from 6 to 8 mm must retain all three mounting datums. The removed material in the
+original 6 mm layer is 30π mm³. Translating the bracket and its own selectors
+cannot move the [independent mount](../examples/mount.json). A groove that splits
+the seat should withhold the selection, even if one piece is much larger.

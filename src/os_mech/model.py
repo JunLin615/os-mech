@@ -12,6 +12,7 @@ OPERATIONS: dict[str, tuple[str, ...]] = {
     "cut": ("left", "right"),
     "fuse": ("left", "right"),
     "common": ("left", "right"),
+    "transform": ("source", "frame"),
 }
 
 
@@ -156,17 +157,31 @@ def _profile(value: object, path: str, params: dict, revolve: bool) -> list:
     return points
 
 
-def _feature(raw: object, path: str, params: dict, seen: set[str]) -> dict:
+def _placement(value: object, path: str, params: dict, frames: dict) -> dict:
+    from .frames import resolve_frame
+
+    if type(value) is str:
+        if value not in frames:
+            raise ModelError("unknown_frame", path, f"No frame named {value!r}")
+        value = frames[value]
+    return resolve_frame(value, path, params)
+
+
+def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict) -> dict:
     obj = _object(raw, path)
     name = _new_id(obj, path, seen)
     op = _required(obj, "op", path)
     if type(op) is not str or op not in OPERATIONS:
         raise ModelError("unsupported_op", f"{path}.op", "Unsupported feature operation")
-    _fields(obj, path, ("id", "op", *OPERATIONS[op]))
+    _fields(obj, path, ("id", "op", *OPERATIONS[op]), ("frame",))
     node = {"id": name, "op": op}
+    if "frame" in obj:
+        node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
     for field in OPERATIONS[op]:
         value, location = obj[field], f"{path}.{field}"
-        if field in ("left", "right"):
+        if field == "frame":
+            continue
+        if field in ("left", "right", "source"):
             node[field] = _reference(value, location, seen)
         elif field in ("origin", "size"):
             node[field] = _vector(value, location, params, 3, positive=field == "size")
@@ -178,7 +193,9 @@ def _feature(raw: object, path: str, params: dict, seen: set[str]) -> dict:
 
 
 def _resolve(design: dict, overrides: dict | None, path: str) -> dict:
-    doc = _document(design, path, "os-mech/design/1", ("features", "result"), ("parameters",))
+    doc = _document(
+        design, path, "os-mech/design/1", ("features", "result"), ("parameters", "frames", "datums")
+    )
     param_path = _child(path, "parameters")
     params = {}
     for name, value in _object(doc.get("parameters", {}), param_path).items():
@@ -193,15 +210,25 @@ def _resolve(design: dict, overrides: dict | None, path: str) -> dict:
                 raise ModelError("unknown_parameter", f"overrides.{name}", "Undeclared parameter")
             params[name] = _literal(value, f"overrides.{name}")
 
+    resolved = {**doc, "parameters": params}
+    if "frames" in doc:
+        from .frames import resolve_frames
+
+        resolved["frames"] = resolve_frames(doc["frames"], _child(path, "frames"), params)
+    if "datums" in doc:
+        from .interfaces import resolve_datums
+
+        resolved["datums"] = resolve_datums(doc["datums"], _child(path, "datums"), params)
+
     feature_path = _child(path, "features")
     seen = set()
     features = []
     for i, raw in enumerate(_array(doc["features"], feature_path)):
-        feature = _feature(raw, f"{feature_path}[{i}]", params, seen)
+        feature = _feature(raw, f"{feature_path}[{i}]", params, seen, resolved.get("frames", {}))
         seen.add(feature["id"])
         features.append(feature)
     _reference(doc["result"], _child(path, "result"), seen)
-    return {**doc, "parameters": params, "features": features}
+    return {**resolved, "features": features}
 
 
 def resolve(design: dict, overrides: dict | None = None) -> dict:
@@ -210,18 +237,24 @@ def resolve(design: dict, overrides: dict | None = None) -> dict:
 
 
 def resolve_requirements(requirements: dict) -> dict:
-    """Validate clearance checks, resolving each reference design in its own scope."""
+    """Validate independent checks, resolving each reference design in its own scope."""
     doc = _document(requirements, "", "os-mech/requirements/1", ("checks",))
     seen = set()
     checks = []
     for i, raw in enumerate(_array(doc["checks"], "checks")):
         path = f"checks[{i}]"
         check = _object(raw, path)
-        _fields(check, path, ("id", "kind", "against", "minimum_mm"))
         name = _new_id(check, path, seen)
         seen.add(name)
-        if type(check["kind"]) is not str or check["kind"] != "clearance":
-            raise ModelError("unsupported_check", f"{path}.kind", "Expected 'clearance'")
+        kind = _required(check, "kind", path)
+        if type(kind) is str and kind == "interface":
+            from .interfaces import resolve_check
+
+            checks.append(resolve_check(check, path))
+            continue
+        if type(kind) is not str or kind != "clearance":
+            raise ModelError("unsupported_check", f"{path}.kind", "Unsupported requirement")
+        _fields(check, path, ("id", "kind", "against", "minimum_mm"))
         minimum = _literal(check["minimum_mm"], f"{path}.minimum_mm")
         if minimum < 0:
             raise ModelError("invalid_number", f"{path}.minimum_mm", "Minimum must be nonnegative")

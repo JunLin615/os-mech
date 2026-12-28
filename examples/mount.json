@@ -1,0 +1,33 @@
+{
+  "schema": "os-mech/requirements/1",
+  "units": "mm",
+  "checks": [
+    {
+      "id": "preserve_seat",
+      "kind": "interface",
+      "datum": "seat",
+      "expect": {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, -1]},
+      "tolerance_mm": 0.001,
+      "tolerance_deg": 0.01,
+      "surface_points": [[-28, -15, 0], [25, -15, 0], [0, 22, 0]]
+    },
+    {
+      "id": "preserve_pilot",
+      "kind": "interface",
+      "datum": "pilot",
+      "expect": {"type": "cylinder", "point": [9, 3, 0], "axis": [0, 0, 1], "radius": 6.5, "side": "inner"},
+      "tolerance_mm": 0.001,
+      "tolerance_deg": 0.01,
+      "surface_points": [[15.5, 3, 3], [9, 9.5, 3]]
+    },
+    {
+      "id": "preserve_pin",
+      "kind": "interface",
+      "datum": "pin",
+      "expect": {"type": "cylinder", "point": [-21, 13, 0], "axis": [0, 0, 1], "radius": 2.5, "side": "inner"},
+      "tolerance_mm": 0.001,
+      "tolerance_deg": 0.01,
+      "surface_points": [[-18.5, 13, 2]]
+    }
+  ]
+}

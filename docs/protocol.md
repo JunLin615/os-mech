@@ -8,13 +8,15 @@ local geometry. This interface has no network, model, editor or display state.
 ```text
 os-mech capabilities
 os-mech run DESIGN [--requirements REQUIREMENTS] [--set NAME=NUMBER]... [--step NEW_FILE]
+os-mech inspect DESIGN [--set NAME=NUMBER]...
+os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
 ```
 
 `python -m os_mech` has the same interface. Run `capabilities` for the installed schema
 names, operations and their fields, units, versions and checks. It reads package metadata
 without probing the native library. Use a real build to check the installation.
 
-For `run`, supply UTF-8 files or use `-` to read one document from stdin. CLI files may
+Supply UTF-8 files or use `-` to read one document from stdin. CLI files may
 have a UTF-8 BOM. Each override is a JSON number for a declared parameter in the candidate.
 Spell out option names. Supply each parameter name, requirements file and export path
 at most once. Requests cannot override parameters in the requirements.
@@ -29,13 +31,18 @@ number checks. `os_mech.build(design, overrides={"bore": 11})` returns a `Part`.
 Use `part.volume_mm3`, `part.report(requirements)` and `part.step_bytes()` independently.
 `part.report()` omits acceptance checks. Invalid documents raise `ModelError` with
 `code` and `path`. Build and export failures raise `KernelError` with `code` and an
-optional `feature`. A failed clearance requirement is an ordinary report.
+optional `feature`. A failed requirement is an ordinary report.
+
+`inspect` or `part.inspect()` exposes tight bounds and measured faces alongside
+the unchecked report. `diff` compares a base to a candidate. Omit `AFTER` to edit
+the base. Overrides apply only to the candidate. The exit status reflects its
+verification. For automatic recovery after a failed edit see [revisions](revisions.md).
 
 ## Design
 
-The following shape uses an arbitrary polygon and an off-axis hole. All coordinates
-are absolute in one right-handed Cartesian frame. Numbers are finite and expressed
-in millimetres. Booleans are not numbers.
+The following shape uses an arbitrary polygon and an off-axis hole. Coordinates use
+right-handed Cartesian frames. Lengths are finite numbers in millimetres. Booleans
+are not numbers.
 
 ```json
 {
@@ -57,24 +64,31 @@ in millimetres. Booleans are not numbers.
 
 All shown top-level fields except `parameters` are required. Every object has a closed
 set of fields. A nonempty `features` sequence executes in order. Each feature needs a
-unique `id`, an `op` and exactly the fields below. The `result` names the feature
+unique `id`, an `op` and the fields below. The `result` names the feature
 to return. Every feature, including each tool, must produce one valid solid with a
 finite positive volume. Empty or disconnected results cannot serve as a feature.
 
 | Operation | Fields | Geometry |
 | --- | --- | --- |
-| `box` | `origin`, `size` | Minimum XYZ corner and three positive side lengths along the world axes |
+| `box` | `origin`, `size` | Minimum XYZ corner and three positive side lengths along the local axes |
 | `cylinder` | `origin`, `radius`, `height` | Lower centre XYZ, positive radius and positive height along +Z |
 | `extrude` | `profile`, `z`, `height` | Polygon of XY pairs at the given Z, swept along +Z by a positive height |
-| `revolve` | `profile` | Full revolution of a polygon of [radius, Z] pairs about world Z. Radii must be nonnegative |
+| `revolve` | `profile` | Full revolution of a polygon of [radius, Z] pairs about local Z. Radii must be nonnegative |
 | `cut` | `left`, `right` | Subtract right from left |
 | `fuse` | `left`, `right` | Union |
 | `common` | `left`, `right` | Volumetric intersection |
+| `transform` | `source`, `frame` | Apply a rigid placement to a copy of a previous result |
+
+The optional top-level `frames` object defines named [work planes](frames.md). Every
+other operation can also take a `frame` (name or inline definition). Build its local
+result first, then place that result. For Boolean operations the input features have
+already been placed. The optional top-level `datums` object selects surfaces on the
+final solid in **world coordinates**. A named frame alone cannot verify an interface.
 
 Use a simple profile of at least three distinct points with nonzero area. The closing
 edge is implicit. Each Boolean operand must name a preceding feature. Feature IDs
-identify construction results within a design. Face and edge references across edits
-are outside this version.
+identify construction results within a design. Resolve named surfaces by geometry
+at every revision. Never store a face list index as a persistent reference.
 
 Names are case-sensitive printable strings containing at least one non-space character.
 Parameter names exclude `=`. Parameters map to numeric literals. A numeric field in
@@ -86,8 +100,10 @@ callers may pass plain lists or tuples for arrays. Resolving a design does not m
 
 Use the separate [shaft requirements](../examples/shaft.json) as a complete example.
 A requirements object contains `schema` equal to `os-mech/requirements/1`, `units` equal
-to `mm` and a nonempty `checks` array. Each entry has a unique `id`, `kind` equal to
-`clearance`, `against` containing a complete design in the same coordinate frame, and
+to `mm` and a nonempty `checks` array. Each entry has a unique `id` and a `kind`.
+An [interface check](interfaces.md) binds a named surface and measures it against
+independent criteria. A `clearance` check includes
+`against` containing a complete design in the same coordinate frame, and
 a nonnegative literal `minimum_mm`. Its parameters are local to that reference design.
 
 A successful build returns a report with schema `os-mech/report/1`. The report includes
@@ -99,7 +115,7 @@ serializes the result with sorted keys, compact separators, ASCII escapes and fl
 Save the original source and overrides as well. Equal geometry may have different IDs.
 Implementations can add report fields. Readers should use field names.
 
-Each measurement uses the two final solids. Overlap has priority over surface distance,
+Each clearance measurement uses the two final solids. Overlap has priority over surface distance,
 including when one solid fully contains another. For a resolved overlap, report positive
 `interference_mm3`, zero `gap_mm` and null `nearest_mm`. Otherwise report zero overlap
 and one closest pair of XYZ points, candidate first. Equally close pairs may vary.
@@ -141,7 +157,7 @@ carries geometry. Keep the design for future parameter edits.
 
 Keep a trusted copy of the requirements and candidate source. Vary only the permitted
 parameters, record both IDs and inspect the status before scoring or selecting a part.
-A different shape placed far away may pass a clearance check. This version does not
-enforce preserved mounting interfaces, swept paths, assembly sequence, optical performance,
+A different shape placed far away may pass a clearance check. Add [interface checks](../examples/mount.json)
+to protect mounting geometry. A part check cannot establish swept paths, assembly sequence, optical performance,
 strength, tolerance stacks or manufacturability. Run only trusted inputs locally. A host
 processing arbitrary requests must isolate the native kernel and manage resources.
