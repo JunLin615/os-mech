@@ -9,7 +9,6 @@ from . import engine, model, project
 from ._variation import COMMON, Inputs, flag
 from .errors import KernelError
 from .motion import _count
-from .parameters import resolve_parameters
 from .tolerances import analyze
 
 _ORDER = ("error", "fail", "unknown", "pass")
@@ -42,9 +41,23 @@ def _metrics(case):
         for row in rows:
             if "id" not in row or row["status"] not in ("pass", "fail"):
                 continue
+            key = (group, row.get("part", ""), row["id"], row["kind"])
             for field in _FIELDS:
-                if field in row:
-                    yield (group, row.get("part", ""), row["id"], row["kind"], field), row[field]
+                # A seat mate uses gap_mm for two limits. Its measured gaps
+                # live on individual stations, unlike a clearance check.
+                if type(row.get(field)) in (int, float):
+                    yield (*key, field), row[field]
+            if row["kind"] == "mate" and row.get("measurements"):
+                stations = row["measurements"]
+                if row["relation"] == "seats":
+                    gaps = [p["signed_gap_mm"] for p in stations]
+                    yield (*key, "minimum_signed_gap_mm"), min(gaps)
+                    yield (*key, "maximum_signed_gap_mm"), max(gaps)
+                elif row["relation"] == "axes":
+                    yield (
+                        (*key, "maximum_axis_offset_mm"),
+                        max(p["axis_offset_mm"] for p in stations),
+                    )
     if "volume_mm3" in report:
         yield ("part", "", "", "", "volume_mm3"), report["volume_mm3"]
 
@@ -133,8 +146,16 @@ def _inputs(document, study, overrides):
             "unsupported_schema", "document", "Expected part, assembly or project"
         )
     assembly = source["schema"] == project.ASSEMBLY
-    parameters = doc.get("parameters", {})
-    resolve_parameters(parameters, overrides)
+    # A nominal drive can fall outside a formula's domain. Preserve that
+    # diagnostic on its own evaluation and still check valid nearby cases.
+    parameters = model._object(doc.get("parameters", {}), "parameters")
+    for key, value in overrides.items():
+        path = "overrides." + key
+        if key not in parameters:
+            raise model.ModelError("unknown_parameter", path, "Undeclared parameter")
+        if type(parameters[key]) is dict:
+            raise model.ModelError("derived_parameter", path, "Cannot override a formula")
+        model._literal(value, path)
     inputs = Inputs(study, {**parameters, **overrides})
     checks = datums.controls(study, assembly)
     corners = flag(study.get("corners", True), "corners")

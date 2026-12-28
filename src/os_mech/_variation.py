@@ -10,7 +10,7 @@ from random import Random
 from statistics import NormalDist
 
 from . import model
-from .motion import _coordinate, _count
+from .motion import _count
 
 COMMON = ("materials", "temperature", "distributions", "correlations", "samples", "seed")
 TEMP = "temperature_c"
@@ -188,9 +188,9 @@ class Inputs:
         raw = model._object(doc["dimensions"], "dimensions")
         _count(len(raw), "dimensions", 0, 128)
         self.dims = {k: _dimension(k, raw[k], parameters, materials) for k in sorted(raw)}
-        if self.thermal and not any(d.alpha for d in self.dims.values()):
+        if self.thermal and not any("material" in dim for dim in raw.values()):
             raise model.ModelError(
-                "unused_temperature", "temperature", "Assign a material with nonzero expansion"
+                "unused_temperature", "temperature", "Assign a material to at least one dimension"
             )
         sources = set()
         for name, d in self.dims.items():
@@ -237,14 +237,17 @@ class Inputs:
                 for name, v in zip(self.sources, u, strict=True)
             }
 
-    def realize(self, ratios):
-        temp = _coordinate(float(self.cold), float(self.hot), ratios.get(TEMP, 0.0))
-        delta = number(temp, TEMP) - self.ref
+    def exact(self, ratios):
+        """Realize identical physical inputs for both analysis and CAD replay."""
+        q = {k: Fraction(str(v)) for k, v in ratios.items()}
+        temp = self.cold + (self.hot - self.cold) * q.get(TEMP, 0)
         values = {}
         for name, dim in self.dims.items():
-            ratio = ratios.get(dim.source, 0.0)
-            if dim.reverse:
-                ratio = 1.0 - ratio
-            lo, hi = dim.ends(delta)
-            values[name] = _coordinate(float(lo), float(hi), ratio)
-        return values, temp if self.thermal else None
+            ratio = q.get(dim.source, 0)
+            lo, hi = dim.ends(temp - self.ref)
+            values[name] = lo + (hi - lo) * (1 - ratio if dim.reverse else ratio)
+        return values, temp
+
+    def realize(self, ratios):
+        values, temp = self.exact(ratios)
+        return {k: float(v) for k, v in values.items()}, float(temp) if self.thermal else None

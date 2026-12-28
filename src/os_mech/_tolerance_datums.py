@@ -107,6 +107,13 @@ def _measure(control, bind):
             result["bindings"][role] = bind(control[role])
     if any(v["status"] != "resolved" for v in result["bindings"].values()):
         return {**result, "status": "unknown", "reason": "unresolved_datum"}
+    if (
+        "reference" in control
+        and control["feature"].get("instance") == control["reference"].get("instance")
+        and result["bindings"]["feature"]["measurement_id"]
+        == result["bindings"]["reference"]["measurement_id"]
+    ):
+        return {**result, "status": "unknown", "reason": "indistinguishable_datums"}
     feature = result["bindings"]["feature"]["support"]
     other = control["target"] if "target" in control else result["bindings"]["reference"]["support"]
     if control["kind"] == "perpendicular":
@@ -167,7 +174,11 @@ def measure(document, report, checks, overrides, positions, assembly):
         }
         if direction == "axis":
             support.update(radius=candidate["radius"], side=candidate["side"])
-        return {"status": "resolved", "support": support}
+        return {
+            "status": "resolved",
+            "support": support,
+            "measurement_id": engine._identity(candidate),
+        }
 
     rows = []
     for check in checks:

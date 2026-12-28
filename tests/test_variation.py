@@ -123,6 +123,31 @@ def test_measured_position_and_perpendicularity_with_no_base_checks():
     assert measured["measurements"][1]["axis_mm"] == pytest.approx([0.06, 0, 2])
 
 
+def test_two_names_for_one_face_cannot_verify_coaxiality():
+    doc = pin()
+    doc["datums"]["other"] = {**doc["datums"]["wall"], "axis": [0, 0, -1]}
+    control = {
+        "id": "self",
+        "kind": "coaxial",
+        "feature": {"datum": "wall"},
+        "reference": {"datum": "other"},
+        "stations_mm": [[0, 0, 0], [0, 0, 2]],
+        "tolerance_mm": 0.05,
+    }
+    result = robustness(doc, None, study(dimensions={}, controls=[control]))
+    assert result["status"] == "unknown"
+    assert result["nominal_controls"][0]["reason"] == "indistinguishable_datums"
+
+
+def test_nominal_expression_errors_preserve_rebuild_evidence_of_valid_neighbors():
+    doc = pin()
+    doc["parameters"]["height"] = {"op": "div", "args": [1, "$x"]}
+    report = robustness(doc, rules(), study(), overrides={"x": 0})
+    assert report["nominal"]["error"]["code"] == "expression_domain"
+    assert report["status"] == "error"
+    assert report["cases"][1]["status"] == "pass"
+
+
 def assembly():
     unit = pin()
     unit["parameters"]["x"] = 0
@@ -189,6 +214,32 @@ def test_final_assembly_frames_joint_pose_and_scaled_diametral_zone():
         assert c["report"]["checks"][0]["status"] == "pass"
     assert (doc, req, spec) == original
     json.dumps(result, allow_nan=False)
+
+
+def test_audited_seat_gaps_measure_station_values_instead_of_the_limits():
+    doc, _, _ = assembly()
+    unit = doc["model"]["parts"]["pin"]
+    unit["datums"]["base"] = {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, -1]}
+    top = doc["model"]["instances"][1]
+    top["frame"] = {**Frame.identity().to_dict(), "origin": [0, 0, {"$": "lift"}]}
+    doc["parameters"]["lift"] = 2.5
+    mate = {
+        "id": "seat",
+        "relation": "seats",
+        "left": {"instance": "base", "datum": "seat"},
+        "right": {"instance": "top", "datum": "base"},
+        "stations_mm": [[0, 0, 2]],
+        "trim_mm": 1e-5,
+        "tolerance_deg": 0.01,
+        "gap_mm": [0.45, 0.55],
+    }
+    policy = {"schema": "os-mech/audit/1", "units": "mm", "mates": [mate]}
+    result = robustness(doc, policy, study(dimensions={"lift": {"minus_mm": 0.02, "plus_mm": 0.1}}))
+    assert result["nominal_status"] == "pass" and result["status"] == "fail"
+    observed = {item["metric"]["field"]: item for item in result["observed"]}
+    assert "gap_mm" not in observed
+    assert observed["minimum_signed_gap_mm"]["minimum"] == pytest.approx(0.48)
+    assert observed["maximum_signed_gap_mm"]["maximum"] == pytest.approx(0.6)
 
 
 def test_unknown_and_error_cases_are_never_silently_accepted(monkeypatch):
