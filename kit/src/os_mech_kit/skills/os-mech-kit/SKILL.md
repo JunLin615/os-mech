@@ -5,7 +5,9 @@ description: Build hardware and hole features, check nominal fits and tool acces
 
 # Use OS Mech Kit
 
-1. Run `os-mech-kit capabilities` and `os-mech-kit catalog`. Save the kit version,
+1. Run `os-mech-kit capabilities` and `os-mech-kit catalog`. Fetch a runnable request
+   with `os-mech-kit example OPERATION`. Try `os-mech-kit guide usage` for frames
+   and limits or `os-mech-kit guide sources` for provenance. Save the kit version,
    catalog ID, operation inputs, independent requirements and source URLs with the result.
 2. Work in mm. For a hole the frame origin is the entry point, +Z points outward and
    positive depth runs down −Z. Place a screw at its under-head plane. Keep complete

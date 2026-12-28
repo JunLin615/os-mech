@@ -36,8 +36,9 @@ both insertion paths and STEP exports. It also checks a clipped shell, a wall
 rule, cold and incremental batch results, and a posed observation round trip.
 It reads an installed guide, builds a discovered feature recipe, checks a workflow
 and imports the plate from STEP to measure its volume and recheck its clearance.
-Only then does it install the matching kit, read its bundled skill and check a
-fastener stack and a blocked machining operation.
+Only then does it install the matching kit. It reads the skill, guides and all
+operation examples, checks one fastener, a two-bolt fixture and an obstructed
+machining operation using only the installed kit inputs.
 It needs package access or a warm uv cache and leaves no release artifacts.
 
 The Linux 3.11 flight also rebuilds the [seven archived submissions](../benchmarks/agent_exam/README.md).

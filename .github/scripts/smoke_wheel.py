@@ -176,27 +176,42 @@ def smoke(work: Path) -> None:
     uv("pip", "install", "--python", python, kit)
     uv("pip", "check", "--python", python)
     kit_cli = scripts / ("os-mech-kit.exe" if os.name == "nt" else "os-mech-kit")
-    kit_examples = ROOT / "kit" / "examples"
     info = invoke("capabilities", executable=kit_cli)
+    for topic in info["guides"]:
+        if not invoke("guide", topic, executable=kit_cli)["text"].strip():
+            raise ValueError(f"Missing installed kit guide {topic!r}")
     subprocess.run(
         [
             python,
             "-I",
             "-c",
             "from importlib.resources import files\nimport sys\n"
+            "import os_mech_kit as k\n"
             "data = files('os_mech_kit').joinpath(sys.argv[1]).read_text(encoding='utf-8')\n"
-            "if 'name: os-mech-kit' not in data: raise ValueError('Missing skill')",
+            "if 'name: os-mech-kit' not in data or k.guide()['text'] != data:\n"
+            "    raise ValueError('Missing skill')\n"
+            "for op in k.capabilities()['operations']:\n"
+            "    if k.example(op)['op'] != op: raise ValueError(op)\n"
+            "if 'OCP' in sys.modules: raise ValueError('Discovery initialized OCP')",
             info["skill_resource"],
         ],
         env=env,
         cwd=work,
         check=True,
     )
-    joint = invoke("run", kit_examples / "joint.json", executable=kit_cli)
+
+    def kit_case(op, expected=0):
+        request = work / (op + ".json")
+        invoke("example", op, "--out", request, executable=kit_cli)
+        return invoke("run", request, expected=expected, executable=kit_cli)
+
+    joint = kit_case("fastener_joint")
     protrusion = next(x for x in joint["checks"] if x["kind"] == "protrusion")
     if joint["status"] != "pass" or not math.isclose(protrusion["actual_mm"], 1.2):
         raise ValueError("Unexpected fastener stack or access result")
-    blocked_cut = invoke("run", kit_examples / "blocked.json", expected=1, executable=kit_cli)
+    if kit_case("fastener_group")["status"] != "pass":
+        raise ValueError("Unexpected fixture access failure")
+    blocked_cut = kit_case("machining_access", expected=1)
     if blocked_cut["status"] != "fail":
         raise ValueError("The holder obstruction was missed")
 

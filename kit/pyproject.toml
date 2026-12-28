@@ -22,7 +22,13 @@ Repository = "https://github.com/JunLin615/os-mech"
 Issues = "https://github.com/JunLin615/os-mech/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/os_mech_kit"]
+include = ["/src/os_mech_kit/**/*.py", "/src/os_mech_kit/skills/**/*.md", "/docs/*.md", "/examples/*.json"]
+dev-mode-dirs = ["src"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src" = ""
+"docs" = "os_mech_kit/_guides"
+"examples" = "os_mech_kit/_examples"
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/examples", "/docs", "/README.md", "/LICENSE", "/NOTICE.md", "/pyproject.toml"]

@@ -44,8 +44,9 @@ select the affected tests or run the same checks as the Linux job.
 
 ```sh
 uv run --no-sync pytest -q
-uv run --no-sync ruff check src tests benchmarks .github/scripts
-uv run --no-sync ruff format --check src tests benchmarks .github/scripts
+uv run --no-sync pytest -q kit/tests
+uv run --no-sync ruff check src tests examples benchmarks kit tools .github/scripts
+uv run --no-sync ruff format --check src tests examples benchmarks kit tools .github/scripts
 ```
 
 The [CI workflow](.github/workflows/ci.yml) runs only on request. Choose **Actions → CI →

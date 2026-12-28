@@ -13,6 +13,15 @@ the engine and its dependencies already installed, run these commands from the r
 python -m pip install --no-deps ./kit
 os-mech-kit capabilities
 os-mech-kit catalog
+os-mech-kit guide skill
+os-mech-kit example fastener_group --out fixture.json
+os-mech-kit run fixture.json
+```
+
+Every operation has an offline example in the installed wheel. Use a new output
+name or omit `--out` to print the request. The same examples also live in the checkout.
+
+```sh
 os-mech-kit run kit/examples/joint.json
 os-mech-kit run kit/examples/group.json
 os-mech-kit run kit/examples/blocked.json
@@ -73,9 +82,10 @@ separately. All process thresholds and dimensions chosen for these examples are 
 
 Read the [request and geometry guide](docs/usage.md), [process checks](docs/processes.md),
 [data sources](docs/sources.md) and [agent skill](src/os_mech_kit/skills/os-mech-kit/SKILL.md).
-The optional skill ships as an installed package resource. Use `capabilities()` to discover the
-resource path. The catalog carries independent revisions for threads, hardware, materials and
-process rules.
+Use `guide("skill")` or `os-mech-kit guide skill` for the installed agent skill.
+Other topics include `usage`, `processes` and `sources`. Get an example with
+`example("thermal_gap")` and send the returned object to `run`. The catalog carries
+independent revisions for threads, hardware, materials and process rules.
 
 Checks concern nominal geometry and the stated inputs. A passing result cannot establish
 a thread fit class, a safe load, thermal stability under constraint or production readiness.

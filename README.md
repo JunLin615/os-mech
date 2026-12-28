@@ -14,7 +14,8 @@ sequences using the Python API or send JSON to the CLI.
 
 The installed package includes operation descriptions, executable feature examples
 and offline guides. A separate [hardware and manufacturing kit](kit/README.md) adds
-its own catalog, command and skill. See [Windows x64 portable builds](docs/portable.md)
+its own catalog, command and skill. With the kit installed, try `os-mech-kit guide skill`
+and `os-mech-kit example fastener_group`. See [Windows x64 portable builds](docs/portable.md)
 for a self-contained runtime.
 
 | Question | First call or example |

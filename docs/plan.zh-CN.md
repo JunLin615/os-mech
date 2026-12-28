@@ -144,7 +144,7 @@ flowchart TD
 
 缓存键要覆盖有效参数、输入依赖、变换、内核版本、精度选项和外部几何版本。几何缓存与验收结果分开，后者还需绑定要求及工况。可用同一进程处理可信的小批任务，先以进程隔离原生并行工作，再根据证据优化线程与数据复制。
 
-开发使用锁定依赖。引擎和 Kit 提供各自的 wheel 和命令行。[Windows x64 便携构建](portable.md)可随附独立解释器与锁定的原生依赖，在包含空格和中文的路径解压验收。运行时不依赖系统 Python。其他平台验证各自适配的 wheel。机械引擎不依赖 OS Optics、Kit、Agent 或特定 Skill。开发构建与正式发行分开管理。
+开发使用锁定依赖。引擎和 Kit 提供各自的 wheel 和命令行。安装后，`os-mech-kit guide skill` 可返回操作指引，`os-mech-kit example fastener_group` 可直接取出[两组紧固件的联合验收输入](../kit/examples/group.json)。两者不需要访问源码目录或启动几何内核。[Windows x64 便携构建](portable.md)可随附独立解释器与锁定的原生依赖，在包含空格和中文的路径解压验收。运行时不依赖系统 Python。其他平台验证各自适配的 wheel。机械引擎不依赖 OS Optics、Kit、Agent 或特定 Skill。开发构建与正式发行分开管理。
 
 ## 7. 与 OS Optics 和未来渲染器协作
 

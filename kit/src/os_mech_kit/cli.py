@@ -10,7 +10,7 @@ from pathlib import Path
 from os_mech import KernelError, ModelError, loads
 
 from ._data import catalog
-from .api import capabilities, run
+from .api import capabilities, example, guide, run
 
 
 class _Parser(argparse.ArgumentParser):
@@ -20,12 +20,28 @@ class _Parser(argparse.ArgumentParser):
 
 def _execute(argv):
     parser = _Parser(prog="os-mech-kit", allow_abbrev=False)
-    parser.add_argument("command", choices=("catalog", "capabilities", "run"))
-    parser.add_argument("request", nargs="?", help="UTF-8 JSON file for run, or - for stdin")
+    parser.add_argument("command", choices=("catalog", "capabilities", "guide", "example", "run"))
+    parser.add_argument(
+        "request", nargs="?", help="Topic, operation, UTF-8 JSON file or - for stdin"
+    )
+    parser.add_argument("--out", type=Path, help="Save an example to a new JSON file")
     args = parser.parse_args(argv)
+    if args.command == "example":
+        if args.request is None:
+            parser.error("Supply an operation from capabilities")
+        request = example(args.request)
+        if args.out is None:
+            return request
+        with args.out.open("x", encoding="utf-8") as stream:
+            json.dump(request, stream, allow_nan=False, separators=(",", ":"))
+        return {"schema": "os-mech-kit/saved/1", "path": str(args.out), "op": request["op"]}
+    if args.out is not None:
+        parser.error("Only example accepts --out")
+    if args.command == "guide":
+        return guide() if args.request is None else guide(args.request)
     if args.command != "run":
         if args.request is not None:
-            parser.error("Only run accepts a request")
+            parser.error(f"{args.command} takes no arguments")
         return catalog() if args.command == "catalog" else capabilities()
     if args.request is None:
         parser.error("Supply a request file or -")

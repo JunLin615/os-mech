@@ -9,6 +9,21 @@
 Each operation name is also a function in `os_mech_kit`. Calling `run(request)` in Python
 adds the same `request_id` as the CLI.
 
+Use `os-mech-kit guide` for the installed skill and `os-mech-kit guide processes`
+for machining and drawing conventions. Every operation has an input you can
+retrieve with `os-mech-kit example OPERATION`. Pass `--out FILE` to save it to a new
+file. The `machining_access` example deliberately fails on a clamp collision.
+In Python, discovery does not initialize the native backend.
+
+```python
+from os_mech_kit import example, run
+
+pair = example("thermal_gap")
+assert run(pair)["status"] == "pass"
+pair["args"]["start_c"] = 20
+assert run(pair)["status"] == "unknown"  # outside the stated 304L interval
+```
+
 Each result includes the loaded `catalog_id`. Keep that digest with the original request
 and kit version. The digest covers the catalog data, aliases, revisions and source URLs.
 It can change when process rules change even if the hardware dimensions stay fixed.

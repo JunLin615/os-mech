@@ -1,0 +1,56 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "annotate",
+  "args": {
+    "design": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}],
+      "result": "blank"
+    },
+    "annotations": [
+      {
+        "id": "top",
+        "kind": "datum",
+        "label": "A",
+        "target": {
+          "schema": "os-mech/reference/1",
+          "units": "mm",
+          "design_id": "sha256:8af97ed46d712cd5e1bad1a1268d1056c56f36ffe10049dab00c175d2fa60a44",
+          "scope": null,
+          "kind": "face",
+          "signature": {
+            "type": "plane",
+            "normal": [0.0, 0.0, 1.0],
+            "area_mm2": 1631.9999999999998,
+            "centroid_mm": [-8.881784197001252e-16, 1.036208156316813e-15, 0.0],
+            "bounds_mm": {"min": [-24.0, -17.0, 0.0], "max": [24.0, 17.0, 0.0]},
+            "witness_mm": [-8.881784197001252e-16, 1.036208156316813e-15, 0.0],
+            "interior_mm": [
+              [-8.881784197001252e-16, 1.036208156316813e-15, 0.0],
+              [-18.0, -12.75, 0.0],
+              [-18.0, 0.0, 0.0],
+              [-18.0, 12.75, 0.0],
+              [0.0, -12.75, 0.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 12.75, 0.0],
+              [18.0, -12.75, 0.0],
+              [18.0, 0.0, 0.0],
+              [18.0, 12.75, 0.0]
+            ],
+            "frame": {
+              "origin": [-8.881784197001252e-16, 1.036208156316813e-15, 0.0],
+              "x": [1.0, 0.0, 0.0],
+              "z": [0.0, 0.0, 1.0]
+            },
+            "neighbors": ["plane", "plane", "plane", "plane"]
+          },
+          "reference_id": "sha256:fc5a8052f26350f5e092be06859c017ba65fcef1ae65cdf3f84d45e2f4e62e5d"
+        }
+      }
+    ],
+    "source": "Example plate",
+    "revision": "A"
+  }
+}

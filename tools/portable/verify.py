@@ -37,7 +37,7 @@ def inventory(root):
 
 def exercise(root, cwd, kit):
     # Use the caller's directory for outputs and trap accidental ambient imports.
-    for module in ("os_mech", "OCP", "sitecustomize"):
+    for module in ("os_mech", "os_mech_kit", "OCP", "sitecustomize"):
         (cwd / (module + ".py")).write_bytes(b"raise RuntimeError('ambient import')\n")
     env = {key: os.environ[key] for key in ("SystemRoot", "ComSpec", "WINDIR") if key in os.environ}
     env.update(
@@ -71,8 +71,37 @@ def exercise(root, cwd, kit):
     plate = examples / "plate.json"
     criteria = ("--requirements", examples / "shaft.json")
     require("tasks" in run("capabilities")["tasks"]["guides"], "Task discovery failed")
+    kit_evidence = {}
     if kit:
-        require(run("capabilities", launcher="os-mech-kit.cmd"), "Kit discovery failed")
+        launcher = "os-mech-kit.cmd"
+        info = run("capabilities", launcher=launcher)
+        require("fastener_group" in info["operations"], "Kit discovery failed")
+        skill = run("guide", "skill", launcher=launcher)
+        require("name: os-mech-kit" in skill["text"], "Missing installed kit skill")
+
+        def sample(op, code=0):
+            request = run("example", op, launcher=launcher)
+            require(request["op"] == op, "Wrong kit input")
+            data = json.dumps(request).encode("utf-8")
+            return run("run", "-", data=data, launcher=launcher, code=code)
+
+        joint = sample("fastener_joint")
+        actual = [x["actual_mm"] for x in joint["checks"] if x["kind"] == "protrusion"]
+        require(
+            joint["status"] == "pass" and len(actual) == 1 and math.isclose(actual[0], 1.2),
+            "Incorrect bolt protrusion",
+        )
+        blocked = sample("machining_access", code=1)
+        checks = {x.get("id"): x for x in blocked["checks"]}
+        overlap = checks["holder:side_clamp"]["interference_mm3"]
+        require(
+            blocked["status"] == "fail"
+            and checks["flute:side_clamp"]["status"] == "pass"
+            and overlap > 0,
+            "Missed the holder collision",
+        )
+        kit_evidence = {"protrusion_mm": actual[0], "holder_interference_mm3": overlap}
+    require(run("example", "plate.json") == json.loads(plate.read_bytes()), "Wrong plate example")
     require("os-mech/workflow/1" in run("guide", "tasks")["text"], "Missing installed guide")
     report = run("run", plate, *criteria, "--step", "plate.step")
     gap = report["checks"][0]["gap_mm"]
@@ -104,6 +133,7 @@ def exercise(root, cwd, kit):
     return {
         "status": "pass",
         "kit": kit,
+        **kit_evidence,
         "gap_mm": gap,
         "step_replay_mm3": replay["volume_mm3"],
         "wall_mm": flow["outputs"]["wall_mm"],

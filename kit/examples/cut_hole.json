@@ -1,0 +1,15 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "cut_hole",
+  "args": {
+    "design": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}],
+      "result": "blank"
+    },
+    "id": "seat",
+    "hole": {"kind": "counterbore", "designation": "M6", "depth_mm": 12}
+  }
+}

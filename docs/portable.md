@@ -45,9 +45,14 @@ original filenames. The builder checks the [CPython 3.14.11 64-bit embeddable ZI
 against its pinned digest and both OCP wheels against `uv.lock`. It builds the engine
 wheel with `uv build --offline --wheel`. To add the optional `os-mech-kit.cmd`, pass
 `--kit-wheel` with a trusted compatible pure `os_mech_kit` wheel containing a module
-entry point. Its dependencies must already be provided by this bundle. When present,
-the verifier also runs `os-mech-kit.cmd capabilities`. The builder includes tracked
-JSON examples and the guides packaged in the engine wheel.
+entry point and bundled examples. Its dependencies must already be provided by this bundle.
+The builder includes tracked JSON examples and the guides packaged in the engine wheel.
+
+With Kit installed, run `os-mech-kit.cmd guide skill` and fetch runnable requests with
+`os-mech-kit.cmd example fastener_group --out group.json`. Evaluate this two-bolt
+fixture with `os-mech-kit.cmd run group.json`. The verifier independently checks the
+installed skill, a 1.2 mm bolt protrusion and a blocked holder on a plunge, passing
+the packaged requests to the Kit launcher via standard input.
 
 The output contains the project wheel, a ZIP and its SHA-256 sidecar. The ZIP's
 `manifest.json` records the checkout revision and dirty flag, tool versions, input

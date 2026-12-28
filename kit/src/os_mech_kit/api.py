@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from inspect import Parameter, signature
+from pathlib import Path
+
+from os_mech import loads
 
 from ._base import choice, digest, fields, invalid, packet
 from ._data import ALIASES, HARDWARE, MATERIALS, REVISIONS, THREADS
@@ -37,6 +40,40 @@ _OPERATIONS = {
     )
 }
 
+_SKILL = "skills/os-mech-kit/SKILL.md"
+_GUIDES = ("skill", "usage", "processes", "sources")
+_EXAMPLES = {op: op + ".json" for op in _OPERATIONS}
+_EXAMPLES.update(
+    fastener_group="group.json",
+    fastener_joint="joint.json",
+    machining_access="blocked.json",
+    thread_pair="register.json",
+)
+
+
+def _read(directory, name):
+    package = Path(__file__).resolve().parent
+    folder = package / directory
+    if not folder.is_dir() and package.parent.name == "src":
+        folder = package.parents[1] / {"_guides": "docs", "_examples": "examples"}[directory]
+    return (folder / name).read_text(encoding="utf-8")
+
+
+def guide(topic="skill"):
+    """Read an installed Markdown guide or the agent skill."""
+    choice(topic, _GUIDES, "topic")
+    if topic == "skill":
+        text = (Path(__file__).resolve().parent / _SKILL).read_text(encoding="utf-8")
+    else:
+        text = _read("_guides", topic + ".md")
+    return packet("guide", topic=topic, format="markdown", text=text)
+
+
+def example(operation):
+    """Return a fresh request for any installed operation without loading the kernel."""
+    filename = _EXAMPLES[choice(operation, _EXAMPLES, "operation")]
+    return loads(_read("_examples", filename))
+
 
 def _arguments(fn):
     params = signature(fn).parameters.items()
@@ -55,7 +92,13 @@ def capabilities():
         request={"schema": _REQUEST, "units": "mm", "op": "thread", "args": {"designation": "SM1"}},
         operations={op: _arguments(fn) for op, fn in _OPERATIONS.items()},
         revisions=REVISIONS.copy(),
-        skill_resource="skills/os-mech-kit/SKILL.md",
+        skill_resource=_SKILL,
+        guides=list(_GUIDES),
+        examples={
+            "command": "os-mech-kit example OPERATION",
+            "operations": sorted(_EXAMPLES),
+            "expected_failures": ["machining_access"],
+        },
         thread_ids=sorted(THREADS),
         aliases=ALIASES.copy(),
         hardware_ids=sorted(HARDWARE),

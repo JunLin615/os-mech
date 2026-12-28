@@ -3,7 +3,7 @@
 from ._base import VERSION as __version__
 from ._data import catalog
 from .access import machining_access
-from .api import capabilities, run
+from .api import capabilities, example, guide, run
 from .drawing import annotate
 from .hardware import hardware
 from .holes import cut_hole, hole_tool
@@ -18,9 +18,11 @@ __all__ = [
     "capabilities",
     "catalog",
     "cut_hole",
+    "example",
     "expansion",
     "fastener_group",
     "fastener_joint",
+    "guide",
     "hardware",
     "hole_tool",
     "machining_access",
