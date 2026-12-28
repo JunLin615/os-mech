@@ -341,6 +341,8 @@ def _workflow(request):
                 "id": key,
                 "op": step["op"],
                 "status": status,
+                "result_status": result.get("status"),
+                "result_schema": result.get("schema"),
                 "result_id": engine._identity(result),
                 **({"error": result["error"]} if "error" in result else {}),
             }

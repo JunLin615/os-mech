@@ -98,6 +98,33 @@ def test_workflow_validation_and_replay():
     assert diag["outputs"]["wall_mm"] == pytest.approx(1.8)
 
 
+def test_projection_preserves_empty_unchecked_and_checked_decisions():
+    part = read("plate")
+    steps = [
+        {"id": "gap", "op": "evaluate", "args": {"document": part, "requirements": read("shaft")}},
+        {"id": "blank", "op": "evaluate", "args": {"document": part}},
+        {
+            "id": "miss",
+            "op": "probe",
+            "args": {"document": part, "start": [0, 0, -1], "end": [0, 0, 7]},
+        },
+        {"id": "numbers", "op": "resolve_parameters", "args": {"raw": {"a": 2}}},
+    ]
+    flow = {"schema": "os-mech/workflow/1", "units": "mm", "steps": steps}
+    full = run_task(flow)
+    compact = run_task({**flow, "outputs": {"a": {"$from": ["numbers", "values", "a"]}}})
+    assert compact["outputs"] == {"a": 2} and compact["stopped_at"] is None
+    assert compact["steps"] == full["steps"]
+    assert [(s["status"], s["result_status"]) for s in compact["steps"]] == [
+        ("pass", "pass"),
+        ("ok", "not_run"),
+        ("ok", "empty"),
+        ("ok", None),
+    ]
+    for s in compact["steps"]:
+        assert s["result_schema"] == full["outputs"][s["id"]]["schema"]
+
+
 def test_bounded_workflow_errors_do_not_invoke_unknown_functions(monkeypatch):
     from os_mech import tasks
 

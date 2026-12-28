@@ -250,6 +250,7 @@ def _save(args, result, *, document=False):
         "status": verdict(result),
         "path": str(args.out),
         "result_schema": result.get("schema"),
+        "result_status": result.get("status"),
         **({"error": result["error"]} if "error" in result else {}),
     }
 

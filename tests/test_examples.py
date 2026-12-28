@@ -84,6 +84,11 @@ def test_cli_preserves_files_and_resolved_cad_comparisons(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["task", str(p), "--in-process"]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "changed"
+    result_path = tmp_path / "comparison.json"
+    assert cli.main(["task", str(p), "--in-process", "--out", str(result_path)]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["status"] == "ok" and summary["result_status"] == "changed"
+    assert summary["result_status"] == json.loads(result_path.read_bytes())["status"]
     job = example("compare_cad")
     job["args"]["after"] = job["args"]["before"]
     replay = run_task(
@@ -97,4 +102,5 @@ def test_cli_preserves_files_and_resolved_cad_comparisons(tmp_path, capsys):
         }
     )
     assert replay["outputs"]["same"]["status"] == "unchanged"
+    assert replay["steps"][0]["result_status"] == "unchanged"
     assert replay["status"] == "ok" and replay["stopped_at"] is None

@@ -79,7 +79,15 @@ the adverse result. Exceptions and execution errors always stop. A reference sta
 `matched` succeeds, `deleted` fails, and ambiguous or split references remain unknown.
 By default `outputs` contains every step's result. An explicit output projection reduces
 the return size on normal completion. A stopped workflow returns all available results.
-Each summary row records a result identity. A workflow accepts at most 128 steps
+Each summary row records `result_id` and `result_schema`. Its `status` controls
+execution. `result_status` preserves the operation's original decision, or `null`
+for a data-only response without a status. A probe that misses the part can yield
+`empty` and an evaluation without requirements can yield `not_run`. Both let the
+workflow proceed with `status: "ok"`. Retain the final audit and the revision it
+checked in `outputs`. Use that audit for acceptance even when another step passed.
+The same two status fields appear on a saved-result summary from `--out`.
+
+A workflow accepts at most 128 steps
 and has a 64 MiB aggregate budget for serialized input, substitutions and intermediate
 results. These limits do not bound native memory use.
 
