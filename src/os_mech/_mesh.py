@@ -230,11 +230,18 @@ def project(item, faces, triangle, weights):
     active = {node - face["first_vertex"] + 1 for node in support}
     mesh_boundary = _at_mesh_boundary(item, face, support)
     vertices = [item["vertices_mm"][i] for i in ids]
+    # Interpolate offsets in the triangle's local coordinates. A weighted
+    # sum of three huge world coordinates can move a pick across a trim edge.
     xyz = [
-        math.fsum(v * w for v, w in zip(axis, weights, strict=True))
-        for axis in zip(*vertices, strict=True)
+        math.fsum((a, (b - a) * weights[1], (c - a) * weights[2]))
+        for a, b, c in zip(*vertices, strict=True)
     ]
     sample = gp_Pnt(*xyz)
+    if any(8 * math.ulp(c) > _TOL for vertex in vertices for c in vertex):
+        return {
+            "mesh_point_mm": _xyz(sample),
+            **_unknown("placement_precision", sample, [], [index]),
+        }
     a, b, c = (gp_Pnt(*v) for v in vertices)
     direction = gp_Vec(a, b).Crossed(gp_Vec(a, c))
     try:

@@ -33,6 +33,14 @@ def _shaft(radius=10):
     )
 
 
+def test_large_world_coordinates_cannot_turn_a_near_edge_pick_into_a_face_hit():
+    part = build(_design({"id": "body", "op": "box", "origin": [0, 1e9, 0], "size": [4, 4, 2]}))
+    packet = observe(part)
+    hit = pick(part, packet, instance=None, triangle=0, weights=[0.25, 2**-33, 0.75 - 2**-33])
+    assert hit["status"] == "unknown" and hit["reason"] == "placement_precision"
+    assert hit["point_mm"] is hit["normal"] is None
+
+
 def _assembly():
     return Assembly(
         {

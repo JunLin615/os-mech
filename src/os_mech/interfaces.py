@@ -127,6 +127,26 @@ def _error(exc: KernelError) -> dict:
     return {"code": exc.code, "feature": exc.feature, "message": str(exc)}
 
 
+def _face_result(record: dict, actual: dict, measure) -> dict:
+    """Compare a bound face with a fixed target and any trim witnesses."""
+    expected = record["expect"]
+    record["actual"] = deepcopy(actual)
+    if actual["type"] != expected["type"]:
+        return {**record, "status": "fail", "reason": "type_mismatch"}
+    deviation = _deviation(actual, expected)
+    record.update(deviation)
+    if actual.get("side") != expected.get("side"):
+        return {**record, "status": "fail", "reason": "side_mismatch"}
+    if not _within(deviation, record["tolerance_mm"], record["tolerance_deg"]):
+        return {**record, "status": "fail", "reason": "support_mismatch"}
+    if "surface_points" in record:
+        distances = measure(record["surface_points"])
+        record["surface_distances_mm"] = distances
+        if not _at_most(max(distances), record["tolerance_mm"]):
+            return {**record, "status": "fail", "reason": "surface_point_mismatch"}
+    return {**record, "status": "pass", "reason": "interface_preserved"}
+
+
 class Query:
     """One immutable shape and one set of resolved selectors for a report."""
 
@@ -180,22 +200,7 @@ class Query:
                 verdict = "unknown" if status == "ambiguous" else "fail"
                 return {**record, "status": verdict, "reason": f"datum_{status}"}
             face = faces[0]
-            actual, expected = face.info, check["expect"]
-            record["actual"] = deepcopy(actual)
-            if actual["type"] != expected["type"]:
-                return {**record, "status": "fail", "reason": "type_mismatch"}
-            deviation = _deviation(actual, expected)
-            record.update(deviation)
-            if actual.get("side") != expected.get("side"):
-                return {**record, "status": "fail", "reason": "side_mismatch"}
-            if not _within(deviation, check["tolerance_mm"], check["tolerance_deg"]):
-                return {**record, "status": "fail", "reason": "support_mismatch"}
-            if "surface_points" in check:
-                distances = face.point_distances(check["surface_points"])
-                record["surface_distances_mm"] = distances
-                if not _at_most(max(distances), check["tolerance_mm"]):
-                    return {**record, "status": "fail", "reason": "surface_point_mismatch"}
-            return {**record, "status": "pass", "reason": "interface_preserved"}
+            return _face_result(record, face.info, face.point_distances)
         except KernelError as exc:
             record.setdefault("datum_status", "unknown")
             return {

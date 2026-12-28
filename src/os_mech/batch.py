@@ -21,13 +21,18 @@ def _candidates(document: dict) -> list[dict]:
         row = model._object(value, path)
         model._fields(row, path, ("id", "overrides"))
         seen.add(model._new_id(row, path, seen))
-        rows.append(row)
+        # Only scalar overrides are legal. Avoid descending into a malformed
+        # value here, so it can be rejected without losing the rest of the batch.
+        values = row["overrides"]
+        rows.append({**row, "overrides": values.copy() if type(values) is dict else values})
     return rows
 
 
 def _attempt(evaluator, design: dict, criteria: dict | None, row: dict, index: int) -> dict:
     try:
         overrides = model._object(row["overrides"], "overrides")
+        for key, value in overrides.items():
+            model._literal(value, f"overrides.{key}")
         report, stats = evaluator.evaluate(design, requirements=criteria, overrides=overrides)
         return {"id": row["id"], "status": report["status"], "report": report, "cache": stats}
     except model.ModelError as exc:
@@ -63,7 +68,7 @@ def evaluate_batch(
     """
     if type(isolated) is not bool:
         raise model.ModelError("invalid_type", "isolated", "Expected a Boolean")
-    rows = deepcopy(_candidates(batch))
+    rows = _candidates(batch)
     base = model.resolve(design)
     requirements_id = None
     if requirements is not None:

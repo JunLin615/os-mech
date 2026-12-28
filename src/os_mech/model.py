@@ -74,6 +74,14 @@ def _child(path: str, key: str) -> str:
 def _object(value: object, path: str) -> dict:
     if type(value) is not dict or any(type(key) is not str for key in value):
         raise ModelError("invalid_type", path, "Expected an object with string keys")
+    # A raw Python surrogate pair could silently become a different parameter
+    # name when the JSON document crosses a process boundary.
+    try:
+        for key in value:
+            if not key.isascii():
+                key.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ModelError("invalid_text", path, "Expected Unicode scalar values in keys") from exc
     return value
 
 

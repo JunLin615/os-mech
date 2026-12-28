@@ -209,3 +209,57 @@ print('ok')
         [sys.executable, "-I", "-c", code], input=data, text=True, capture_output=True
     )
     assert proc.returncode == 0 and proc.stdout.strip() == "ok", proc.stderr
+
+
+@pytest.mark.parametrize("isolated", [True, False])
+def test_nested_invalid_value_does_not_exhaust_recursion_before_independent_rows(isolated):
+    value = loads("[" * 510 + "0" + "]" * 510)
+    rows = group({}, {"bore": value}, {})
+    batch = evaluate_batch(read("plate"), rows, requirements=read("shaft"), isolated=isolated)
+    first, bad, last = batch["results"]
+    assert first["report"] == last["report"]
+    assert bad["status"] == "error" and bad["error"]["code"] == "invalid_number"
+    assert bad["error"]["path"] == "candidates[1].overrides.bore"
+    assert last["cache"]["built"] == []
+
+
+@pytest.mark.parametrize("isolated", [True, False])
+def test_unpaired_python_code_units_cannot_alias_a_unicode_name_in_transit(isolated):
+    design = read("plate")
+    design["parameters"] = {"🔩": 11}
+    design["features"][1]["radius"] = "$🔩"
+    rows = group({"\ud83d\udd29": 10}, {"🔩": 11})
+    batch = evaluate_batch(design, rows, requirements=read("shaft"), isolated=isolated)
+    bad, good = batch["results"]
+    assert bad["status"] == "error" and bad["error"]["code"] == "invalid_text"
+    assert good["status"] == "pass"
+
+
+@pytest.mark.parametrize(
+    ("design", "criteria", "changes", "reason"),
+    [
+        ("plate", "shaft", {"bore": 10}, "clear"),
+        ("plate", "shaft", {"bore": 10.8}, "clear"),
+        ("housing", "rules/production", {}, "wall_within_limits"),
+        ("bracket", "mount", {"shift": 3}, "interface_preserved"),
+    ],
+)
+def test_parent_rejects_a_worker_pass_that_contradicts_measurements(
+    design, criteria, changes, reason
+):
+    doc, rules = read(design), read(criteria)
+    request = {"id": 1, "design": doc, "requirements": rules, "overrides": changes}
+    report, stats = FeatureCache().evaluate(doc, requirements=rules, overrides=changes)
+    assert report["status"] == "fail"
+
+    def decode():
+        data = json.dumps({"id": 1, "report": report, "stats": stats}).encode("ascii")
+        return isolation._decode(data, request, 256)
+
+    assert decode() == (report, stats)
+    report["status"] = "pass"
+    for check in report["checks"]:
+        check.update(status="pass", reason=reason)
+    with pytest.raises(isolation.WorkerError) as bad:
+        decode()
+    assert bad.value.code == "worker_protocol"

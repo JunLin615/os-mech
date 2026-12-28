@@ -32,6 +32,11 @@ def _check_json(value, path: str) -> None:
             _check_json(child, f"{path}[{index}]")
     elif type(value) in (float, int):
         model._literal(value, path)
+    elif type(value) is str:
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise model.ModelError("invalid_text", path, "Expected Unicode scalar values") from exc
     elif value is not None and type(value) not in (bool, str):
         raise model.ModelError("invalid_type", path, "Expected a JSON value")
 
@@ -52,13 +57,17 @@ def _encode(request: dict) -> bytes:
 
 def _matches_input(report: dict, stats: dict, request: dict) -> bool:
     """Recompute input identities without loading the native backend in the parent."""
+    from ._evidence import consistent
+
     try:
         resolved = model.resolve(request["design"], request["overrides"])
         criteria = request["requirements"]
-        expected = (
-            engine._identity(model.resolve_requirements(criteria)) if criteria is not None else None
-        )
-    except model.ModelError:
+        if criteria is not None:
+            criteria = model.resolve_requirements(criteria)
+        expected = engine._identity(criteria) if criteria is not None else None
+        if not consistent(report, resolved, criteria):
+            return False
+    except (KeyError, TypeError, ValueError, ArithmeticError, IndexError, KernelError):
         return False
     names = [f["id"] for f in resolved["features"]]
     reused = set(stats["reused"])

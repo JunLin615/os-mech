@@ -97,7 +97,11 @@ def _check(shape: Any, check: dict) -> dict:
             "status": "unknown",
             "error": {"code": exc.code, "feature": exc.feature, "message": str(exc)},
         }
-    reason = _verdict(measurement, minimum)
+    return _clearance_result(record, measurement)
+
+
+def _clearance_result(record: dict, measurement: dict) -> dict:
+    reason = _verdict(measurement, record["minimum_mm"])
     return {
         **record,
         **measurement,
