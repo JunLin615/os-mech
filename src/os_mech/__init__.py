@@ -24,6 +24,7 @@ from .recipes import describe_feature
 from .references import catalog, resolve_reference
 from .repair import repair
 from .revisions import Revision, compare, revision
+from .samples import example
 from .sections import material_intervals, section
 from .session import DesignSession, evaluate_series
 from .sketch import solve_sketch
@@ -77,6 +78,7 @@ __all__ = [
     "evaluate",
     "evaluate_batch",
     "evaluate_series",
+    "example",
     "explain",
     "flat_pattern",
     "guide",

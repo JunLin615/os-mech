@@ -51,6 +51,10 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     actions.add_parser("capabilities", help="List operations, units and versions")
     actions.add_parser("describe", help="Show a task or a feature recipe").add_argument("op")
     actions.add_parser("guide", help="Read a bundled guide").add_argument("topic")
+    sample = actions.add_parser(
+        "example", help="Print a feature design, runnable task or bundled JSON", allow_abbrev=False
+    )
+    sample.add_argument("name")
     transfer = actions.add_parser(
         "import", help="Import STEP or BREP as an editable document", allow_abbrev=False
     )
@@ -77,7 +81,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     solve = actions.add_parser(
         "solve", help="Solve a constrained sketch or linkage", allow_abbrev=False
     )
-    for command in (transfer, task, audit, compile_action, explain, solve):
+    for command in (sample, transfer, task, audit, compile_action, explain, solve):
         command.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
     run = actions.add_parser(
         "run", help="Build a design and optionally check or export it", allow_abbrev=False
@@ -333,6 +337,10 @@ def _run(argv: list[str] | None) -> dict:
         from . import guide
 
         return guide(args.topic)
+    if args.action == "example":
+        from .samples import example
+
+        return _save(args, example(args.name))
     if args.action == "import":
         return _transfer(args)
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)

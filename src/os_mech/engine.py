@@ -28,6 +28,7 @@ def _versions() -> dict[str, str]:
 def capabilities() -> dict:
     """Describe this installation without loading the native CAD backend."""
     from ._advanced_fields import OPTIONAL
+    from .samples import DOCUMENTS
     from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
 
     return {
@@ -41,6 +42,11 @@ def capabilities() -> dict:
         "project": "os-mech/project/1",
         "audit": "os-mech/audit/1",
         "imports": ["step", "brep"],
+        "examples": {
+            "documents": list(DOCUMENTS),
+            "feature": "example FEATURE produces a design except brep, which needs import",
+            "task": "example TASK produces a task or workflow",
+        },
         "tasks": {
             "schema": TASK,
             "workflow": WORKFLOW,

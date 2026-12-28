@@ -31,6 +31,16 @@ for a self-contained runtime.
 
 The core and kit are development packages. Use matching revisions for the examples.
 
+With the core already installed, the following commands work in an empty directory.
+They find the least material removal among six trials while keeping a shaft fixed.
+The winning bore radius is 11 mm, up from 10.7 mm. The measured gap increases
+from 0.2 to 0.5 mm.
+
+```sh
+os-mech example repair --out trial.json
+os-mech task trial.json
+```
+
 ## Try a design change
 
 From this checkout, install [uv](https://docs.astral.sh/uv/) and use a CPython version

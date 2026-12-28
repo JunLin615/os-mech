@@ -10,6 +10,31 @@ cross-part parameterization, `audit` for acceptance and `workspace` for collabor
 Use `repair` for diagnosis and search, `tolerances` for analytical or rebuilt variation,
 and `session` for repeated candidates and poses.
 
+## Run an example from the installed package
+
+`os-mech example NAME` emits one editable input, without running a CAD operation.
+It works offline in a fresh directory. A task name produces a runnable task or
+workflow. A feature name produces a design, except for `brep` which requires
+supplied CAD. A listed JSON filename retrieves a built-in document. For example
+`repair.json` is a study definition and `repair` supplies the complete job,
+including the baseline design and requirements. See `capabilities.examples`.
+Use `os_mech.example(name)` from Python.
+
+```sh
+os-mech example helix | os-mech run -
+os-mech example repair | os-mech task -
+os-mech example merge_designs --out proposals.json
+os-mech task proposals.json
+os-mech example rules/production.json --out production.json
+```
+
+The `diagnose` and `tolerance_report` examples deliberately return `fail`
+(exit 1). The CAD comparison example returns `changed`. Both `changed` and
+`unchanged` identify resolved comparisons and exit 0. Neither establishes fit.
+The task examples generate intermediate observations, revisions and geometric
+references from their own inputs, so a stored reference cannot silently stand
+in for the newly computed one.
+
 Send one UTF-8 JSON object to `os-mech task -`, or give a file path. For instance:
 
 ```json

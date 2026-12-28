@@ -8,6 +8,7 @@ local geometry. This interface has no network, model, editor or display state.
 ```text
 os-mech capabilities
 os-mech describe FEATURE_OR_TASK
+os-mech example FEATURE_OR_TASK_OR_JSON [--out NEW_FILE]
 os-mech guide TOPIC
 os-mech task REQUEST [--in-process] [--timeout-s T] [--max-output-bytes N] [--out NEW_FILE]
 os-mech import SOURCE [--format step|brep] [--units UNIT] [--repair] [--timeout-s T] [--out NEW_FILE]

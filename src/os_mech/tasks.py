@@ -192,6 +192,7 @@ def describe_task(op):
             "args": dict.fromkeys(info["required"]),
         },
         "guide_command": "os-mech guide " + topic,
+        "example_command": "os-mech example " + op,
     }
 
 
@@ -239,6 +240,8 @@ def verdict(value):
     """Normalize task outcomes only for control flow. Raw domain statuses are preserved."""
     status = value.get("status") if isinstance(value, dict) else None
     if status is None or status in ("ok", "not_run", "empty", "matched"):
+        return "ok"
+    if value.get("schema") == "os-mech/cad-comparison/1" and status in ("changed", "unchanged"):
         return "ok"
     if status == "deleted":
         return "fail"

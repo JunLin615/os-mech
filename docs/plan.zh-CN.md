@@ -115,7 +115,7 @@ flowchart TD
 
 | 智能体要回答的问题 | 可直接调用 | 判断边界 |
 | --- | --- | --- |
-| 我能调用什么 | `capabilities`、`describe`、`guide` 提供字段、示例和离线说明，`task` 接受单个任务或数据工作流 | 任务成功、实体生成和工程通过分别报告 |
+| 我能调用什么 | `capabilities`、`describe` 和 `guide` 提供字段与离线说明。`example` 生成可运行的输入，`task` 接受单个任务或工作流 | 任务成功、实体生成和工程通过分别报告 |
 | 我改了什么 | `diff`、`change_impact`、`compare_cad` 给出材料、基准、实例、运动和引用变化 | 几何一致不能反推出设计意图 |
 | 为什么失败 | `explain`、`diagnose` 和 `sensitivity` 给出上游输入、失败点和逐项试改的实测响应 | 有结构依赖不代表对当前测量有非零影响 |
 | 怎样批量优化 | `repair`、`optimize`、`evaluate_series` 提供最小修改搜索、约束筛选、多目标排序、缓存和重建对照 | 记录实际搜索域、试算次数、预算和停止原因 |

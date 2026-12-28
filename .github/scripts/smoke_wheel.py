@@ -49,11 +49,15 @@ def smoke(work: Path) -> None:
     if not invoke("guide", "audit")["text"].strip():
         raise ValueError("Missing bundled audit guide")
     recipe = invoke("describe", "cylinder")
+    if invoke("example", "cylinder") != recipe["example"]:
+        raise ValueError("Installed operation example differs from its description")
     cylinder = work / "cylinder.json"
     cylinder.write_text(json.dumps(recipe["example"]), encoding="utf-8")
     if invoke("run", cylinder)["volume_mm3"] <= 0:
         raise ValueError("The discovered feature recipe did not make a solid")
-    result = invoke("task", examples / "agent-workflow.json")
+    workflow = work / "workflow.json"
+    invoke("example", "agent-workflow.json", "--out", workflow)
+    result = invoke("task", workflow)
     outputs = result["outputs"]
     if (
         result["status"] != "pass"
@@ -62,6 +66,10 @@ def smoke(work: Path) -> None:
         or not math.isclose(outputs["wall_mm"], 1.5, abs_tol=1e-7)
     ):
         raise ValueError("Unexpected result from the isolated workspace workflow")
+    trial = work / "compare.json"
+    invoke("example", "compare_cad", "--out", trial)
+    if invoke("task", trial)["status"] != "changed":
+        raise ValueError("Expected a measured change in the supplied CAD example")
     run = ("run", examples / "plate.json", "--requirements", examples / "shaft.json")
     step = work / "plate.step"
     nominal = invoke(*run, "--step", step)
