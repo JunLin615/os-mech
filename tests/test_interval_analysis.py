@@ -8,6 +8,7 @@ from random import Random
 import pytest
 
 from os_mech import Assembly, Frame, ModelError, example, probe_segments
+from os_mech._interval_precision import refine_paths
 from os_mech._interval_reduce import _common, _union, reduce_report
 from os_mech.intervals import LIMITS, analyze_intervals
 
@@ -80,7 +81,8 @@ def test_example_preserves_raw_probe_and_binds_assembly_pose_scope_and_criteria(
     assert report["complete"] and report["status"] == "pass" and before == request
     probe = probe_segments(scene, request["segments"], instances=["ring"])
     assert probe == report["probe"] and probe["status"] == "blocked"
-    assert report == reduce_report(probe, request, omissions={})
+    evidence = refine_paths(scene, probe, {})
+    assert report == reduce_report(probe, request, omissions={}, refined=evidence)
     assert report["assembly_id"] == scene.report()["assembly_id"]
     assert report["pose_id"] == scene.report()["pose_id"]
     assert report["probe_id"] == probe["query_id"]
@@ -205,6 +207,138 @@ def test_no_tolerance_bridges_a_real_gap_or_erases_a_measured_overlap(delta):
     assert report["status"] == ("fail" if delta < 0 else "pass")
     if delta < 0:
         assert report["checks"][0]["worst"]["reason"] == "overlapping_layers"
+
+
+def _both(a, b, **fields):
+    return _request(
+        {"id": "go", "start_mm": a, "end_mm": b},
+        {"id": "back", "start_mm": b, "end_mm": a},
+        checks=[
+            _check("joined", "union_continuous_mm", "a", "b", minimum=3),
+            _check("clear", "common_mm", "a", "b", maximum=0),
+            _check("order", "ordered", "a", "b", segments=["go"]),
+            _check("distance", "gap_mm", "b", "a", minimum=0, segments=["back"]),
+        ],
+        **fields,
+    )
+
+
+def _assert_join(report, sign):
+    assert report["complete"] and report["status"] == ("pass" if sign == 0 else "fail")
+    checks = _checks(report)
+    for name, check in checks.items():
+        failed = sign > 0 if name == "joined" else sign < 0
+        expected = "fail" if failed else "pass"
+        assert all(sample["status"] == expected for sample in check["samples"])
+    go, back = report["segments"]
+    assert go["gaps_mm"] == back["gaps_mm"] == _values(checks["distance"])
+    for row in (go, back):
+        assert row["union"]["span_count"] == (2 if sign > 0 else 1)
+        assert row["common"]["total_mm"] == max(0, -row["gaps_mm"][0])
+
+
+@pytest.mark.parametrize(
+    "far,delta", [(1e8, 5e-9), (1e8, -5e-9), (1e8, 0), (20, 1e-15), (20, -1e-15)]
+)
+@pytest.mark.parametrize("slope", [0, 0.2])
+def test_separation_smaller_than_one_station_ulp_survives_reversal(far, delta, slope):
+    scene = _scene(a=_box(0, 2), b=_box(2 + delta, 4 + delta))
+    request = _both([-far, -far * slope, 9], [8, 8 * slope, 9], groups={"stack": ["a", "b"]})
+    report = analyze_intervals(scene, request)
+    assert report["probe"] == probe_segments(scene, request["segments"])
+    _assert_join(report, delta)
+    forward, reverse = report["segments"]
+    expected = (2 + delta - 2) * math.hypot(1, slope)
+    assert forward["gaps_mm"] == pytest.approx([expected], abs=1e-28)
+    assert forward["layers"]["stack"] == forward["union"]
+    assert forward["sequence"][1]["entry_mm"] == reverse["sequence"][0]["exit_mm"]
+    assert forward["sequence"][1]["entry_mm"][0] == 2 + delta
+
+
+def test_rounded_station_cannot_hide_a_negative_acceptance_margin():
+    scene = _scene(b=_box(2 + 5e-9, 4))
+    request = _request(
+        _segment("go", -1e8, 8),
+        checks=[_check("first", "start_mm", "b", maximum=1e8 + 2)],
+    )
+    check = _checks(analyze_intervals(scene, request))["first"]
+    assert check["worst"]["value"] == check["maximum"]
+    assert check["status"] == "fail" and check["worst"]["margin"] == 2 - (2 + 5e-9)
+
+
+@pytest.mark.parametrize("far,delta", [(1e8, 5e-9), (1e8, -5e-9), (20, -1e-15), (20, 0)])
+def test_clipping_does_not_promote_nearby_face_to_finite_limit(far, delta):
+    scene = _scene(stock=_box(0, 2 + delta))
+    request = _request(
+        _segment("go", -far, 2),
+        _segment("back", 2, -far),
+        checks=[_check("length", "total_mm", "stock", minimum=2)],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["complete"]
+    check = _checks(report)["length"]
+    assert _values(check) == [min(2, 2 + delta)] * 2
+    assert all(row["status"] == ("fail" if delta < 0 else "pass") for row in check["samples"])
+    go, back = report["segments"]
+    assert go["sequence"][0]["at_end"] == back["sequence"][0]["at_start"] == (delta >= 0)
+
+
+@pytest.mark.parametrize(
+    "angle,delta", [(1, 0), (10, 0), (42, 0), (70, 0), (42, 5e-9), (42, -5e-9)]
+)
+def test_exact_composed_contact_of_rotated_repeated_parts(angle, delta):
+    frame = Frame.axis_angle((1, 2, 3), angle, origin=(21, 51, 2))
+    next_frame = frame.compose(Frame(origin=(2 + delta, 0, 0)))
+    scene = {
+        "schema": "os-mech/assembly/1",
+        "units": "mm",
+        "parts": {"pad": _box(0, 2)},
+        "instances": [
+            {"id": "a", "part": "pad", "frame": frame.to_dict()},
+            {"id": "b", "part": "pad", "frame": next_frame.to_dict()},
+        ],
+    }
+    request = _both(frame.point((-10, 0, 9)), frame.point((10, 0, 9)))
+    report = analyze_intervals(scene, request)
+    _assert_join(report, delta)
+    assert report["segments"][0]["gaps_mm"] == pytest.approx([delta], abs=1e-13)
+
+
+@pytest.mark.parametrize("kind", ["sphere", "cylinder"])
+@pytest.mark.parametrize("delta,y", [(5e-9, 0), (-5e-9, 0), (0, 0), (5e-9, 0.25), (-5e-9, 0.25)])
+def test_round_surfaces_on_a_long_line_use_locally_confirmed_crossings(kind, delta, y):
+    def part(x):
+        if kind == "sphere":
+            return _part(op=kind, center=[x, 0, 9], radius=1)
+        return _part(op=kind, origin=[x, 0, 8], radius=1, height=2)
+
+    width = 2 * math.sqrt(1 - y * y)
+    scene = _scene(a=part(1), b=part(1 + width + delta))
+    report = analyze_intervals(scene, _both([-1e4, y, 9], [8, y, 9]))
+    _assert_join(report, delta)
+    assert report["segments"][0]["gaps_mm"] == pytest.approx([delta], abs=1e-13)
+
+
+def test_ambiguous_local_crossings_remain_unknown_without_hiding_other_layers():
+    def pin(x):
+        return _part(op="cylinder", origin=[x, 0, 8], radius=1, height=2)
+
+    y = 0.25
+    scene = _scene(a=pin(1), b=pin(1 + 2 * math.sqrt(1 - y * y)), base=_box(5, 7))
+    request = _both([-20, y, 9], [8, y, 9])
+    request["checks"].append(_check("other", "total_mm", "base", minimum=2))
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown" and not report["complete"]
+    assert report["probe"] == probe_segments(scene, request["segments"])
+    assert report["probe"]["coverage"]["unresolved_pairs"] == 0
+    assert report["coverage"]["unresolved_pairs"] == 4
+    for row in report["segments"]:
+        assert {i["instance"] for i in row["issues"]} == {"a", "b"}
+        assert {i["reason"] for i in row["issues"]} == {"station_precision"}
+        assert row["gaps_mm"] is None and row["union"]["total_mm"] is None
+    checks = _checks(report)
+    assert checks.pop("other")["status"] == "pass"
+    assert all(check["status"] == "unknown" for check in checks.values())
 
 
 def test_endpoint_limits_clip_both_walls_and_never_count_extension_as_material():

@@ -128,6 +128,7 @@ def analyze_intervals(
     assembly: Assembly | dict, request: dict, *, positions: dict | None = None
 ) -> dict:
     """Measure directed material spans and check layer thickness, overlap, order and gaps."""
+    from ._interval_precision import refine_paths
     from ._interval_reduce import reduce_report
 
     doc = model._document(
@@ -155,4 +156,6 @@ def analyze_intervals(
     probe = probes._segment_report(
         scene, segments, paths, instances, positions, accelerate, omissions=omissions
     )
-    return reduce_report(probe, doc, omissions=omissions)
+    return reduce_report(
+        probe, doc, omissions=omissions, refined=refine_paths(scene, probe, omissions)
+    )

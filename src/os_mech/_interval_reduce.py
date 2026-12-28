@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from fractions import Fraction
 from itertools import chain, pairwise
 
 from . import engine
+from ._interval_precision import public_numbers
 from .intervals import REPORT_SCHEMA
 
 
@@ -65,7 +67,9 @@ def _statistics(spans):
     widths = [s["thickness_mm"] for s in spans]
     return {
         "span_count": len(spans),
-        "total_mm": math.fsum(widths),
+        "total_mm": sum(widths)
+        if widths and isinstance(widths[0], Fraction)
+        else math.fsum(widths),
         "continuous_mm": max(widths, default=0.0),
         "shortest_mm": min(widths, default=0.0),
         "start_mm": spans[0]["start_mm"] if spans else None,
@@ -89,7 +93,7 @@ def _layer(members, confirmed, issues, *, operation=_union):
 
 
 def _segment(segment, path, instances, groups, omissions):
-    length = math.dist(segment["start_mm"], segment["end_mm"])
+    length = path.get("length_mm", math.dist(segment["start_mm"], segment["end_mm"]))
     confirmed = {name: [] for name in instances}
     sequence, issues = [], {}
     for i, event in enumerate(path["events"]):
@@ -110,8 +114,11 @@ def _segment(segment, path, instances, groups, omissions):
             span = _span(raw, raw)
             # Rigid transforms can round the local length to a neighbouring
             # float. A clipped endpoint represents the same world limit.
-            at_end = span["end_mm"] == math.dist(event["local_start_mm"], event["local_end_mm"])
-            if at_end:
+            precise = isinstance(span["end_mm"], Fraction)
+            at_end = span["end_mm"] == (
+                length if precise else math.dist(event["local_start_mm"], event["local_end_mm"])
+            )
+            if at_end and not precise:
                 span["end_mm"] = length
                 span["thickness_mm"] = length - span["start_mm"]
             confirmed[name].append(span)
@@ -216,10 +223,14 @@ def _sample(check, segment, groups, instances):
     if not bounded:
         return {**row, "status": "ok"}
     margins = {}
+
+    def limit(key):
+        return Fraction(check[key]) if isinstance(value, Fraction) else check[key]
+
     if "minimum" in check:
-        margins["minimum"] = value - check["minimum"]
+        margins["minimum"] = value - limit("minimum")
     if "maximum" in check:
-        margins["maximum"] = check["maximum"] - value
+        margins["maximum"] = limit("maximum") - value
     bound = min(margins, key=margins.get)
     margin = margins[bound]
     return {**row, "status": "pass" if margin >= 0 else "fail", "margin": margin, "limiting": bound}
@@ -257,11 +268,17 @@ def _check(check, segments, groups, instances):
     return result
 
 
-def reduce_report(probe: dict, request: dict, *, omissions: dict) -> dict:
-    """Reduce a matching request, probe and mandatory omitted-span evidence from _segment_report."""
+def reduce_report(probe: dict, request: dict, *, omissions: dict, refined: dict) -> dict:
+    """Reduce matching evidence with the omission record and all remeasured blocked paths."""
     instances, groups = probe["instances"], request.get("groups", {})
     segments = {
-        row["id"]: _segment(row, path, instances, groups, omissions)
+        row["id"]: _segment(
+            row,
+            refined[row["id"]] if path["status"] == "blocked" else path,
+            instances,
+            groups,
+            omissions,
+        )
         for row, path in zip(request["segments"], probe["paths"], strict=True)
     }
     checks = [_check(c, segments, groups, instances) for c in request.get("checks", [])]
@@ -287,7 +304,7 @@ def reduce_report(probe: dict, request: dict, *, omissions: dict) -> dict:
         "status": _status(checks, complete),
         "complete": complete,
         "coverage": {**probe["coverage"], "unresolved_pairs": unresolved},
-        "segments": list(segments.values()),
-        "checks": checks,
+        "segments": [public_numbers(s) if i in refined else s for i, s in segments.items()],
+        "checks": public_numbers(checks) if refined else checks,
         "probe": probe,
     }
