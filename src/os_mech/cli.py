@@ -96,14 +96,23 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         ("probes", "Measure world segments on selected occurrences"),
         ("gauges", "Check temporary solids against posed targets"),
         ("group-motion", "Check insertion or removal of a rigid group"),
+        ("contacts", "Verify required pairs and local bearing patches"),
+        ("intervals", "Measure directed material spans and gaps"),
+        ("service", "Check a staged assembly or removal plan"),
+        ("stations", "Measure named poses, follower shapes and tooling"),
+        ("operating-envelope", "Cross drive coordinates with manufacturing deviations"),
     ):
         query = actions.add_parser(name, help=help_text, allow_abbrev=False)
-        query.add_argument("design", help="Assembly JSON file, or - for stdin")
+        query.add_argument("design", help="Model JSON file, or - for stdin")
         query.add_argument("request", help="Query JSON file, or - for stdin")
-        query.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
+        if name != "stations":
+            query.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
         query.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
-        if name != "group-motion":
+        if name in ("probes", "paths", "gauges"):
             query.add_argument("--no-accelerate", action="store_true")
+        if name == "operating-envelope":
+            query.add_argument("--requirements", action=_Once, required=True, help="Fixed checks")
+            query.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
         if name == "probes":
             query.add_argument("--instance", action="append", help="Select a target by ID")
         if name == "paths":
@@ -351,12 +360,28 @@ def _batch(args, design, requirements) -> dict:
 
 
 def _assembly_query(args, design):
-    from . import check_gauges, check_group_motion, check_paths, probe_segments
+    from . import (
+        analyze_intervals,
+        check_contacts,
+        check_gauges,
+        check_group_motion,
+        check_paths,
+        check_service,
+        probe_segments,
+    )
 
     request = _read(args.request)
     pose = _overrides(args.position, "--position")
     if args.action == "group-motion":
         return check_group_motion(design, request, positions=pose)
+    if args.action == "contacts":
+        if set(request) != {"contacts"}:
+            raise _UsageError("Expected a JSON object containing only 'contacts'")
+        return check_contacts(design, request["contacts"], positions=pose)
+    if args.action == "intervals":
+        return analyze_intervals(design, request, positions=pose)
+    if args.action == "service":
+        return check_service(design, request, positions=pose)
     options = {"positions": pose, "accelerate": not args.no_accelerate}
     if args.action == "paths":
         return check_paths(design, request, _read(args.roles), **options)
@@ -412,7 +437,32 @@ def _run(argv: list[str] | None) -> dict:
         return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
         return _observation(args, design)
-    if args.action in ("paths", "probes", "group-motion", "gauges"):
+    if args.action == "stations":
+        from . import run_stations
+
+        return _save(args, run_stations(design, _read(args.request)))
+    if args.action == "operating-envelope":
+        from . import operating_envelope
+
+        return _save(
+            args,
+            operating_envelope(
+                design,
+                requirements,
+                _read(args.request),
+                overrides=_overrides(args.set),
+                positions=_overrides(args.position, "--position"),
+            ),
+        )
+    if args.action in (
+        "paths",
+        "probes",
+        "group-motion",
+        "gauges",
+        "contacts",
+        "intervals",
+        "service",
+    ):
         return _save(args, _assembly_query(args, design))
     if args.action == "assembly":
         from .assembly import Assembly

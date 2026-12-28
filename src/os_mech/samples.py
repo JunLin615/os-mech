@@ -144,6 +144,22 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "operating_envelope":
+        return dict(
+            document=_document("barrel.json"),
+            requirements=dict(
+                schema="os-mech/assembly-requirements/1",
+                units="mm",
+                checks=[
+                    dict(id="clear", kind="clearance", left="ring", right="housing", minimum_mm=0.5)
+                ],
+            ),
+            study=dict(
+                schema="os-mech/operating-envelope/1",
+                units="mm",
+                drive=dict(joint="ring", values=[6, 8, 10]),
+            ),
+        )
     if op == "run_stations":
         doc = _document("group-motion/assembly.json")
         base = doc["parts"]["base"]

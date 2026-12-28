@@ -46,10 +46,18 @@ description: Build hardware and hole features, check nominal fits and tool acces
    For repeated cuts keep each `operation_id` with its result. Check the whole passage
    or protected floor in `footprint` and inspect holder access. For a milled pocket
    inspect both `section_entry` and `floor_entry` at the requested probe position.
-6. Store complete records from `os_mech.catalog(part)` for `annotate`. Preserve the
+6. Use the core command `os-mech describe OPERATION` for assembly verification.
+   `check_contacts` requests support on particular bearing lands.
+   `analyze_intervals` measures gaps and uninterrupted spans in a stack.
+   Use `check_service` for a staged move with inventory changes. For a long straight
+   insertion, set `proof` to `straight` on the step. Use `run_stations` for a
+   prescribed belt, ribbon or spring at each drive. Use `operating_envelope` to
+   measure operation under combined deviations. Inspect unresolved intervals and
+   coverage before reporting clearance, play or successful release.
+7. Store complete records from `os_mech.catalog(part)` for `annotate`. Preserve the
    drawing revision and nominal limits across edits. Inspect all candidates after an
    ambiguous or split binding.
-7. Exit 0 includes data-only calls. Exit 1 means a criterion failed, 2 means invalid
+8. Exit 0 includes data-only calls. Exit 1 means a criterion failed, 2 means invalid
    input, and 3 means unresolved evidence. Report untested conditions alongside results.
    Keep the candidate design separate from acceptance evidence. Only run trusted local
    inputs with the native kernel.

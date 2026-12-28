@@ -9,6 +9,9 @@ requires the lid to reach a particular face of the base.
 For long insertions and local endpoint support, try `"proof": "straight"`.
 See [guided motion](guided-motion.md) for the continuous swept-face method.
 Use a [service plan](service.md) to derive the obstacles after each move.
+Use [per-station datums](guided-motion.md#seat-a-bridge-on-separate-rails)
+for disconnected rails and [trim selectors](interfaces.md#distinguish-trims-on-a-common-support)
+to disambiguate coaxial holes or coplanar lands.
 
 ```sh
 os-mech group-motion examples/group-motion/assembly.json examples/group-motion/request.json

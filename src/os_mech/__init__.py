@@ -10,7 +10,7 @@ from .batch import evaluate_batch
 from .cache import FeatureCache
 from .contacts import check_contacts
 from .diagnosis import diagnose, sensitivity
-from .engine import Part, build, capabilities
+from .engine import Part, build, can_allow_contact, capabilities
 from .errors import KernelError
 from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
@@ -20,6 +20,7 @@ from .intervals import analyze_intervals
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
+from .operating import operating_envelope
 from .optimization import optimize
 from .parameters import resolve_parameters
 from .planning import check_group_motion, check_tool, plan_assembly
@@ -65,12 +66,13 @@ __all__ = [
     "Part",
     "Revision",
     "WorkerError",
-    "array_frames",
     "analyze_intervals",
+    "array_frames",
     "audit",
     "axial_profile",
     "body_assembly",
     "build",
+    "can_allow_contact",
     "build_bodies",
     "capabilities",
     "catalog",
@@ -104,6 +106,7 @@ __all__ = [
     "material_intervals",
     "merge_designs",
     "observe",
+    "operating_envelope",
     "optimize",
     "pick",
     "plan_assembly",

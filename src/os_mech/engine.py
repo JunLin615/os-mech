@@ -28,6 +28,7 @@ def _versions() -> dict[str, str]:
 
 def capabilities() -> dict:
     """Describe this installation without loading the native CAD backend."""
+    from . import _operating_inputs, contacts, intervals, service, stations
     from ._advanced_fields import OPTIONAL
     from .samples import DOCUMENTS
     from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
@@ -73,6 +74,44 @@ def capabilities() -> dict:
         },
         "placement": {"optional_field": "frame", "axes": ["origin", "x", "z"]},
         "datums": ["plane", "cylinder"],
+        "datum_selection": {"plane": "interior_point_mm", "cylinder": "axial_range_mm"},
+        "machine_checks": {
+            "check_contacts": {
+                "report": contacts.SCHEMA,
+                "max_pairs": contacts.MAX_PAIRS,
+                "max_stations": contacts.MAX_STATIONS,
+                "scope": "One pose and the specified pairs and samples",
+            },
+            "analyze_intervals": {
+                "request": intervals.REQUEST_SCHEMA,
+                "report": intervals.REPORT_SCHEMA,
+                "metrics": list(intervals.METRICS),
+                "limits": dict(intervals.LIMITS),
+            },
+            "check_group_motion": {
+                "translation_proof": "straight",
+                "seat_selector": "station_datums",
+            },
+            "check_service": {
+                "request": service.SCHEMA,
+                "report": service.REPORT,
+                "max_steps": service.MAX_STEPS,
+                "max_pairs": service.MAX_PAIRS,
+            },
+            "run_stations": {
+                "request": stations.SCHEMA,
+                "report": stations.REPORT,
+                "max_stations": stations.MAX_STATIONS,
+                "checks": sorted(stations._CHECKS),
+            },
+            "operating_envelope": {
+                "request": _operating_inputs.STUDY,
+                "report": "os-mech/operating-envelope-report/1",
+                "max_trials": _operating_inputs.MAX_TRIALS,
+                "max_cases": _operating_inputs.MAX_CASES,
+                "max_path_samples": _operating_inputs.MAX_PATH_SAMPLES,
+            },
+        },
         "queries": [
             "inspect",
             "diff",
@@ -82,6 +121,11 @@ def capabilities() -> dict:
             "probes",
             "paths",
             "group-motion",
+            "contacts",
+            "intervals",
+            "service",
+            "stations",
+            "operating-envelope",
             "gauges",
             "observe",
             "pick",
