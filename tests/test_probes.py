@@ -114,12 +114,16 @@ def test_reversing_segment_cannot_push_the_clipped_span_over_the_guard(depth, ex
     check = check_paths(scene, packet, roles, positions={"ring": 0})
     assert probe["paths"] == check["paths"]
     assert [row["status"] for row in probe["paths"]] == [expected] * 2
-    assert probe["coverage"] == check["coverage"] == {
-        "scope": "finite_segments_only",
-        "continuous_region": "unchecked",
-        "convergence": "unchecked",
-        "unresolved_pairs": 2 if expected == "unknown" else 0,
-    }
+    assert (
+        probe["coverage"]
+        == check["coverage"]
+        == {
+            "scope": "finite_segments_only",
+            "continuous_region": "unchecked",
+            "convergence": "unchecked",
+            "unresolved_pairs": 2 if expected == "unknown" else 0,
+        }
+    )
 
 
 def test_finite_clipping_never_reports_material_beyond_an_endpoint():
