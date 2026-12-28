@@ -106,6 +106,11 @@ def _measure(mechanism: Mechanism, check: dict, pose: dict) -> dict:
     except KernelError as exc:
         return {"status": "unknown", "reason": "measurement_failed", "error": _error(exc)}
     reason = engine._verdict(measurement, check["minimum_mm"])
+    if reason == "common_interior":
+        proof = measurement["contact_evidence"]
+        margin = min(proof["boundary_distances_mm"]) - proof["guard_mm"]
+        if not 0 <= noise < margin:
+            return {**measurement, "status": "unknown", "reason": "placement_precision"}
     if (
         reason == "clear"
         and noise > engine.CONTACT_GUARD_MM

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from typing import Any
@@ -121,9 +122,99 @@ def capabilities() -> dict:
     }
 
 
+def _valid_contact(measurement: dict) -> bool:
+    """Validate the additional evidence without loading the native backend."""
+
+    def finite(value):
+        try:
+            model.finite_number(value, "contact_evidence")
+        except model.ModelError:
+            return False
+        return True
+
+    def vector(values, n):
+        return type(values) is list and len(values) == n and all(map(finite, values))
+
+    gap = measurement.get("gap_mm")
+    overlap = measurement.get("interference_mm3")
+    nearest = measurement.get("nearest_mm")
+    data = measurement.get("contact_evidence")
+    if (
+        not finite(gap)
+        or not 0 <= gap <= CONTACT_GUARD_MM
+        or not finite(overlap)
+        or overlap != 0
+        or type(nearest) is not list
+        or len(nearest) != 2
+        or not all(vector(p, 3) for p in nearest)
+        or abs(math.dist(*nearest) - gap) > CONTACT_GUARD_MM
+        or type(data) is not dict
+    ):
+        return False
+    method = data.get("method")
+    if method == "common_interior":
+        distances, guard = data.get("boundary_distances_mm"), data.get("guard_mm")
+        return (
+            data.keys() == {"method", "point_mm", "boundary_distances_mm", "guard_mm"}
+            and vector(data["point_mm"], 3)
+            and vector(distances, 2)
+            and finite(guard)
+            and min(distances) > guard >= CONTACT_GUARD_MM
+        )
+    if method == "separating_axis":
+        limits = data.get("limits_mm")
+        if not (
+            data.keys() == {"method", "axis", "limits_mm"}
+            and data["axis"] in ("X", "Y", "Z")
+            and vector(limits, 2)
+            and 0 <= limits[1] - limits[0] <= gap + CONTACT_GUARD_MM
+        ):
+            return False
+        index = "XYZ".index(data["axis"])
+        low, high = sorted(p[index] for p in nearest)
+        return low <= limits[0] + CONTACT_GUARD_MM and high >= limits[1] - CONTACT_GUARD_MM
+    if method == "opposed_faces":
+        counts, error = data.get("faces"), data.get("support_error_mm")
+        return (
+            data.keys() == {"method", "faces", "support_error_mm"}
+            and type(counts) is dict
+            and bool(counts)
+            and counts.keys() <= {"plane", "cylinder", "sphere"}
+            and all(type(n) is int and n > 0 for n in counts.values())
+            and finite(error)
+            and 0 <= error <= 1e-9
+        )
+    return (
+        method == "unresolved"
+        and data.keys() == {"method", "reason"}
+        and type(data["reason"]) is str
+        and bool(data["reason"])
+    )
+
+
+def can_allow_contact(check: dict) -> bool:
+    """Whether an explicit static contact policy may accept this zero-minimum check."""
+    return (
+        type(check) is dict
+        and check.get("status") == "unknown"
+        and check.get("reason") == "unresolved_contact"
+        and type(check.get("minimum_mm")) in (int, float)
+        and check.get("minimum_mm") == 0
+        and "error" not in check
+        and _valid_contact(check)
+        and check["contact_evidence"]["method"] in ("separating_axis", "opposed_faces")
+    )
+
+
 def _verdict(measurement: dict, minimum: float) -> str:
     if measurement["interference_mm3"] > 0:
         return "interference"
+    if (
+        "contact_evidence" in measurement
+        and _valid_contact(measurement)
+        and measurement["contact_evidence"]["method"] == "common_interior"
+    ):
+        return "common_interior"
     if max(minimum, measurement["gap_mm"]) <= CONTACT_GUARD_MM:
         return "unresolved_contact"
     # Limit float comparison slack both relatively and absolutely. No allowance at zero.

@@ -63,12 +63,10 @@ def _close_pairs(boxes, minimum):
 
 
 def _allowed(scene, pair, result, pose, allowance):
-    if (
-        result.get("reason") != "unresolved_contact"
-        or sum(scene._pose_noise(key, pose) for key in pair) > engine.CONTACT_GUARD_MM
-    ):
+    if not engine.can_allow_contact(result):
         return result
-    if result["interference_mm3"] > 0:
+    noise = sum(scene._pose_noise(key, pose) for key in pair)
+    if not 0 <= noise <= engine.CONTACT_GUARD_MM:
         return result
     return {**result, "status": "pass", "reason": "nominal_contact_allowed", "allowance": allowance}
 
@@ -89,7 +87,9 @@ def _one(scene, pair, minimum, allowed, pose, path):
     else:
         info = motion._measure(scene, check, pose)
         if contact:
-            info = _allowed(scene, pair, info, pose, contact)
+            info = _allowed(scene, pair, {**check, **info}, pose, contact)
+        if info.get("reason") == "common_interior":
+            info["positions"] = dict(pose)
     return {**check, **info, **({"allows_contact": contact} if contact else {})}
 
 
@@ -137,7 +137,16 @@ def all_pairs(scene, pose, minimum, allowed, budget, trajectory=None):
                         "t": 0.0,
                         "positions": start,
                         **{
-                            k: result[k] for k in ("gap_mm", "interference_mm3", "reason", "status")
+                            k: result[k]
+                            for k in (
+                                "gap_mm",
+                                "interference_mm3",
+                                "reason",
+                                "status",
+                                "contact_evidence",
+                                "nearest_mm",
+                            )
+                            if k in result
                         },
                     }
             else:

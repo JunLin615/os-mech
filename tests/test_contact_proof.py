@@ -1,0 +1,235 @@
+"""A nominal allowance needs evidence about both complete, placed solids."""
+
+import math
+
+import pytest
+
+from os_mech import Assembly, Frame, _contact, _evidence, _kernel, audit, build, engine
+
+
+def design(*features):
+    return dict(
+        schema="os-mech/design/1", units="mm", features=list(features), result=features[-1]["id"]
+    )
+
+
+def box(x):
+    return design(dict(id="b", op="box", origin=[x, 0, 0], size=[2, 2, 2]))
+
+
+def pin(radius):
+    return design(dict(id="p", op="cylinder", origin=[1, 1, -1], radius=radius, height=4))
+
+
+def bore():
+    return design(
+        *box(0)["features"], *pin(0.5)["features"], dict(id="cut", op="cut", left="b", right="p")
+    )
+
+
+def rib(side, depth=3e-6):
+    # Opposing parabolas y = +/- (0.01 x² - depth/2), extruded over 0 < z < 3.
+    a = side * (0.01 - depth / 2)
+    b = side * (-0.01 - depth / 2)
+    curve = dict(degree=2, poles=[[-1, a], [0, b], [1, a]])
+    back = dict(degree=1, poles=[[1, a], [1, side], [-1, side], [-1, a]])
+    return design(dict(id="rib", op="spline_extrude", curves=[curve, back], z=0, height=3))
+
+
+def part_check(left, right, minimum=0):
+    req = dict(
+        schema="os-mech/requirements/1",
+        units="mm",
+        checks=[dict(id="c", kind="clearance", against=right, minimum_mm=minimum)],
+    )
+    return build(left).report(req)["checks"][0]
+
+
+def scene(left, right):
+    joint = dict(type="prismatic", axis=[0, 1, 0], limits=[-1, 1], value=0)
+    return Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts={"a": left, "b": right},
+            instances=[dict(id="a", part="a"), dict(id="b", part="b", joint=joint)],
+        )
+    )
+
+
+def declared(assembly, **extra):
+    policy = {
+        "schema": "os-mech/audit/1",
+        "units": "mm",
+        "screen": {"sample_walls": False},
+        "contacts": [dict(left="b", right="a", reason="seat")],
+        **extra,
+    }
+    checks = audit(assembly, policy)["checks"]
+    return {c["kind"]: c for c in checks if c["kind"].endswith("_pairs")}
+
+
+def assert_rib_failure(check, depth=3e-6):
+    assert check["status"] == "fail"
+    if check["interference_mm3"] > 0:
+        # A backend that recovers the entire Boolean must report its analytic volume.
+        assert check["interference_mm3"] == pytest.approx(4 * depth * math.sqrt(depth / 0.02))
+        return
+    assert check["reason"] == "common_interior"
+    witness = check["contact_evidence"]
+    x, y, z = witness["point_mm"]
+    assert abs(y) < depth / 2 - 0.01 * x**2 and 0 < z < 3
+    assert min(witness["boundary_distances_mm"]) > witness["guard_mm"] >= 1e-6
+    assert not engine.can_allow_contact(check)
+
+
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_shallow_quadratic_crossing_survives_order_and_explicit_allowance(sign):
+    a, b = rib(sign), rib(-sign)
+    assert_rib_failure(part_check(a, b))
+    static = declared(scene(a, b))["static_pairs"]
+    assert static["status"] == "fail"
+    (pair,) = static["witnesses"]
+    assert (pair["left"], pair["right"], pair["allows_contact"]) == ("a", "b", "seat")
+    assert_rib_failure(pair)
+    if pair["reason"] == "common_interior":
+        assert pair["positions"] == {"b": 0}
+
+
+@pytest.mark.parametrize("end", [0, 0.1])
+def test_stationary_and_moving_witnesses_retain_the_failed_sample(end):
+    path = dict(id="stroke", start={"b": 0}, end={"b": end}, segments=1)
+    result = declared(scene(rib(-1), rib(1)), paths=[path])["path_pairs"]
+    assert result["status"] == "fail"
+    sample = result["witnesses"][0]["witness"]
+    assert sample["t"] == 0 and sample["positions"] == {"b": 0}
+    assert_rib_failure(sample)
+
+
+def test_empty_boolean_on_analytically_known_common_material(monkeypatch):
+    # Keep native distance, trims, solid classifiers and shell margins. Only
+    # simulate loss of the positive intersection volume on a different shape.
+    intersection = _kernel._intersection
+
+    def empty(a, b):
+        volume, filler, sections = intersection(a, b)
+        assert volume == pytest.approx(0.0008)
+        return 0, filler, sections
+
+    monkeypatch.setattr(_kernel, "_intersection", empty)
+    for x, y in [(0, 1.9998), (1.9998, 0)]:
+        check = part_check(box(x), box(y))
+        assert check["status"] == "fail" and check["reason"] == "common_interior"
+        point = check["contact_evidence"]["point_mm"]
+        assert 1.9998 < point[0] < 2
+        assert all(0 < v < 2 for v in point[1:])
+
+
+def test_a_point_inside_the_pose_uncertainty_cannot_settle_a_contact(monkeypatch):
+    assembly = scene(box(0), box(2))
+    check = part_check(box(0), box(2))
+    measurement = {k: check[k] for k in ("gap_mm", "nearest_mm", "interference_mm3")}
+    measurement["contact_evidence"] = {
+        "method": "common_interior",
+        "point_mm": [2, 1, 1],
+        "guard_mm": 1e-6,
+        "boundary_distances_mm": [1.2e-6, 1.2e-6],
+    }
+    monkeypatch.setattr(_kernel, "measure", lambda *args: measurement)
+    monkeypatch.setattr(assembly, "_pose_noise", lambda *args: 0.3e-6)
+    row = declared(assembly)["static_pairs"]["witnesses"][0]
+    assert row["status"] == "unknown" and row["reason"] == "placement_precision"
+
+
+@pytest.mark.parametrize(
+    "a,b,method",
+    [
+        (box(0), box(2), "separating_axis"),
+        (pin(0.5), bore(), "opposed_faces"),
+        (bore(), pin(0.5), "opposed_faces"),
+        (
+            design(dict(id="ball", op="sphere", center=[-1, 1, 1], radius=1)),
+            box(0),
+            "separating_axis",
+        ),
+    ],
+)
+def test_real_support_needs_an_explicit_declaration(a, b, method):
+    ordinary = part_check(a, b)
+    assert ordinary["status"] == "unknown" and engine.can_allow_contact(ordinary)
+    assert part_check(a, b, 0.1)["status"] == "fail"
+    pair = declared(scene(a, b))["static_pairs"]["witnesses"][0]
+    assert pair["status"] == "pass" and pair["reason"] == "nominal_contact_allowed"
+    assert pair["contact_evidence"]["method"] == method
+
+
+def test_oblique_seat_uses_actual_opposed_input_faces():
+    a, b = box(0), box(2)
+    for doc in (a, b):
+        doc["features"][0]["frame"] = Frame.axis_angle((1, 2, 3), 29, (8, 3, 6)).to_dict()
+    result = declared(scene(a, b))["static_pairs"]
+    assert result["status"] == "pass"
+    assert result["witnesses"][0]["contact_evidence"]["faces"] == {"plane": 1}
+
+
+@pytest.mark.parametrize("a,b", [(box(0), box(2 - 2e-8)), (pin(0.5 + 2e-8), bore())])
+def test_nearly_coincident_input_supports_with_a_real_offset_never_pass(a, b):
+    for left, right in [(a, b), (b, a)]:
+        result = declared(scene(left, right))["static_pairs"]
+        assert result["status"] in ("unknown", "fail")
+        assert not engine.can_allow_contact(part_check(left, right))
+
+
+def test_one_leg_seated_on_a_plate_cannot_excuse_the_other_leg_crossing_it():
+    plate = design(dict(id="plate", op="box", origin=[0, 0, 0], size=[4, 4, 1]))
+    d = 2e-8
+    bridge = design(
+        dict(id="top", op="box", origin=[0, 0, 2], size=[4, 4, 1]),
+        dict(id="seat", op="box", origin=[0, 0, 1], size=[1, 4, 1]),
+        dict(id="tip", op="box", origin=[3, 0, 1 - d], size=[1, 4, 1 + d]),
+        dict(id="step", op="fuse", left="top", right="seat"),
+        dict(id="span", op="fuse", left="step", right="tip"),
+    )
+    assert declared(scene(plate, bridge))["static_pairs"]["status"] != "pass"
+
+
+def test_failed_recheck_and_finite_search_miss_cannot_certify_contact(monkeypatch):
+    monkeypatch.setattr(_contact, "_partition", lambda *args: None)
+    row = declared(scene(pin(0.5), bore()))["static_pairs"]
+    assert row["status"] == "unknown" and not row["complete"]
+    assert row["witnesses"][0]["contact_evidence"]["method"] == "unresolved"
+
+    def unavailable(*args):
+        raise RuntimeError("native failure")
+
+    monkeypatch.setattr(_contact, "_interior", unavailable)
+    check = part_check(pin(0.5), bore())
+    assert check["status"] == "unknown"
+    assert check["contact_evidence"]["reason"] == "contact_recheck_failed"
+
+
+def test_isolated_evidence_rechecks_the_witness_not_just_the_label():
+    req = dict(id="c", kind="clearance", minimum_mm=0)
+    check = part_check(box(0), box(2))
+    assert _evidence._clearance(check, req)
+    for changes in (
+        {"contact_evidence": None},
+        {"contact_evidence": {"method": "opposed_faces"}},
+        {"nearest_mm": None},
+        {"interference_mm3": 1},
+        {"gap_mm": math.nan},
+        {"minimum_mm": 0.001},
+        {"status": "fail"},
+    ):
+        assert not engine.can_allow_contact({**check, **changes})
+    del check["contact_evidence"]
+    assert not _evidence._clearance(check, req)
+    assert not engine.can_allow_contact(check)
+
+
+def test_contact_proof_does_not_run_on_clear_or_contained_pairs(monkeypatch):
+    monkeypatch.setattr(_contact, "evidence", lambda *args: pytest.fail("unnecessary recheck"))
+    assert part_check(box(0), box(3))["status"] == "pass"
+    small = design(dict(id="small", op="box", origin=[0.5, 0.5, 0.5], size=[1, 1, 1]))
+    hit = part_check(box(0), small)
+    assert hit["status"] == "fail" and hit["interference_mm3"] == pytest.approx(1)
