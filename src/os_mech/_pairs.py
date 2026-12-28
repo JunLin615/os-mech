@@ -5,7 +5,9 @@ from copy import deepcopy
 from itertools import product
 
 from . import engine, model, motion
+from ._interval_precision import NOMINAL_RESIDUAL_MM, probe_frames
 from .errors import KernelError
+from .frames import Frame
 
 
 def _boxes(scene, pose, trajectory):
@@ -62,12 +64,85 @@ def _close_pairs(boxes, minimum):
         active.append(key)
 
 
+def _opening(measurement):
+    # OCCT can return zero near a corner even with distinct witness points.
+    # A separating projection alone supplies no upper bound on the opening.
+    gap = max(measurement["gap_mm"], math.dist(*measurement["nearest_mm"]))
+    evidence = measurement.get("contact_evidence", {})
+    if evidence.get("method") == "separating_axis":
+        high, low = evidence["limits_mm"]
+        gap = max(gap, low - high)
+    return gap
+
+
+def _support_error(measurement):
+    evidence = measurement.get("contact_evidence", {})
+    return max(evidence.get("support_error_mm", 0.0), -evidence.get("signed_gap_mm", 0.0))
+
+
+def _relative_pair(scene, pose, pair):
+    """Verify support before rounding both bodies into the world frame."""
+    from . import _kernel
+    from ._placement import place
+
+    local = probe_frames(scene, scene.frames(pose), pose, pair)
+
+    def rank(key):
+        # Prefer a frame near its own solid. A rebased part may be tens of
+        # metres from its local origin even when the assembly is compact.
+        part = scene._nodes[key]["part"]
+        center, radius = scene._ball(part)
+        ref = local[key]
+        return (
+            math.hypot(*center) + radius,
+            len(scene._chain(key)),
+            ref.origin,
+            ref.axes,
+            scene._parts[part].design_id,
+        )
+
+    first, second = sorted(pair, key=rank)
+    frame, offset, rotation = local[first].relative(local[second])
+    a, b = (scene._nodes[name]["part"] for name in (first, second))
+    center, radius = scene._ball(b)
+    error = offset + rotation * (math.hypot(*center) + radius)
+    info = {"relative_to": first, "placement_error_mm": error, "status": "unknown"}
+    left = place(scene._parts[a]._shape, Frame.identity().to_dict())
+    right = place(scene._parts[b]._shape, frame.to_dict())
+    measured = _kernel.measure(left, right)
+    record = engine._clearance_result({"minimum_mm": 0.0}, measured, noise=error)
+    if record["status"] != "pass" and not engine.can_allow_contact(record):
+        return {**info, "reason": record["reason"]}
+    gap = _opening(measured)
+    resolution = max(math.ulp(x) for point in measured["nearest_mm"] for x in point)
+    info.update(gap_mm=gap, resolution_mm=resolution)
+    residual = _support_error(measured)
+    if resolution > NOMINAL_RESIDUAL_MM or residual + error > NOMINAL_RESIDUAL_MM:
+        return {**info, "reason": "insufficient_precision"}
+    return {**info, "status": "pass", "reason": "supported_pair"}
+
+
+def relative_pair(scene, pose, pair):
+    """An unresolved second measurement cannot authorize a contact."""
+    try:
+        return _relative_pair(scene, pose, pair)
+    except (ArithmeticError, KernelError, model.ModelError):
+        return {"status": "unknown", "reason": "measurement_failed"}
+
+
 def _allowed(scene, pair, result, pose, allowance):
     if not engine.can_allow_contact(result):
         return result
     noise = sum(scene._pose_noise(key, pose) for key in pair)
     if not 0 <= noise <= engine.CONTACT_GUARD_MM:
         return result
+    # The lower bound applies even to permissions with no opening limit.
+    # Retain the result for any obligation evaluated on this same pair.
+    if noise + _support_error(result) > NOMINAL_RESIDUAL_MM:
+        relative = relative_pair(scene, pose, pair)
+        result = {**result, "relative_check": relative}
+        if relative["status"] != "pass":
+            return {**result, "status": "unknown", "reason": "placement_precision"}
     return {**result, "status": "pass", "reason": "nominal_contact_allowed", "allowance": allowance}
 
 
