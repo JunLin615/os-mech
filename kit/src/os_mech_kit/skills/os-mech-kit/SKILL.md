@@ -31,6 +31,13 @@ description: Build hardware and hole features, check nominal fits and tool acces
    cutter pairs and final `audit.checks` even if each local check passes. Check the
    seats on the finished plate and each tool against its neighbors. Record untested
    nut sockets and the assumption that all hardware is already installed.
+   For an installed screw in a blind or through tapped envelope, read
+   `os-mech-kit guide tapped`. Run `os-mech-kit example tapped_joint --out stack.json`
+   and `os-mech-kit run stack.json`. Name the screw, each clamped layer in order and
+   the receiver. Supply one bearing radius per interface and explicit thread limits.
+   Compare `engagement.effective_mm` with the minimum and inspect
+   `bottom.clearance_mm` or through projection. Keep `stack_status`, `driver.status`
+   and `reference.status` separate. A drilling pilot alone cannot verify the joint.
    For actual hex insertion, use `os-mech-kit guide drivers`. Supply `socket_depth_mm`
    to `hardware` for a cap screw. Use `hex_driver` for the tool and `driver_access`
    for the posed assembly. Keep the target installed. Set `maximum_af_gap_mm`

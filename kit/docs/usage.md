@@ -206,6 +206,14 @@ Cuts on an edge, on a slope or across existing openings can fail that requiremen
 when a different machining setup would work. Preserve any unresolved probe or kernel
 diagnostic with the candidate.
 
+## Installed tapped joints
+
+Use [`tapped_joint`](tapped.md) on an assembly with a smooth tapped-hole envelope.
+The [example](../examples/tapped_joint.json) measures two clamped layers, a chamfered
+tip, the full shank, the bore and the blind floor. Set independent requirements for
+usable thread, bearing annuli, remaining wall and clearance. Optional tool access
+and reference-shape checks retain their own results.
+
 ## Through-bolt audit
 
 Both `fastener_joint` and `machining_access` return the selected `operation_id`. Supply

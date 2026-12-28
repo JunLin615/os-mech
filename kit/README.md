@@ -24,6 +24,7 @@ name or omit `--out` to print the request. The same examples also live in the ch
 ```sh
 os-mech-kit run kit/examples/joint.json
 os-mech-kit run kit/examples/group.json
+os-mech-kit run kit/examples/tapped_joint.json
 os-mech-kit run kit/examples/driver_access.json
 os-mech-kit run kit/examples/blocked.json
 ```
@@ -35,6 +36,10 @@ hardware installed. Its 20 mm spacing passes. At 13 mm the hardware clears but t
 nut sockets hit the neighboring nuts. At 10 mm the washers alone overlap by about
 14.405 mm³. See [the spacing experiment](docs/usage.md#multiple-bolts-on-one-plate)
 to reproduce these checks. Inspect `audit.checks` for per-instance evidence.
+The [tapped stack](docs/tapped.md) measures an existing screw, washer, cover and
+blind receiver. The shank enters by 7.8 mm at full diameter and its tip clears
+the floor by 1 mm. Run `os-mech-kit guide tapped` and
+`os-mech-kit example tapped_joint --out stack.json`, then `os-mech-kit run stack.json`.
 The [M3 driver](docs/drivers.md) enters a 1.5 mm deep socket with a 0.040 mm
 gap at the screw. A shorter reach puts the holder into the guard. The
 [blocked plunge](examples/blocked.json) deliberately exits 1. The milling cutter clears a
@@ -80,6 +85,7 @@ separately. All process thresholds and dimensions chosen for these examples are 
 | Cut a cap screw socket, build a hex driver and check installed access | [`hardware`, `hex_driver`, `driver_access`](docs/drivers.md) |
 | Generate a hole tool or measure a cut | `hole_tool`, `cut_hole` |
 | Seat a through-bolt or check a group with neighbors installed | `fastener_joint`, `fastener_group` |
+| Verify installed layers, nominal engagement and blind or through clearance | [`tapped_joint`](docs/tapped.md) |
 | Estimate material effects | `material`, `mass`, `expansion`, `thermal_gap` |
 | Screen a process or test a plunge and fixture | `process_check`, `machining_access` |
 | Rebind dimensions, datums, tolerances and manufacturing notes | `annotate` |
@@ -87,7 +93,7 @@ separately. All process thresholds and dimensions chosen for these examples are 
 Read the [request and geometry guide](docs/usage.md), [process checks](docs/processes.md),
 [data sources](docs/sources.md) and [agent skill](src/os_mech_kit/skills/os-mech-kit/SKILL.md).
 Use `guide("skill")` or `os-mech-kit guide skill` for the installed agent skill.
-Other topics include `usage`, `drivers`, `processes` and `sources`. Get an example with
+Other topics include `usage`, `drivers`, `tapped`, `processes` and `sources`. Get an example with
 `example("thermal_gap")` and send the returned object to `run`. The catalog carries
 independent revisions for threads, hardware, materials and process rules.
 
