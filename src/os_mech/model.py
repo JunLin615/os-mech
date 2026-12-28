@@ -227,18 +227,9 @@ def _resolve(design: dict, overrides: dict | None, path: str) -> dict:
         design, path, "os-mech/design/1", ("features", "result"), ("parameters", "frames", "datums")
     )
     param_path = _child(path, "parameters")
-    params = {}
-    for name, value in _object(doc.get("parameters", {}), param_path).items():
-        location = f"{param_path}.{name}"
-        _name(name, location)
-        if "=" in name:
-            raise ModelError("invalid_id", location, "Parameter names cannot contain '='")
-        params[name] = _literal(value, location)
-    if overrides is not None:
-        for name, value in _object(overrides, "overrides").items():
-            if name not in params:
-                raise ModelError("unknown_parameter", f"overrides.{name}", "Undeclared parameter")
-            params[name] = _literal(value, f"overrides.{name}")
+    from .parameters import resolve_parameters
+
+    params = resolve_parameters(doc.get("parameters", {}), overrides, param_path)
 
     resolved = {**doc, "parameters": params}
     if "frames" in doc:

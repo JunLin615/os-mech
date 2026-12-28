@@ -10,6 +10,8 @@ from .errors import KernelError
 from .frames import Frame
 from .isolation import IsolatedWorker, WorkerError
 from .model import ModelError, loads
+from .parameters import resolve_parameters
+from .project import compile_project, evaluate, explain, instantiate
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
 from .solids import array_frames, body_assembly, build_bodies
@@ -43,11 +45,16 @@ __all__ = [
     "build_bodies",
     "capabilities",
     "compare",
+    "compile_project",
+    "evaluate",
     "evaluate_batch",
+    "explain",
+    "instantiate",
     "loads",
     "material_intervals",
     "observe",
     "pick",
+    "resolve_parameters",
     "revision",
     "section",
 ]
