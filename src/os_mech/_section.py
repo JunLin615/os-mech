@@ -30,6 +30,7 @@ from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
 from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.IntCurveSurface import IntCurveSurface_In, IntCurveSurface_Out, IntCurveSurface_Tangent
+from OCP.Precision import Precision
 from OCP.TopAbs import (
     TopAbs_COMPOUND,
     TopAbs_EDGE,
@@ -48,7 +49,7 @@ from OCP.TopoDS import TopoDS, TopoDS_Iterator, TopoDS_Shape
 
 from ._kernel import _boolean, _occt_errors
 from ._quadrature import face_properties, length
-from ._surfaces import bounds
+from ._surfaces import _support, bounds
 from .engine import CONTACT_GUARD_MM as _GUARD
 from .errors import KernelError
 from .frames import Frame
@@ -459,7 +460,7 @@ def _face_event(query, i, line, length, classifier, offset):
     return event
 
 
-def _crossings(shape, line, length, classifier, offset, events):
+def _crossings(shape, line, length, classifier, offset, events, supports, restore):
     query = IntCurvesFace_ShapeIntersector()
     query.Load(shape, _GUARD)
     query.Perform(line, 0, length)
@@ -469,6 +470,31 @@ def _crossings(shape, line, length, classifier, offset, events):
     # the whole segment from yielding material intervals.
     for i in range(1, query.NbPnt() + 1):
         events.append(_face_event(query, i, line, length, classifier, offset))
+        if supports is not None:
+            # Retain the crossed face's native support for precision-sensitive
+            # interval reductions. Undo the temporary placement as a location,
+            # without subtracting the shift from an already rounded hit point.
+            face = query.Face(i)
+            if restore is not None:
+                face = TopoDS.Face(face.Moved(restore))
+            support = _support(face)
+            if support["type"] == "sphere":
+                sphere = BRepAdaptor_Surface(face).Sphere()
+                support.update(point=sphere.Location().Coord(), radius=sphere.Radius())
+            elif support["type"] == "cone":
+                cone = BRepAdaptor_Surface(face).Cone()
+                support.update(
+                    point=cone.Location().Coord(),
+                    axis=cone.Axis().Direction().Coord(),
+                    radius=cone.RefRadius(),
+                    angle=cone.SemiAngle(),
+                )
+                _check_resolution(
+                    *support["point"], *support["axis"], support["radius"], support["angle"]
+                )
+            elif support["type"] not in ("plane", "cylinder"):
+                support["tolerance"] = BRep_Tool.Tolerance_s(face)
+            supports.append(support)
     distances = []
     for i, event in enumerate(events):
         if event["transition"] is None:
@@ -490,6 +516,22 @@ def inside_material(shape: TopoDS_Shape, point) -> bool:
         return BRepClass3d_SolidClassifier(shape, gp_Pnt(*point), _GUARD).State() == TopAbs_IN
 
 
+def verify_bracket(shape: TopoDS_Shape, outside, inside, tolerance):
+    """Require two strict classifications around a crossing with no analytic root."""
+    with _occt_errors("probe_failed"):
+        _check_resolution(*outside, *inside, tolerance)
+        tolerance = max(
+            tolerance, Precision.Confusion_s(), 2 * max(map(math.ulp, outside + inside))
+        )
+        if 2 * tolerance >= math.dist(outside, inside):
+            raise KernelError("ambiguous_probe", "Witnesses cannot resolve a material crossing")
+        classifier = BRepClass3d_SolidClassifier(shape)
+        for point, expected in ((outside, TopAbs_OUT), (inside, TopAbs_IN)):
+            classifier.Perform(gp_Pnt(*point), tolerance)
+            if classifier.State() != expected:
+                raise KernelError("ambiguous_probe", "Could not bracket a material crossing")
+
+
 def _verify_clip(shape, edge, start, crossings):
     # Check all witnesses independently against the solid/segment Boolean.
     ends = []
@@ -504,12 +546,19 @@ def _verify_clip(shape, edge, start, crossings):
 
 
 def probe(
-    shape: TopoDS_Shape, start: list, end: list, length: float, events: list | None = None
+    shape: TopoDS_Shape,
+    start: list,
+    end: list,
+    length: float,
+    events: list | None = None,
+    *,
+    supports: list | None = None,
 ) -> list[dict]:
     with _occt_errors("probe_failed"):
         _check_resolution(*start, *end, length)
         a, b = gp_Pnt(*start), gp_Pnt(*end)
         offset = gp_Vec()
+        restore = None
         # A short segment far from the origin loses significant digits in
         # line/cylinder intersections. Use the same midpoint in either
         # direction, translating a view of the solid without copying geometry.
@@ -519,7 +568,10 @@ def probe(
             move = gp_Trsf()
             move.SetTranslation(shift)
             offset = shift.Reversed()
-            shape = shape.Moved(TopLoc_Location(move))
+            placement = TopLoc_Location(move)
+            shape = shape.Moved(placement)
+            if supports is not None:
+                restore = placement.Inverted()
             a.Translate(shift)
             b.Translate(shift)
         classifier = BRepClass3d_SolidClassifier(shape)
@@ -530,7 +582,14 @@ def probe(
         direction = gp_Dir(*(y - x for x, y in zip(start, end, strict=True)))
         line = gp_Lin(a, direction)
         crossings = _crossings(
-            shape, line, length, classifier, offset, [] if events is None else events
+            shape,
+            line,
+            length,
+            classifier,
+            offset,
+            [] if events is None else events,
+            supports,
+            restore,
         )
         edge = BRepBuilderAPI_MakeEdge(a, b).Edge()
         if not crossings:

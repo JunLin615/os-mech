@@ -1,0 +1,308 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "housing": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "square", "op": "box", "origin": [-45, -45, -10], "size": [90, 90, 20.7]},
+        {
+          "id": "tail_feed",
+          "op": "revolve",
+          "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]},
+          "profile": [[0, -24], [4.2, -24], [4.8, -22.6], [4.8, -9], [0, -9]]
+        },
+        {
+          "id": "tail_A",
+          "op": "revolve",
+          "frame": {"origin": [16.914467174146353, -6.156362579862037, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]},
+          "profile": [[0, -24], [4.2, -24], [4.8, -22.6], [4.8, -9], [0, -9]]
+        },
+        {
+          "id": "tail_B",
+          "op": "revolve",
+          "frame": {"origin": [16.914467174146353, 6.156362579862037, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]},
+          "profile": [[0, -24], [4.2, -24], [4.8, -22.6], [4.8, -9], [0, -9]]
+        },
+        {"id": "manifold", "op": "combine", "source": "square", "mode": "fuse", "tools": ["tail_feed", "tail_A", "tail_B"]},
+        {"id": "pocket", "op": "cylinder", "origin": [0, 0, 0], "radius": "$cavity_radius", "height": 12},
+        {"id": "bore_feed", "op": "cylinder", "origin": [0.0, 0.0, -25], "radius": "$bore_radius", "height": 27},
+        {"id": "bore_A", "op": "cylinder", "origin": [16.914467174146353, -6.156362579862037, -25], "radius": "$bore_radius", "height": 27},
+        {"id": "bore_B", "op": "cylinder", "origin": [16.914467174146353, 6.156362579862037, -25], "radius": "$bore_radius", "height": 27},
+        {"id": "tap_clamp_1", "op": "cylinder", "origin": [-35, -35, -4.3], "radius": 3, "height": 16.3},
+        {"id": "tap_clamp_2", "op": "cylinder", "origin": [-35, 35, -4.3], "radius": 3, "height": 16.3},
+        {"id": "tap_clamp_3", "op": "cylinder", "origin": [35, 35, -4.3], "radius": 3, "height": 16.3},
+        {"id": "tap_clamp_4", "op": "cylinder", "origin": [35, -35, -4.3], "radius": 3, "height": 16.3},
+        {"id": "ream_datum_left", "op": "cylinder", "origin": [-32, -12, 4.7], "radius": 2.01, "height": 7.3},
+        {"id": "ream_datum_right", "op": "cylinder", "origin": [32, 16, 4.7], "radius": 2.01, "height": 7.3},
+        {"id": "foot_s", "op": "cylinder", "origin": [0, -38, -11], "radius": 2.8, "height": 23},
+        {"id": "foot_n", "op": "cylinder", "origin": [0, 38, -11], "radius": 2.8, "height": 23},
+        {
+          "id": "body",
+          "op": "combine",
+          "source": "manifold",
+          "mode": "cut",
+          "tools": [
+            "pocket",
+            "bore_feed",
+            "bore_A",
+            "bore_B",
+            "tap_clamp_1",
+            "tap_clamp_2",
+            "tap_clamp_3",
+            "tap_clamp_4",
+            "ream_datum_left",
+            "ream_datum_right",
+            "foot_s",
+            "foot_n"
+          ]
+        }
+      ],
+      "result": "body",
+      "parameters": {"cavity_radius": 29.5, "bore_radius": 3},
+      "datums": {"floor": {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, 1]}, "deck": {"type": "plane", "point": [0, 0, 10.7], "normal": [0, 0, 1]}}
+    },
+    "seat": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "face", "op": "cylinder", "origin": [0, 0, 0], "radius": "$outer", "height": 1.7},
+        {"id": "window_feed", "op": "cylinder", "origin": [0.0, 0.0, 0], "radius": "$opening", "height": 3},
+        {"id": "window_A", "op": "cylinder", "origin": [16.914467174146353, -6.156362579862037, 0], "radius": "$opening", "height": 3},
+        {"id": "window_B", "op": "cylinder", "origin": [16.914467174146353, 6.156362579862037, 0], "radius": "$opening", "height": 3},
+        {"id": "liner", "op": "combine", "source": "face", "mode": "cut", "tools": ["window_feed", "window_A", "window_B"]}
+      ],
+      "result": "liner",
+      "parameters": {"outer": 27.5, "opening": 3.1},
+      "datums": {"back": {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, -1]}, "face": {"type": "plane", "point": [0, 0, 1.7], "normal": [0, 0, 1]}}
+    },
+    "spindle": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "turn", "op": "revolve", "profile": [[0, 1.7], [28.5, 1.7], [28.5, 9.7], [9, 9.7], [9, 20.7], [7, 20.7], [7, 28.3], [0, 28.3]]},
+        {"id": "single_flat", "op": "box", "origin": [4.5, -8, 20.7], "size": [4, 16, 9]},
+        {"id": "M5_axis", "op": "cylinder", "origin": [0, 0, 14.3], "radius": 2.5, "height": 14.7},
+        {
+          "id": "passage",
+          "op": "extrude",
+          "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]},
+          "z": 0.7,
+          "height": "$tool_height",
+          "profile": {
+            "start": [0, "$minus"],
+            "segments": [
+              {"line": ["$pitch", "$minus"]},
+              {"arc": {"through": ["$extent", 0], "to": ["$pitch", "$radius"]}},
+              {"line": [0, "$radius"]},
+              {"arc": {"through": ["$minus", 0], "to": [0, "$minus"]}}
+            ]
+          }
+        },
+        {"id": "disc", "op": "combine", "source": "turn", "mode": "cut", "tools": ["single_flat", "M5_axis", "passage"]}
+      ],
+      "result": "disc",
+      "parameters": {
+        "radius": 3.8,
+        "pitch": 18.0,
+        "depth": 5.4,
+        "minus": {"op": "neg", "args": ["$radius"]},
+        "extent": {"op": "add", "args": ["$pitch", "$radius"]},
+        "tool_height": {"op": "add", "args": ["$depth", 1]}
+      },
+      "datums": {
+        "face": {"type": "plane", "point": [0, 0, 1.7], "normal": [0, 0, -1]},
+        "thrust": {"type": "plane", "point": [0, 0, 9.7], "normal": [0, 0, 1]},
+        "journal": {"type": "cylinder", "point": [0, 0, 0], "axis": [0, 0, 1], "radius": 9, "side": "outer"}
+      }
+    },
+    "thrust": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "ring", "op": "revolve", "profile": [[9.6, 9.7], [24, 9.7], [24, 10.7], [9.6, 10.7]]}],
+      "result": "ring",
+      "datums": {"back": {"type": "plane", "point": [0, 0, 9.7], "normal": [0, 0, -1]}, "face": {"type": "plane", "point": [0, 0, 10.7], "normal": [0, 0, 1]}}
+    },
+    "cover": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-45, -45, 10.7], "size": [90, 90, 8]},
+        {"id": "journal", "op": "cylinder", "origin": [0, 0, 10], "radius": "$journal", "height": 10},
+        {"id": "lock_A", "op": "cylinder", "origin": [22.552622898861802, -8.20848343981605, 13.7], "radius": "$index", "height": 6.300000000000001},
+        {"id": "dot_A_0", "op": "cylinder", "origin": [36.178165900257476, -13.167775518038246, 18.2], "radius": 0.91, "height": 1.8000000000000007},
+        {"id": "lock_OFF", "op": "cylinder", "origin": [24.0, 0.0, 13.7], "radius": "$index", "height": 6.300000000000001},
+        {"id": "line", "op": "box", "origin": [37.5, -2.5, 18.2], "size": [1.5, 5, 1]},
+        {"id": "lock_B", "op": "cylinder", "origin": [22.552622898861802, 8.20848343981605, 13.7], "radius": "$index", "height": 6.300000000000001},
+        {"id": "dot_B_0", "op": "cylinder", "origin": [36.65698162057234, 11.769269241079568, 18.2], "radius": 0.91, "height": 1.8000000000000007},
+        {"id": "dot_B_1", "op": "cylinder", "origin": [35.646017515184795, 14.546870292510985, 18.2], "radius": 0.91, "height": 1.8000000000000007},
+        {"id": "hole_clamp_1", "op": "cylinder", "origin": [-35, -35, 10], "radius": 3.3, "height": 10},
+        {"id": "hole_clamp_2", "op": "cylinder", "origin": [-35, 35, 10], "radius": 3.3, "height": 10},
+        {"id": "hole_clamp_3", "op": "cylinder", "origin": [35, 35, 10], "radius": 3.3, "height": 10},
+        {"id": "hole_clamp_4", "op": "cylinder", "origin": [35, -35, 10], "radius": 3.3, "height": 10},
+        {"id": "ream_datum_left", "op": "cylinder", "origin": [-32, -12, 10], "radius": 2.04, "height": 10},
+        {"id": "ream_datum_right", "op": "cylinder", "origin": [32, 16, 10], "radius": 2.04, "height": 10},
+        {"id": "foot_s", "op": "cylinder", "origin": [0, -38, 10], "radius": 2.8, "height": 10},
+        {"id": "foot_n", "op": "cylinder", "origin": [0, 38, 10], "radius": 2.8, "height": 10},
+        {"id": "spot_foot_s", "op": "cylinder", "origin": [0, -38, 13.3], "radius": 4.75, "height": 6.699999999999999},
+        {"id": "spot_foot_n", "op": "cylinder", "origin": [0, 38, 13.3], "radius": 4.75, "height": 6.699999999999999},
+        {
+          "id": "cap",
+          "op": "combine",
+          "source": "blank",
+          "mode": "cut",
+          "tools": [
+            "journal",
+            "lock_A",
+            "dot_A_0",
+            "lock_OFF",
+            "line",
+            "lock_B",
+            "dot_B_0",
+            "dot_B_1",
+            "hole_clamp_1",
+            "hole_clamp_2",
+            "hole_clamp_3",
+            "hole_clamp_4",
+            "ream_datum_left",
+            "ream_datum_right",
+            "foot_s",
+            "foot_n",
+            "spot_foot_s",
+            "spot_foot_n"
+          ]
+        }
+      ],
+      "result": "cap",
+      "parameters": {"journal": 9.06, "index": 2.1},
+      "datums": {
+        "back": {"type": "plane", "point": [0, 0, 10.7], "normal": [0, 0, -1]},
+        "journal": {"type": "cylinder", "point": [0, 0, 0], "axis": [0, 0, 1], "radius": "$journal", "side": "inner"}
+      }
+    },
+    "handle": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "blank",
+          "op": "extrude",
+          "z": 20.7,
+          "height": 8,
+          "profile": {
+            "start": [0, -11.5],
+            "segments": [{"line": [24.0, -11.5]}, {"arc": {"through": [35.5, 0], "to": [24.0, 11.5]}}, {"line": [0, 11.5]}, {"arc": {"through": [-11.5, 0], "to": [0, -11.5]}}]
+          }
+        },
+        {
+          "id": "broach",
+          "op": "extrude",
+          "z": 20,
+          "height": 10,
+          "profile": {
+            "start": [4.525, -5.373546315051169],
+            "segments": [{"line": [4.525, 5.373546315051169]}, {"arc": {"through": [-7.025, 0], "to": [4.525, -5.373546315051169]}}]
+          }
+        },
+        {"id": "pull", "op": "cylinder", "origin": [24.0, 0, 20], "radius": 2.08, "height": 10},
+        {"id": "arrow", "op": "extrude", "z": 28.2, "height": 1, "profile": [[31, -2], [34, 0], [31, 2]]},
+        {"id": "drive", "op": "combine", "source": "blank", "mode": "cut", "tools": ["pull", "broach", "arrow"]}
+      ],
+      "result": "drive"
+    },
+    "index_pin": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "pin",
+          "op": "revolve",
+          "profile": [[0, 14.7], [1.45, 14.7], [2, 15.25], [2, 28.7], [5.5, 28.7], [5.5, 30.7], [4.25, 31.5], [4.25, 36], [5.5, 36.8], [5.5, 38.2], [5.0, 38.7], [0, 38.7]]
+        }
+      ],
+      "result": "pin"
+    },
+    "dowel": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "pin", "op": "cylinder", "origin": [0, 0, 4.7], "radius": 2, "height": 11.0}],
+      "result": "pin"
+    },
+    "center_plate": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "ring", "op": "revolve", "profile": [[2.75, 28.7], [10.5, 28.7], [10.5, 30.7], [2.75, 30.7]]}],
+      "result": "ring"
+    },
+    "screw_M5": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "solid", "op": "revolve", "profile": [[0, -14], [2.5, -14], [2.5, 0], [4.25, 0], [4.25, 5], [0, 5]]},
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [2.3094010767585034, 0.0],
+            [1.154700538379252, 2.0],
+            [-1.1547005383792512, 2.0000000000000004],
+            [-2.3094010767585034, 2.828200636599752e-16],
+            [-1.1547005383792528, -2.0],
+            [1.154700538379252, -2.0]
+          ],
+          "z": 2.2,
+          "height": 5
+        },
+        {"id": "screw", "op": "cut", "left": "solid", "right": "recess"}
+      ],
+      "result": "screw"
+    },
+    "screw_M6": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "solid", "op": "revolve", "profile": [[0, -20], [3.0, -20], [3.0, 0], [5.0, 0], [5.0, 6], [0, 6]]},
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [2.886751345948129, 0.0],
+            [1.4433756729740648, 2.5],
+            [-1.4433756729740639, 2.5000000000000004],
+            [-2.886751345948129, 3.53525079574969e-16],
+            [-1.4433756729740659, -2.4999999999999996],
+            [1.4433756729740648, -2.5]
+          ],
+          "z": 2.5,
+          "height": 6
+        },
+        {"id": "screw", "op": "cut", "left": "solid", "right": "recess"}
+      ],
+      "result": "screw"
+    }
+  },
+  "instances": [
+    {"id": "housing", "part": "housing"},
+    {"id": "seat", "part": "seat"},
+    {"id": "datum_left", "part": "dowel", "frame": {"origin": [-32, -12, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "datum_right", "part": "dowel", "frame": {"origin": [32, 16, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "spindle", "part": "spindle", "joint": {"type": "revolute", "axis": [0, 0, 1], "pivot": [0, 0, 0], "limits": [-180, 180], "value": 0}},
+    {"id": "cover", "part": "cover"},
+    {"id": "thrust", "part": "thrust", "parent": "cover"},
+    {"id": "clamp_1", "part": "screw_M6", "frame": {"origin": [-35, -35, 18.7], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "clamp_2", "part": "screw_M6", "frame": {"origin": [-35, 35, 18.7], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "clamp_3", "part": "screw_M6", "frame": {"origin": [35, 35, 18.7], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "clamp_4", "part": "screw_M6", "frame": {"origin": [35, -35, 18.7], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {"id": "handle", "part": "handle", "parent": "spindle"},
+    {"id": "center_plate", "part": "center_plate", "parent": "handle"},
+    {"id": "retainer", "part": "screw_M5", "parent": "handle", "frame": {"origin": [0.0, 0.0, 30.7], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]}},
+    {
+      "id": "index_pin",
+      "part": "index_pin",
+      "parent": "handle",
+      "frame": {"origin": [24.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0, 0, 1]},
+      "joint": {"type": "prismatic", "axis": [0, 0, 1], "limits": [0, 22], "value": 0}
+    }
+  ]
+}

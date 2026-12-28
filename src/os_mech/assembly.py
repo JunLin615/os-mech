@@ -36,6 +36,24 @@ class Assembly(Mechanism):
             self, segments, instances=instances, positions=positions, accelerate=accelerate
         )
 
+    def analyze_intervals(self, request, *, positions=None) -> dict:
+        """Reduce directed spans and measure the specified material and gaps."""
+        from .intervals import analyze_intervals
+
+        return analyze_intervals(self, request, positions=positions)
+
+    def check_service(self, plan, *, positions=None) -> dict:
+        """Follow a service sequence, tracking the installed inventory."""
+        from .service import check_service
+
+        return check_service(self, plan, positions=positions)
+
+    def check_contacts(self, contacts, *, positions=None) -> dict:
+        """Require positive contact, including optional local support stations."""
+        from .contacts import check_contacts
+
+        return check_contacts(self, contacts, positions=positions)
+
     def check_gauges(self, gauges, *, positions=None, accelerate=True) -> dict:
         """Check temporary gauge solids against one pose without changing the assembly."""
         from .gauges import check_gauges

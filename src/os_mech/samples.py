@@ -144,6 +144,91 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "operating_envelope":
+        return dict(
+            document=_document("barrel.json"),
+            requirements=dict(
+                schema="os-mech/assembly-requirements/1",
+                units="mm",
+                checks=[
+                    dict(id="clear", kind="clearance", left="ring", right="housing", minimum_mm=0.5)
+                ],
+            ),
+            study=dict(
+                schema="os-mech/operating-envelope/1",
+                units="mm",
+                drive=dict(joint="ring", values=[6, 8, 10]),
+            ),
+        )
+    if op == "run_stations":
+        doc = _document("group-motion/assembly.json")
+        base = doc["parts"]["base"]
+        base["features"][0]["size"][2] = {"$": "height"}
+        base["datums"]["top"]["point"][2] = {"$": "height"}
+        doc["instances"][1]["joint"]["value"] = {"$": "height"}
+        return dict(
+            document=dict(
+                schema="os-mech/project/1", units="mm", parameters=dict(height=2), model=doc
+            ),
+            plan=dict(
+                schema="os-mech/stations/1",
+                units="mm",
+                always=dict(contacts=[dict(left="base", right="lid", reason="pad follows lid")]),
+                stations=[dict(id="free"), dict(id="pressed", overrides=dict(height=1.5))],
+            ),
+        )
+    if op == "check_service":
+        demo = _document("group-motion/request.json")
+        move = {k: v for k, v in demo.items() if k not in ("fixed", "removed", "direction")}
+        return dict(
+            subject=_document("group-motion/assembly.json"),
+            plan=dict(
+                schema="os-mech/service/1",
+                units="mm",
+                removed=["clamp"],
+                target_removed=["clamp"],
+                steps=[
+                    dict(id="lift", direction="removal", **move),
+                    dict(
+                        id="replace",
+                        direction="assembly",
+                        requires=dict(completed=["lift"]),
+                        **move,
+                    ),
+                ],
+            ),
+        )
+    if op == "analyze_intervals":
+        return dict(
+            assembly=_document("barrel.json"),
+            request=dict(
+                schema="os-mech/interval-analysis/1",
+                units="mm",
+                instances=["ring"],
+                segments=[dict(id="diameter", start_mm=[-20, 0, 9], end_mm=[20, 0, 9])],
+                checks=[
+                    dict(id="walls", metric="span_count", targets=["ring"], minimum=2, maximum=2)
+                ],
+            ),
+        )
+    if op == "check_contacts":
+        return dict(
+            assembly=_document("group-motion/assembly.json"),
+            contacts=[
+                dict(
+                    left="base",
+                    right="lid",
+                    reason="plate support",
+                    patches=[
+                        dict(
+                            normal=[0, 0, 1],
+                            depth_mm=0.25,
+                            stations_mm=[[1, 1, 2], [7, 1, 2], [1, 7, 2]],
+                        )
+                    ],
+                )
+            ],
+        )
     if op == "check_gauges":
         return dict(assembly=_document("barrel.json"), **_document("gauges.json"))
     if op == "axial_profile":

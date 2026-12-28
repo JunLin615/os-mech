@@ -19,6 +19,7 @@ from .holes import KINDS, cut_hole, hole_tool
 from .joint import fastener_group, fastener_joint, joint_fields
 from .materials import expansion, mass, material, thermal_gap
 from .processes import process_check
+from .tapped import tapped_joint
 from .threads import thread, thread_pair, thread_solid
 
 _REQUEST = "os-mech-kit/request/1"
@@ -35,6 +36,7 @@ _OPERATIONS = {
         cut_hole,
         fastener_joint,
         fastener_group,
+        tapped_joint,
         material,
         mass,
         expansion,
@@ -46,7 +48,7 @@ _OPERATIONS = {
 }
 
 _SKILL = "skills/os-mech-kit/SKILL.md"
-_GUIDES = ("skill", "usage", "drivers", "processes", "sources")
+_GUIDES = ("skill", "usage", "drivers", "tapped", "processes", "sources")
 _EXAMPLES = {op: op + ".json" for op in _OPERATIONS}
 _EXAMPLES.update(
     fastener_group="group.json",
@@ -89,6 +91,20 @@ def _arguments(fn):
         "description": fn.__doc__,
         **({"joint_fields": joint_fields()} if fn is fastener_group else {}),
         **({"driver_fields": driver_fields()} if fn is driver_access else {}),
+        **(
+            {
+                "driver_fields": {
+                    "required": ["design", "travel_mm"],
+                    "defaults": {"minimum_mm": 0, "segments": 1, "refine": 10},
+                },
+                "reference_fields": {
+                    "required": ["item"],
+                    "defaults": {"socket_depth_mm": None, "socket_phase_deg": 0},
+                },
+            }
+            if fn is tapped_joint
+            else {}
+        ),
     }
 
 

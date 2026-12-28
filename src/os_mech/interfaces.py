@@ -12,7 +12,7 @@ BIND_MM = 1e-7
 BIND_DEG = 1e-7
 
 
-def resolve_selector(value: object, path: str, params: dict) -> dict:
+def resolve_selector(value: object, path: str, params: dict, *, datum: bool = False) -> dict:
     """Validate a plane or cylinder support in world coordinates."""
     obj = model._object(value, path)
     kind = model._required(obj, "type", path)
@@ -20,7 +20,8 @@ def resolve_selector(value: object, path: str, params: dict) -> dict:
         raise model.ModelError("unsupported_surface", f"{path}.type", "Expected plane or cylinder")
     key = "normal" if kind == "plane" else "axis"
     extra = () if kind == "plane" else ("radius", "side")
-    model._fields(obj, path, ("type", "point", key, *extra))
+    qualifier = "interior_point_mm" if kind == "plane" else "axial_range_mm"
+    model._fields(obj, path, ("type", "point", key, *extra), (qualifier,) if datum else ())
     point = model._vector(obj["point"], f"{path}.point", params, 3)
     direction = model._vector(obj[key], f"{path}.{key}", {}, 3)
     if abs(math.hypot(*direction) - 1) > 1e-9:
@@ -32,6 +33,12 @@ def resolve_selector(value: object, path: str, params: dict) -> dict:
             raise model.ModelError("invalid_side", f"{path}.side", "Expected inner or outer")
         result["side"] = side
         result["radius"] = model._number(obj["radius"], f"{path}.radius", params, positive=True)
+    if qualifier in obj:
+        location = f"{path}.{qualifier}"
+        values = model._vector(obj[qualifier], location, params, 3 if kind == "plane" else 2)
+        if kind == "cylinder" and values[0] >= values[1]:
+            raise model.ModelError("invalid_limits", location, "Expected increasing axial limits")
+        result[qualifier] = values
     return result
 
 
@@ -41,7 +48,7 @@ def resolve_datums(value: object, path: str, params: dict) -> dict:
     for name, spec in model._object(value, path).items():
         location = model._child(path, name)
         model._name(name, location)
-        result[name] = resolve_selector(spec, location, params)
+        result[name] = resolve_selector(spec, location, params, datum=True)
     return result
 
 
@@ -123,6 +130,30 @@ def matches(actual: dict, selector: dict) -> bool:
     )
 
 
+def _trim_indices(selector, measurements):
+    """Filter only by explicit trim evidence. Preserve ties before testing coverage."""
+    if "interior_point_mm" in selector:
+        return [
+            i
+            for i, row in enumerate(measurements)
+            if row["interior"] is True and 0 <= row["plane_distance_mm"] <= BIND_MM
+        ]
+    lo, hi = selector["axial_range_mm"]
+    hits = []
+    for i, row in enumerate(measurements):
+        start, end = row["axial_span_mm"]
+        overlap = min(end, hi) - max(start, lo)
+        if overlap > 0:
+            hits.append(i)
+    if len(hits) == 1:
+        start, end = measurements[hits[0]]["axial_span_mm"]
+        if start > lo + BIND_MM or end < hi - BIND_MM:
+            return []
+        if min(end, hi) - max(start, lo) <= BIND_MM:
+            raise KernelError("datum_precision", "Insufficient shared axial span")
+    return hits
+
+
 def _error(exc: KernelError) -> dict:
     return {"code": exc.code, "feature": exc.feature, "message": str(exc)}
 
@@ -155,6 +186,7 @@ class Query:
 
         self._datums = deepcopy(datums)
         self._matches = {}
+        self._trims = {}
         self._failure = None
         try:
             self._catalog = _surfaces.Catalog(shape)
@@ -172,7 +204,13 @@ class Query:
         if self._failure:
             raise self._failure
         if name not in self._matches:
-            self._matches[name] = self._catalog.matching(self._datums[name])
+            selector = self._datums[name]
+            faces = self._catalog.matching(selector)
+            if "interior_point_mm" in selector or "axial_range_mm" in selector:
+                measures = [face.measure_trim(selector) for face in faces]
+                faces = [faces[i] for i in _trim_indices(selector, measures)]
+                self._trims[name] = measures
+            self._matches[name] = faces
         faces = self._matches[name]
         return {0: "not_found", 1: "resolved"}.get(len(faces), "ambiguous"), faces
 
@@ -185,6 +223,8 @@ class Query:
                 status, faces = self._binding(name)
                 candidates = [deepcopy(face.info) for face in faces]
                 record.update(status=status, candidates=candidates)
+                if name in self._trims:
+                    record["trim_measurements"] = deepcopy(self._trims[name])
             except KernelError as exc:
                 record.update(status="unknown", candidates=[], error=_error(exc))
             result[name] = record

@@ -27,6 +27,11 @@ os-mech paths ASSEMBLY PACKET --roles MAP [--position ID=NUMBER]... [--no-accele
 os-mech probes ASSEMBLY REQUEST [--instance ID]... [--position ID=NUMBER]... [--no-accelerate] [--out NEW_FILE]
 os-mech gauges ASSEMBLY REQUEST [--position ID=NUMBER]... [--no-accelerate] [--out NEW_FILE]
 os-mech group-motion ASSEMBLY REQUEST [--position ID=NUMBER]... [--out NEW_FILE]
+os-mech contacts ASSEMBLY REQUEST [--position ID=NUMBER]... [--out NEW_FILE]
+os-mech intervals ASSEMBLY REQUEST [--position ID=NUMBER]... [--out NEW_FILE]
+os-mech service MODEL PLAN [--position ID=NUMBER]... [--out NEW_FILE]
+os-mech stations MODEL PLAN [--out NEW_FILE]
+os-mech operating-envelope MODEL STUDY --requirements CHECKS [--set NAME=NUMBER]... [--position ID=NUMBER]... [--out NEW_FILE]
 os-mech batch DESIGN CANDIDATES [--requirements REQUIREMENTS] [--cold | --max-features N]
               [--in-process] [--timeout-s T] [--max-output-bytes N] [--out NEW_FILE]
 os-mech observe DESIGN [--set NAME=NUMBER]... [--position INSTANCE=NUMBER]...
@@ -100,6 +105,13 @@ projection exits 0. A selection with no unique answer exits 3.
 Both `batch` and `observe` support `--out`. This writes the complete JSON to
 a new file and prints a small summary to stdout. A pick consumes the complete
 observation. The summary alone lacks geometry.
+
+For `contacts`, wrap the [required contact rows](contacts.md) in
+`{"contacts":[...]}`. The [interval](intervals.md) request, [service](service.md)
+and [station](stations.md) plans and [operating study](operating-envelope.md)
+are their complete native documents. Each can also be supplied as a named
+[task](tasks.md). Use `os-mech example OPERATION` to get the model and
+request together.
 
 ## Design
 

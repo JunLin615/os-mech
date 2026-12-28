@@ -21,6 +21,7 @@ If the branch moved, keep the evidence with the revision that actually ran.
 | --- | --- |
 | Linux, Python 3.14 | Frozen development environment, separate core and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
 | Six optomechanical designs, Linux 3.14 | [Rebuild real assemblies and negative controls](../benchmarks/optomech/README.md), compare STEP and optical evidence, and test optional NumPy inputs. This job runs only for `flight`. |
+| Ten machine designs, Linux 3.14 | [Rebuild seven originals and three follow-ups](../benchmarks/machines/README.md), verify BOM, STEP, required contacts and operating faults. This job runs only for `flight`. |
 | Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds two wheels and tests both installed CLIs in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
@@ -57,6 +58,18 @@ uv run --no-sync python -I -B examples/double_gauss/baffle.py --out out/baffle-f
 The [traced baffle](../examples/double_gauss/README.md) should clear 33 rays at
 7 mm radius and clip six at 6 mm. The smallest radius on the 0.01 mm grid for a
 0.25 mm radial margin should be 6.85 mm. Inspect the STEP replay separately.
+
+## Replay the machine flight locally
+
+```sh
+uv sync --frozen --python 3.14
+uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --out out/machines
+```
+
+Use a new output directory. To limit the run, add `--case carriage --case interlock`.
+Read `report.json` and each case's evidence. A passing flight can include a
+correctly detected design failure or an explicitly unresolved physical question.
+The [case guide](../benchmarks/machines/README.md) identifies these controls.
 
 ## Replay the optomechanical flight locally
 

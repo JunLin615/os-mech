@@ -7,18 +7,21 @@ from functools import cached_property
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeVertex
+from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.ElSLib import ElSLib
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
-from OCP.gp import gp_Pnt
-from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_REVERSED
+from OCP.gp import gp_Ax3, gp_Dir, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf
+from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_IN, TopAbs_OUT, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
+from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Face, TopoDS_Shape
 
 from ._kernel import _occt_errors
 from ._quadrature import face_properties
 from .errors import KernelError
-from .interfaces import matches
+from .interfaces import BIND_MM, matches
 
 
 def _finite(*values: float) -> None:
@@ -68,6 +71,45 @@ def _support(face: TopoDS_Face) -> dict:
     }
 
 
+def _axial_span(native, selector, world_box):
+    """Bound the actual trim along the requested axis and witness both extremes."""
+    # A cylinder's UV rectangle can substantially overrun an oblique end cut.
+    # Move the native trim into the selector frame before taking tight bounds.
+    origin = selector["point"]
+    transform = gp_Trsf()
+    transform.SetTransformation(gp_Ax3(gp_Pnt(*origin), gp_Dir(*selector["axis"])))
+    face = native.Moved(TopLoc_Location(transform))
+    box = bounds(face)
+    low, high = box["min"], box["max"]
+    scale = (*origin, *world_box["min"], *world_box["max"], *low, *high)
+    if 64 * max(map(math.ulp, scale)) > BIND_MM:
+        raise KernelError("datum_precision", "Cannot distinguish axial trim limits")
+
+    # A box only encloses the trim. Confirm each end with a closest point
+    # on the face from a parallel probe plane one millimetre beyond the box.
+    span, witnesses = [], []
+    to_part = transform.Inverted()
+    for limit, sign in ((low[2], -1), (high[2], 1)):
+        axes = gp_Ax3(gp_Pnt(0, 0, limit + sign), gp_Dir(0, 0, 1), gp_Dir(1, 0, 0))
+        probe = BRepBuilderAPI_MakeFace(
+            gp_Pln(axes), low[0] - 1, high[0] + 1, low[1] - 1, high[1] + 1
+        )
+        query = BRepExtrema_DistShapeShape(face, probe.Face())
+        if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
+            raise KernelError("datum_trim_failed", "Cannot witness axial trim limit")
+        point = query.PointOnShape1(1)
+        end = point.Z()
+        witness = list(point.Transformed(to_part).Coord())
+        _finite(end, query.Value(), *witness)
+        if abs(end - limit) > BIND_MM or abs(query.Value() - 1) > BIND_MM:
+            raise KernelError("datum_precision", "Axial trim limit is unconfirmed")
+        span.append(end)
+        witnesses.append(witness)
+    if span[0] >= span[1]:
+        raise KernelError("datum_precision", "Cannot determine axial trim limits")
+    return {"axial_span_mm": span, "axial_endpoints_mm": witnesses}
+
+
 class _Face:
     """Keep the native face for trimmed measurements throughout a single query."""
 
@@ -90,21 +132,56 @@ class _Face:
                 "bounds_mm": bounds(self.native),
             }
 
+    def _closest(self, point):
+        vertex = BRepBuilderAPI_MakeVertex(point).Vertex()
+        query = BRepExtrema_DistShapeShape(vertex, self.native)
+        if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
+            raise KernelError("surface_failed", "Could not establish point distance")
+        distance = query.Value()
+        closest = list(query.PointOnShape2(1).Coord())
+        _finite(distance, *closest)
+        if distance < 0:
+            raise KernelError("surface_failed", "Invalid point distance")
+        return distance, closest
+
     def point_distances(self, points: list) -> list[float]:
         """Minimum Euclidean distances to the trimmed face, including its boundary."""
-        distances = []
         with _occt_errors("surface_failed"):
-            for point in points:
-                vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
-                query = BRepExtrema_DistShapeShape(vertex, self.native)
-                if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
-                    raise KernelError("surface_failed", "Could not establish point distance")
-                distance = query.Value()
+            return [self._closest(gp_Pnt(*point))[0] for point in points]
+
+    def measure_trim(self, selector: dict) -> dict:
+        """Measure a requested qualifier on the actual trim in part coordinates."""
+        with _occt_errors("datum_trim_failed"):
+            row = {"bounds_mm": self.info["bounds_mm"]}
+            if "interior_point_mm" in selector:
+                plane = BRepAdaptor_Surface(self.native).Plane()
+                point = gp_Pnt(*selector["interior_point_mm"])
+                distance = plane.Distance(point)
                 _finite(distance)
-                if distance < 0:
-                    raise KernelError("surface_failed", "Invalid point distance")
-                distances.append(distance)
-        return distances
+                uv = gp_Pnt2d(*ElSLib.Parameters_s(plane, point))
+                state = BRepClass_FaceClassifier(self.native, uv, 1e-6).State()
+                if distance <= BIND_MM and state not in (TopAbs_IN, TopAbs_OUT):
+                    raise KernelError("datum_boundary", "Cannot establish strict trim interior")
+                if state == TopAbs_IN and distance <= BIND_MM:
+                    # Keep the finite-face witness independent of the input
+                    # pick. A stale interior flag cannot by itself select a face.
+                    measured, nearest = self._closest(point)
+                    if (
+                        abs(measured - distance) > BIND_MM
+                        or math.dist(point.Coord(), nearest) > 2 * BIND_MM
+                    ):
+                        raise KernelError(
+                            "datum_trim_failed", "Trimmed and planar distances disagree"
+                        )
+                    row["closest_point_mm"] = nearest
+                return {
+                    **row,
+                    "sample_point_mm": list(point.Coord()),
+                    "plane_distance_mm": distance,
+                    "interior": state == TopAbs_IN,
+                }
+
+            return {**row, **_axial_span(self.native, selector, row["bounds_mm"])}
 
 
 class Catalog:

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from typing import Any
@@ -11,6 +12,10 @@ from .interfaces import Query
 
 # Conservative reporting guard near contact, not a bound on OCCT error.
 CONTACT_GUARD_MM = 1e-6
+# Maximum representation residual at a nominal join, in mm.
+NOMINAL_RESIDUAL_MM = 1e-12
+# Absolute cap for the analytic sphere/plane roundoff check alone.
+SPHERE_PLANE_LIMIT_MM = 1e-12
 
 
 def _identity(data: object) -> str:
@@ -27,6 +32,7 @@ def _versions() -> dict[str, str]:
 
 def capabilities() -> dict:
     """Describe this installation without loading the native CAD backend."""
+    from . import _operating_inputs, contacts, intervals, service, stations
     from ._advanced_fields import OPTIONAL
     from .samples import DOCUMENTS
     from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
@@ -72,6 +78,44 @@ def capabilities() -> dict:
         },
         "placement": {"optional_field": "frame", "axes": ["origin", "x", "z"]},
         "datums": ["plane", "cylinder"],
+        "datum_selection": {"plane": "interior_point_mm", "cylinder": "axial_range_mm"},
+        "machine_checks": {
+            "check_contacts": {
+                "report": contacts.SCHEMA,
+                "max_pairs": contacts.MAX_PAIRS,
+                "max_stations": contacts.MAX_STATIONS,
+                "scope": "One pose and the specified pairs and samples",
+            },
+            "analyze_intervals": {
+                "request": intervals.REQUEST_SCHEMA,
+                "report": intervals.REPORT_SCHEMA,
+                "metrics": list(intervals.METRICS),
+                "limits": dict(intervals.LIMITS),
+            },
+            "check_group_motion": {
+                "translation_proof": "straight",
+                "seat_selector": "station_datums",
+            },
+            "check_service": {
+                "request": service.SCHEMA,
+                "report": service.REPORT,
+                "max_steps": service.MAX_STEPS,
+                "max_pairs": service.MAX_PAIRS,
+            },
+            "run_stations": {
+                "request": stations.SCHEMA,
+                "report": stations.REPORT,
+                "max_stations": stations.MAX_STATIONS,
+                "checks": sorted(stations._CHECKS),
+            },
+            "operating_envelope": {
+                "request": _operating_inputs.STUDY,
+                "report": "os-mech/operating-envelope-report/1",
+                "max_trials": _operating_inputs.MAX_TRIALS,
+                "max_cases": _operating_inputs.MAX_CASES,
+                "max_path_samples": _operating_inputs.MAX_PATH_SAMPLES,
+            },
+        },
         "queries": [
             "inspect",
             "diff",
@@ -81,6 +125,11 @@ def capabilities() -> dict:
             "probes",
             "paths",
             "group-motion",
+            "contacts",
+            "intervals",
+            "service",
+            "stations",
+            "operating-envelope",
             "gauges",
             "observe",
             "pick",
@@ -121,9 +170,180 @@ def capabilities() -> dict:
     }
 
 
+def _sphere_plane_limit(scale: float) -> float:
+    unit = math.ulp(scale)
+    if scale < 1.0 or unit > SPHERE_PLANE_LIMIT_MM:
+        return 0.0
+    return min(64 * unit, SPHERE_PLANE_LIMIT_MM)
+
+
+def _matches_section(size: float, signed: float, radius: float, limit: float) -> bool:
+    # A point tangency can round to a tiny circular section. Check its
+    # sagittal depth without subtracting nearly equal squared radii.
+    return size == 0 or (
+        -limit <= signed < 0
+        and 0 < size <= math.sqrt(2 * radius * limit)
+        and abs(signed + size**2 / (2 * radius + signed)) <= min(limit, 8 * math.ulp(radius))
+    )
+
+
+def _axis_precision(high, low):
+    """Only the projected coordinates can contribute to support roundoff."""
+    return min(1e-12, 64 * math.ulp(max(1.0, abs(high), abs(low))))
+
+
+def _valid_contact(measurement: dict) -> bool:
+    """Validate the additional evidence without loading the native backend."""
+
+    def finite(value):
+        try:
+            model.finite_number(value, "contact_evidence")
+        except model.ModelError:
+            return False
+        return True
+
+    def vector(values, n):
+        return type(values) is list and len(values) == n and all(map(finite, values))
+
+    gap = measurement.get("gap_mm")
+    overlap = measurement.get("interference_mm3")
+    nearest = measurement.get("nearest_mm")
+    data = measurement.get("contact_evidence")
+    if (
+        not finite(gap)
+        or not 0 <= gap <= CONTACT_GUARD_MM
+        or not finite(overlap)
+        or overlap != 0
+        or type(nearest) is not list
+        or len(nearest) != 2
+        or not all(vector(p, 3) for p in nearest)
+        or abs(math.dist(*nearest) - gap) > CONTACT_GUARD_MM
+        or type(data) is not dict
+    ):
+        return False
+    method = data.get("method")
+    if method == "sphere_plane":
+        if data.keys() != {
+            "method",
+            "sphere_index",
+            "sphere_center_mm",
+            "radius_mm",
+            "normal",
+            "point_mm",
+            "section_radius_mm",
+            "signed_gap_mm",
+            "limits_mm",
+            "limit_mm",
+            "scale_mm",
+        }:
+            return False
+        side, centre, point = data["sphere_index"], data["sphere_center_mm"], data["point_mm"]
+        normal, limits = data["normal"], data["limits_mm"]
+        radius, circle = data["radius_mm"], data["section_radius_mm"]
+        signed, limit, scale = data["signed_gap_mm"], data["limit_mm"], data["scale_mm"]
+        if not (
+            type(side) is int
+            and side in (0, 1)
+            and all(vector(p, 3) for p in (centre, point, normal))
+            and vector(limits, 2)
+            and all(map(finite, (radius, circle, signed, limit, scale)))
+            and radius > 4 * CONTACT_GUARD_MM
+            and max(map(math.ulp, (*centre, radius))) <= SPHERE_PLANE_LIMIT_MM
+            and 0 < limit == _sphere_plane_limit(scale)
+            and max(map(abs, point)) <= scale + limit
+            and abs(math.hypot(*normal) - 1) <= 64 * math.ulp(1.0)
+            and _matches_section(circle, signed, radius, limit)
+        ):
+            return False
+        projection = [c - n * radius for c, n in zip(centre, normal, strict=True)]
+        foot = [x - n * signed for x, n in zip(projection, normal, strict=True)]
+        hi, lo = limits
+        return (
+            max(abs(hi), abs(lo), abs(hi - lo), abs(lo - signed), abs(signed), gap) <= limit
+            and math.dist(point, foot) <= limit
+            and math.dist(point, nearest[1 - side]) <= limit
+            and math.dist(projection, nearest[side]) <= limit
+            and abs(math.dist(*nearest) - gap) <= limit
+        )
+    if method == "common_interior":
+        distances, guard = data.get("boundary_distances_mm"), data.get("guard_mm")
+        return (
+            data.keys() == {"method", "point_mm", "boundary_distances_mm", "guard_mm"}
+            and vector(data["point_mm"], 3)
+            and vector(distances, 2)
+            and finite(guard)
+            and min(distances) > guard >= CONTACT_GUARD_MM
+            # Each reported nearest point lies on its own boundary. The
+            # minimum shell distance cannot exceed the distance to that point.
+            and all(
+                math.isfinite(upper := math.dist(data["point_mm"], point))
+                and distance <= upper + _axis_precision(distance, upper)
+                for distance, point in zip(distances, nearest, strict=True)
+            )
+        )
+    if method == "separating_axis":
+        limits = data.get("limits_mm")
+        if not (
+            data.keys() == {"method", "axis", "limits_mm"}
+            and data["axis"] in ("X", "Y", "Z")
+            and vector(limits, 2)
+            and 0 <= limits[1] - limits[0] <= gap + _axis_precision(*limits)
+        ):
+            return False
+        index = "XYZ".index(data["axis"])
+        low, high = sorted(p[index] for p in nearest)
+        precision = _axis_precision(*limits)
+        return low <= limits[0] + precision and high >= limits[1] - precision
+    if method == "opposed_faces":
+        counts, error = data.get("faces"), data.get("support_error_mm")
+        return (
+            data.keys() == {"method", "faces", "support_error_mm"}
+            and type(counts) is dict
+            and bool(counts)
+            and counts.keys() <= {"plane", "cylinder", "sphere"}
+            and all(type(n) is int and n > 0 for n in counts.values())
+            and finite(error)
+            and 0 <= error <= 1e-9
+        )
+    return (
+        method == "unresolved"
+        and data.keys() == {"method", "reason"}
+        and type(data["reason"]) is str
+        and bool(data["reason"])
+    )
+
+
+def _contact_candidate(check: dict) -> bool:
+    """Only an independently supported zero-minimum check may enter a local recheck."""
+    return (
+        type(check) is dict
+        and check.get("status") == "unknown"
+        and check.get("reason") == "unresolved_contact"
+        and type(check.get("minimum_mm")) in (int, float)
+        and check.get("minimum_mm") == 0
+        and "error" not in check
+        and _valid_contact(check)
+        and check["contact_evidence"]["method"]
+        in ("separating_axis", "opposed_faces", "sphere_plane")
+    )
+
+
+def can_allow_contact(check: dict) -> bool:
+    """Whether the supplied report alone supports a static contact permission."""
+    return _contact_candidate(check) and (
+        check["contact_evidence"].get("support_error_mm", 0.0) <= NOMINAL_RESIDUAL_MM
+    )
+
+
 def _verdict(measurement: dict, minimum: float) -> str:
     if measurement["interference_mm3"] > 0:
         return "interference"
+    if (
+        "contact_evidence" in measurement
+        and _valid_contact(measurement)
+        and measurement["contact_evidence"]["method"] == "common_interior"
+    ):
+        return "common_interior"
     if max(minimum, measurement["gap_mm"]) <= CONTACT_GUARD_MM:
         return "unresolved_contact"
     # Limit float comparison slack both relatively and absolutely. No allowance at zero.
@@ -149,14 +369,33 @@ def _check(shape: Any, check: dict) -> dict:
     return _clearance_result(record, measurement)
 
 
-def _clearance_result(record: dict, measurement: dict) -> dict:
-    reason = _verdict(measurement, record["minimum_mm"])
-    return {
-        **record,
-        **measurement,
-        "reason": reason,
-        "status": {"clear": "pass", "unresolved_contact": "unknown"}.get(reason, "fail"),
-    }
+def _placed_result(measurement: dict, minimum: float, noise: float) -> dict:
+    """Use the same evidence margins for motion, static pairs, gauges and regions."""
+    reason = _verdict(measurement, minimum)
+    if reason == "common_interior":
+        proof = measurement["contact_evidence"]
+        margin = min(proof["boundary_distances_mm"]) - proof["guard_mm"]
+        if not 0 <= noise < margin:
+            reason = "placement_precision"
+    elif reason == "unresolved_contact" and _valid_contact(measurement):
+        proof = measurement["contact_evidence"]
+        # The sum covers two pose chains, each contributing one support.
+        if proof["method"] == "sphere_plane" and not 0 <= noise <= 2 * proof["limit_mm"]:
+            reason = "placement_precision"
+    elif (
+        reason == "clear" and noise > CONTACT_GUARD_MM and measurement["gap_mm"] - minimum <= noise
+    ):
+        reason = "placement_precision"
+    status = {
+        "clear": "pass",
+        "unresolved_contact": "unknown",
+        "placement_precision": "unknown",
+    }.get(reason, "fail")
+    return {**measurement, "status": status, "reason": reason}
+
+
+def _clearance_result(record: dict, measurement: dict, *, noise: float = 0.0) -> dict:
+    return {**record, **_placed_result(measurement, record["minimum_mm"], noise)}
 
 
 @dataclass(frozen=True, slots=True)

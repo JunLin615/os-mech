@@ -52,6 +52,11 @@ def smoke(work: Path) -> None:
         ("check_paths", "clear"),
         ("probe_segments", "clear"),
         ("check_group_motion", "pass"),
+        ("check_contacts", "pass"),
+        ("analyze_intervals", "pass"),
+        ("check_service", "pass"),
+        ("run_stations", "pass"),
+        ("operating_envelope", "pass"),
         ("check_gauges", "pass"),
         ("axial_profile", "ok"),
     ):
@@ -59,7 +64,20 @@ def smoke(work: Path) -> None:
         invoke("example", op, "--out", request)
         if invoke("task", request)["status"] != expected:
             raise ValueError(f"Unexpected result for installed task {op}")
-    for topic in ("probes", "group-motion", "gauges", "axial-profile", "numbers"):
+    for topic in (
+        "probes",
+        "group-motion",
+        "gauges",
+        "axial-profile",
+        "numbers",
+        "contacts",
+        "contact-proof",
+        "intervals",
+        "guided-motion",
+        "service",
+        "stations",
+        "operating-envelope",
+    ):
         if not invoke("guide", topic)["text"].strip():
             raise ValueError(f"Missing bundled guide {topic}")
     recipe = invoke("describe", "cylinder")
@@ -219,6 +237,11 @@ def smoke(work: Path) -> None:
         invoke("example", op, "--out", request, executable=kit_cli)
         return invoke("run", request, expected=expected, executable=kit_cli)
 
+    tapped = kit_case("tapped_joint")
+    if tapped["status"] != "pass" or not math.isclose(
+        tapped["engagement"]["effective_mm"], 7.8, abs_tol=1e-7
+    ):
+        raise ValueError("Expected full-diameter engagement to exclude the tip chamfer")
     joint = kit_case("fastener_joint")
     protrusion = next(x for x in joint["checks"] if x["kind"] == "protrusion")
     if joint["status"] != "pass" or not math.isclose(protrusion["actual_mm"], 1.2):

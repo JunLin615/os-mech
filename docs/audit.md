@@ -124,8 +124,11 @@ The original pair-specific checks remain in force.
 
 An intentional seating pair can be named in `contacts` as
 `{"left":"a","right":"b","reason":"seated shoulder"}`. This sets that pair's audit
-threshold to zero and permits a nominal static zero-gap measurement within the contact
-guard if no overlap is measured. The allowance is recorded. Contact during motion still
+threshold to zero and permits a supported nominal static contact. The allowance alone
+also accepts separation. Add `"required":true` to demand proximity and optionally
+specify directed [contact patches](contacts.md) at this pose.
+Include `"contacts"` in `required` to detect an omitted obligation.
+Contact during motion still
 requires a conservative bound. No allowance masks a measured positive overlap or weakens
 a separately supplied pair requirement.
 

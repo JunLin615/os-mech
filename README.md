@@ -27,6 +27,10 @@ for a self-contained runtime.
 | Which checks did I miss? | An [audit](docs/audit.md) reports coverage, static pairs, sampling, residual risk and counterexamples. Specify keep-outs, tools and allowed approaches. |
 | How does the assembly move? | Solve [closed linkages](docs/linkage.md) and check [continuous interval bounds](docs/motion.md) on prescribed joint paths. |
 | Will this cover seat, and can I remove it? | [Move a rigid group](docs/group-motion.md) in either direction. Name the fixed and removed bodies, and supply support stations for intended endpoint contact. |
+| Is the bearing pad actually seated? | [Require contact](docs/contacts.md) on specified interior samples. Read the [geometric evidence](docs/contact-proof.md) for apparent tangency. |
+| How much continuous material does the screw reach? | Measure [directed intervals](docs/intervals.md) or check the actual [tapped stack](kit/docs/tapped.md). |
+| Which fastener blocks servicing? | Replay a [service plan](docs/service.md). Evaluate long translations and local support with [straight motion](docs/guided-motion.md). |
+| Does the mechanism work with the changed spring or worst fit? | Bind geometry and active checks per [station](docs/stations.md). Cross operating coordinates with [tolerances](docs/operating-envelope.md). |
 | What obstructs a ray? | [Trace finite centerlines through a pose](docs/probes.md) and inspect the instance ID, segment index, entry and exit. Run `os-mech example check_paths` to start. |
 | Does a beam envelope fit through a slit? | [Check temporary solid gauges](docs/gauges.md) against selected products or the entire assembly. |
 | Can I trust this center thickness? | [Cross-check the local axis](docs/axial-profile.md) against independent sphere and plane fits and held-out chords. |
@@ -49,7 +53,10 @@ os-mech task trial.json
 
 The [six optomechanical flights](benchmarks/optomech/README.md) reproduce actual
 assemblies, including a zoom that passes the coarse ray set even with undersized
-cells. They run on demand. Python callers can supply [NumPy numeric scalars](docs/numbers.md)
+cells. The [ten machine flights](benchmarks/machines/README.md) include a
+shallow tooth penetration, a failed interlock assumption and a service path
+blocked by a single screw. Both suites run on demand.
+Python callers can supply [NumPy numeric scalars](docs/numbers.md)
 without adding a runtime dependency.
 
 ## Try a design change

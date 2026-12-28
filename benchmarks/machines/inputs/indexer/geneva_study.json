@@ -1,0 +1,10 @@
+{
+  "schema": "os-mech/operating-envelope/1",
+  "units": "mm",
+  "dimensions": {"ring": {"minus_mm": 0.003, "plus_mm": 0.003, "source": "fit"}, "hollow": {"minus_mm": 0.003, "plus_mm": 0.003, "source": "fit", "reverse": true}},
+  "deviations": [{"id": "outward", "parameters": {"drive_x": -0.0045, "star_x": 0.0045}}],
+  "drive": {"joint": "drive", "values": [61.85]},
+  "response": {"joint": "star", "values": [-30.13, -30.113, -30.1, -30, -29.66, -29.61, -29.59]},
+  "validate_motion": {"segments": 2, "refine": 12},
+  "maximum_span": 0.5
+}

@@ -8,7 +8,7 @@ from copy import deepcopy
 from . import engine, model
 from .errors import KernelError
 from .frames import _cross, _dot, _triple, _unit
-from .interfaces import Query, _at_most
+from .interfaces import Query, _at_most, _error
 from .planning import _nonnegative
 
 
@@ -37,7 +37,7 @@ def _within(x, bounds):
     )
 
 
-def _bind(scene, frames, endpoint, path, queries):
+def _bind(scene, frames, endpoint, path, queries, *, selected=None):
     obj = model._object(endpoint, path)
     model._fields(obj, path, ("instance", "datum"))
     name = model._name(obj["instance"], path + ".instance")
@@ -49,6 +49,11 @@ def _bind(scene, frames, endpoint, path, queries):
         part = scene._parts[key]
         queries[key] = Query(part._shape, part._design.get("datums", {}))
     status, faces = queries[key]._binding(datum)
+    # A straight seat narrows a shared part's catalog for this occurrence only.
+    if status == "ambiguous" and selected:
+        choice = selected.get((name, datum))
+        if choice in faces:
+            status, faces = "resolved", [choice]
     if status != "resolved":
         return status, None
     face = faces[0]
@@ -56,6 +61,100 @@ def _bind(scene, frames, endpoint, path, queries):
     info = face.info
     direction = info["normal" if info["type"] == "plane" else "axis"]
     return status, (frame.point(info["point"]), frame.direction(direction), face, frame.inverse())
+
+
+def seat_endpoint(endpoint, path, count):
+    """Resolve a single datum or an explicit land name for every world station."""
+    obj = model._object(endpoint, path)
+    key = "station_datums" if "station_datums" in obj else "datum"
+    model._fields(obj, path, ("instance", key))
+    name = model._name(obj["instance"], path + ".instance")
+    location = path + "." + key
+    if key == "datum":
+        return {"instance": name, key: model._name(obj[key], location)}
+    names = [
+        model._name(value, f"{location}[{i}]")
+        for i, value in enumerate(model._array(obj[key], location))
+    ]
+    if len(names) != count or len(set(names)) < 2:
+        raise model.ModelError(
+            "invalid_stations",
+            location,
+            "Use one label per station and at least two distinct lands",
+        )
+    return {"instance": name, key: names}
+
+
+def land_names(end, count):
+    if "datum" in end:
+        return [end["datum"]] * count
+    return end["station_datums"]
+
+
+def _coplanar(a, b):
+    # A coordinate-aligned step is a measured discontinuity even if a
+    # generous user gap tolerance would accept both lands independently.
+    normal = a["normal"]
+    if normal == b["normal"] and normal.count(0) == 2:
+        axis = next(i for i, component in enumerate(normal) if component)
+        return a["point"][axis] == b["point"][axis]
+    # Permit roundoff from representing the same tilted plane in two local
+    # origins. The datum search tolerance would also admit a real step.
+    if math.dist(normal, b["normal"]) > 4 * math.ulp(1.0):
+        return False
+    delta = _delta(a["point"], b["point"])
+    scale = max(1.0, *map(abs, a["point"]), *map(abs, b["point"]))
+    limit = min(1e-10, 4 * math.ulp(scale))
+    return all(
+        abs(math.fsum(d * n for d, n in zip(delta, face["normal"], strict=True))) <= limit
+        for face in (a, b)
+    )
+
+
+def _land_mate(scene, pose, frames, raw, path, queries, stations):
+    """Measure every assigned station with the ordinary single-face seat contract."""
+    from ._swept_faces import interior
+
+    roles = ("left", "right")
+    ends = [seat_endpoint(raw[k], f"{path}.{k}", len(stations)) for k in roles]
+    names = [land_names(end, len(stations)) for end in ends]
+    faces = {role: {} for role in roles}
+    checks = []
+    for index, point in enumerate(stations):
+        single = {**raw, "stations_mm": [list(point)]}
+        for role, end, labels in zip(roles, ends, names, strict=True):
+            single[role] = {"instance": end["instance"], "datum": labels[index]}
+        try:
+            row = check_mate(scene, pose, frames, single, path, queries)
+        except KernelError as exc:
+            # Preserve any observed failures on other lands.
+            row = {**deepcopy(single), "status": "unknown", "error": _error(exc)}
+        checks.append(row)
+        if row["status"] != "pass":
+            continue
+        row["interior"] = {}
+        for role in roles:
+            label = single[role]["datum"]
+            _, (_, _, face, inverse) = _bind(scene, frames, single[role], role, queries)
+            (inside,) = interior(face, inverse, [point])
+            row["interior"][role] = inside
+            if not inside and row["status"] == "pass":
+                row.update(status="unknown", reason="seat_trim_boundary")
+            previous = faces[role]
+            if label not in previous:
+                if face in previous.values():
+                    row.update(status="fail", reason="duplicate_land")
+                elif any(not _coplanar(face.support, other.support) for other in previous.values()):
+                    row.update(status="fail", reason="noncoplanar_lands")
+                previous[label] = face
+    status = next((s for s in ("fail", "unknown") if any(c["status"] == s for c in checks)), "pass")
+    return {
+        "kind": "mate",
+        **deepcopy(raw),
+        "status": status,
+        "land_checks": checks,
+        "scope": "support_and_sampled_trim",
+    }
 
 
 def _ring(p, axis, radius):
@@ -79,7 +178,7 @@ def _witness(end, station, cylinder):
     return anchor, max(distances)
 
 
-def check_mate(scene, pose, frames, raw, path, queries):
+def check_mate(scene, pose, frames, raw, path, queries, *, selected=None):
     """Check analytic directions plus explicit world-space engagement stations."""
     relation = model._required(raw, "relation", path)
     cylinder = relation == "axes"
@@ -111,8 +210,15 @@ def check_mate(scene, pose, frames, raw, path, queries):
             gap = _limits(raw["gap_mm"], path + ".gap_mm")
     if "diametral_mm" in raw:
         diameter = _limits(raw["diametral_mm"], path + ".diametral_mm")
+    if relation == "seats" and any(
+        "station_datums" in model._object(raw[k], path + "." + k) for k in ("left", "right")
+    ):
+        return _land_mate(scene, pose, frames, raw, path, queries, stations)
     result = {"kind": "mate", **deepcopy(raw)}
-    bound = [_bind(scene, frames, raw[k], path + "." + k, queries) for k in ("left", "right")]
+    bound = [
+        _bind(scene, frames, raw[k], path + "." + k, queries, selected=selected)
+        for k in ("left", "right")
+    ]
     pair = [raw[key]["instance"] for key in ("left", "right")]
     if pair[0] == pair[1]:
         raise model.ModelError("invalid_pair", path, "Assembly mates need distinct instances")

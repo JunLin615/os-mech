@@ -17,6 +17,22 @@ For a single part use [axial_profile](axial-profile.md). Each name works
 with `example`, `describe` and `task`. To try a finite check from an installed
 wheel, run `os-mech example check_paths | os-mech task -`.
 
+For machine verification, pick a task by the claim you need to check. Read
+`capabilities.machine_checks` for limits, schemas and available interval metrics.
+For separate model and request files see the [CLI forms](protocol.md).
+
+| Claim | Task |
+| --- | --- |
+| A seat is present at the specified location | [check_contacts](contacts.md) with local patches and [contact evidence](contact-proof.md) |
+| A layer is continuous through a stack | [analyze_intervals](intervals.md) with a directed line and named layers |
+| A group can follow a long straight approach | [check_group_motion](guided-motion.md) with `proof` set to `straight` |
+| A part is absent before the next move | [check_service](service.md) with inventory conditions |
+| A different shape and drive apply at each position | [run_stations](stations.md) with linked inputs and discrete fixtures |
+| Tolerances and operating coordinates act together | [operating_envelope](operating-envelope.md) with independent acceptance criteria |
+
+Try `os-mech example run_stations | os-mech task -`. With Kit installed,
+`os-mech-kit guide tapped` describes measured tapped-hole stacks and tool checks.
+
 A path report keeps its original `clear`, `blocked` or `unknown` status.
 Workflow steps retain that value in `result_status` and use `pass`, `fail`
 or `unknown` for control flow. A blocked sample stops a default workflow.

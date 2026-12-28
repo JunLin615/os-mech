@@ -105,15 +105,7 @@ def _measure(mechanism: Mechanism, check: dict, pose: dict) -> dict:
         noise = sum(mechanism._pose_noise(check[key], pose) for key in ("left", "right"))
     except KernelError as exc:
         return {"status": "unknown", "reason": "measurement_failed", "error": _error(exc)}
-    reason = engine._verdict(measurement, check["minimum_mm"])
-    if (
-        reason == "clear"
-        and noise > engine.CONTACT_GUARD_MM
-        and measurement["gap_mm"] - check["minimum_mm"] <= noise
-    ):
-        return {**measurement, "status": "unknown", "reason": "placement_precision"}
-    status = {"clear": "pass", "unresolved_contact": "unknown"}.get(reason, "fail")
-    return {**measurement, "status": status, "reason": reason}
+    return engine._placed_result(measurement, check["minimum_mm"], noise)
 
 
 def _coordinate(start: float, end: float, t: float) -> float:
@@ -161,7 +153,9 @@ def _interval(mechanism: Mechanism, check: dict, a: dict, b: dict, mid: dict) ->
     }
 
 
-def _path(mechanism: Mechanism, check: dict, current: dict) -> dict:
+def _path(
+    mechanism: Mechanism, check: dict, current: dict, *, prior_samples=None, pose_key=None
+) -> dict:
     start, end = {**current, **check["start"]}, {**current, **check["end"]}
 
     def pose(t: float) -> dict:
@@ -170,8 +164,25 @@ def _path(mechanism: Mechanism, check: dict, current: dict) -> dict:
     def sample(t: float, positions: dict) -> dict:
         return {"t": t, "positions": positions, **_measure(mechanism, check, positions)}
 
+    def distinct(positions, left, right):
+        # Straight translations are monotone in each component. A repeated
+        # placement must coincide with one of the adjacent measured poses.
+        return pose_key is None or pose_key(positions) not in (pose_key(left), pose_key(right))
+
     n = check["segments"]
-    samples = [sample(i / n, pose(i / n)) for i in range(n + 1)]
+    # A swept-face replay can add stations between the original grid points.
+    # Reuse that complete ordered grid, including the extra measurements, so
+    # refinement spends only the remaining budget for this pair.
+    if prior_samples is None:
+        samples = [sample(0.0, start)]
+        for i in range(1, n):
+            t = i / n
+            positions = pose(t)
+            if distinct(positions, samples[-1]["positions"], end):
+                samples.append(sample(t, positions))
+        samples.append(sample(1.0, end))
+    else:
+        samples = list(prior_samples)
     failed = _status(samples) == "fail"
     pending = deque((a, b, 0) for a, b in pairwise(samples))
     intervals = []
@@ -185,6 +196,8 @@ def _path(mechanism: Mechanism, check: dict, current: dict) -> dict:
                 evidence["stop"] = "witness_found"
             elif len(samples) >= MAX_SAMPLES:
                 evidence["stop"] = "sample_limit"
+            elif not a["t"] < t < b["t"] or not distinct(mid, a["positions"], b["positions"]):
+                evidence["stop"] = "resolution_limit"
             else:
                 middle = sample(t, mid)
                 samples.append(middle)

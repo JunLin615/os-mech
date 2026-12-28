@@ -11,6 +11,7 @@ from .holes import cut_hole, hole_tool
 from .joint import fastener_group, fastener_joint
 from .materials import expansion, mass, material, thermal_gap
 from .processes import process_check
+from .tapped import tapped_joint
 from .threads import thread, thread_pair, thread_solid
 
 __all__ = [
@@ -33,6 +34,7 @@ __all__ = [
     "material",
     "process_check",
     "run",
+    "tapped_joint",
     "thermal_gap",
     "thread",
     "thread_pair",

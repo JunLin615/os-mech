@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import NoReturn
 
-from os_mech import Frame, ModelError
+from os_mech import Frame, ModelError, engine
 from os_mech.model import finite_number, normalize_numbers
 
 VERSION = "0.1.0.dev0"
@@ -115,12 +115,9 @@ def clearance(part, label, region, minimum=0, *, nominal_contact=None):
         }
     )
     check = report["checks"][0]
-    if (
-        nominal_contact
-        and minimum == 0
-        and check.get("reason") == "unresolved_contact"
-        and check.get("interference_mm3") == 0
-    ):
+    # An older engine may only report an empty Boolean. Keep that unknown.
+    allowed = getattr(engine, "can_allow_contact", None)
+    if nominal_contact and minimum == 0 and callable(allowed) and allowed(check):
         check = {
             **check,
             "status": "pass",

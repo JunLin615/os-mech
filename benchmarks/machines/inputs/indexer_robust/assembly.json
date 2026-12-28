@@ -1,0 +1,349 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "base": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "plate", "op": "box", "origin": [-102, -59, 0], "size": [160, 118, 8]},
+        {
+          "id": "in_post",
+          "op": "revolve",
+          "frame": {"origin": [-60.0, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+          "profile": [[0, 8], [8, 8], [8, 9], [4.0, 9], [4.0, 51.15], [2.01, 51.15], [2.01, 43.15], [0, 43.15]]
+        },
+        {"id": "in_merged", "op": "fuse", "left": "plate", "right": "in_post"},
+        {
+          "id": "out_post",
+          "op": "revolve",
+          "frame": {"origin": [0.0, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+          "profile": [[0, 8], [10, 8], [10, 16], [4.0, 16], [4.0, 32.15], [2.01, 32.15], [2.01, 24.15], [0, 24.15]]
+        },
+        {"id": "out_merged", "op": "fuse", "left": "in_merged", "right": "out_post"}
+      ],
+      "result": "out_merged",
+      "datums": {
+        "in_shaft": {"type": "cylinder", "point": [-60.0, 0, 0], "axis": [0, 0, 1], "radius": 4.0, "side": "outer"},
+        "in_top": {"type": "plane", "normal": [0, 0, 1], "point": [0, 0, 51.15]},
+        "out_shaft": {"type": "cylinder", "point": [0.0, 0, 0], "axis": [0, 0, 1], "radius": 4.0, "side": "outer"},
+        "out_top": {"type": "plane", "normal": [0, 0, 1], "point": [0, 0, 32.15]}
+      }
+    },
+    "thrust": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "ring", "op": "revolve", "profile": [[4.1, 0], [7.5, 0], [7.5, 1], [4.1, 1]]}],
+      "result": "ring",
+      "datums": {"top": {"type": "plane", "normal": [0, 0, 1], "point": [0, 0, 1]}, "bottom": {"type": "plane", "normal": [0, 0, -1], "point": [0, 0, 0]}}
+    },
+    "retainer": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "ring", "op": "revolve", "profile": [[2.2, 0], [8.0, 0], [8.0, 1.5], [2.2, 1.5]]}],
+      "result": "ring",
+      "datums": {"top": {"type": "plane", "normal": [0, 0, 1], "point": [0, 0, 1.5]}, "bottom": {"type": "plane", "normal": [0, 0, -1], "point": [0, 0, 0]}}
+    },
+    "cap4": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "solid", "op": "revolve", "profile": [[0, -8], [2.0, -8], [2.0, 0], [3.5, 0], [3.5, 4], [0, 4]]},
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [1.7320508075688774, 0.0],
+            [0.8660254037844389, 1.5],
+            [-0.8660254037844384, 1.5000000000000002],
+            [-1.7320508075688774, 2.1211504774498138e-16],
+            [-0.8660254037844395, -1.4999999999999998],
+            [0.8660254037844389, -1.5]
+          ],
+          "z": 1.7000000000000002,
+          "height": 4
+        },
+        {"id": "screw", "op": "cut", "left": "solid", "right": "recess"}
+      ],
+      "result": "screw"
+    },
+    "cap3": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "solid", "op": "revolve", "profile": [[0, -10], [1.5, -10], [1.5, 0], [2.75, 0], [2.75, 3], [0, 3]]},
+        {
+          "id": "recess",
+          "op": "extrude",
+          "profile": [
+            [1.4433756729740645, 0.0],
+            [0.7216878364870324, 1.25],
+            [-0.7216878364870319, 1.2500000000000002],
+            [-1.4433756729740645, 1.767625397874845e-16],
+            [-0.7216878364870329, -1.2499999999999998],
+            [0.7216878364870324, -1.25]
+          ],
+          "z": 1.2,
+          "height": 3
+        },
+        {"id": "screw", "op": "cut", "left": "solid", "right": "recess"}
+      ],
+      "result": "screw"
+    },
+    "carrier": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "disc", "op": "cylinder", "radius": 34, "origin": [0, 0, 10], "height": 6},
+        {
+          "id": "block",
+          "op": "extrude",
+          "profile": {"start": [0, 0], "segments": [{"line": ["$u", "$v"]}, {"arc": {"through": ["$left", 0], "to": ["$u", "$mv"]}}]},
+          "z": 16,
+          "height": 7.5
+        },
+        {"id": "sector", "op": "fuse", "left": "disc", "right": "block"},
+        {"id": "neck", "op": "cylinder", "radius": 7.15, "origin": [0, 0, 16], "height": 20},
+        {"id": "raised", "op": "fuse", "left": "sector", "right": "neck"},
+        {
+          "id": "hex",
+          "op": "extrude",
+          "profile": [
+            [6.812733176437585, 0.0],
+            [3.4063665882187935, 5.9],
+            [-3.4063665882187912, 5.900000000000001],
+            [-6.812733176437585, 8.343191877969269e-16],
+            [-3.4063665882187957, -5.8999999999999995],
+            [3.4063665882187935, -5.9]
+          ],
+          "z": 36,
+          "height": 14.95
+        },
+        {"id": "keyed", "op": "fuse", "left": "raised", "right": "hex"},
+        {"id": "bearing", "op": "cylinder", "radius": 4.006, "origin": [0, 0, 9], "height": 43},
+        {"id": "journalled", "op": "cut", "left": "keyed", "right": "bearing"},
+        {"id": "stud", "op": "cylinder", "radius": 1.51, "origin": [30.0, 0, 9], "height": 8},
+        {"id": "carrier", "op": "cut", "left": "journalled", "right": "stud"}
+      ],
+      "result": "carrier",
+      "parameters": {
+        "beta": 45.6,
+        "ring": 26.2,
+        "u": {"op": "mul", "args": ["$ring", {"op": "cos", "args": ["$beta"]}]},
+        "v": {"op": "mul", "args": ["$ring", {"op": "sin", "args": ["$beta"]}]},
+        "mv": {"op": "neg", "args": ["$v"]},
+        "left": {"op": "neg", "args": ["$ring"]}
+      },
+      "datums": {
+        "journal": {"type": "cylinder", "point": [0, 0, 0], "axis": [0, 0, 1], "radius": 4.006, "side": "inner"},
+        "foot": {"type": "plane", "normal": [0, 0, -1], "point": [0, 0, 10]}
+      }
+    },
+    "stud": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "turned", "op": "revolve", "profile": [[0, -5], [1.5, -5], [1.5, 0], [3, 0], [3, 0.65], [2.0, 0.65], [2.0, "$projection"], [0, "$projection"]]},
+        {
+          "id": "socket",
+          "op": "extrude",
+          "profile": [
+            [1.1547005383792517, 0.0],
+            [0.577350269189626, 1.0],
+            [-0.5773502691896256, 1.0000000000000002],
+            [-1.1547005383792517, 1.414100318299876e-16],
+            [-0.5773502691896264, -1.0],
+            [0.577350269189626, -1.0]
+          ],
+          "z": "$floor",
+          "height": 2.8
+        },
+        {"id": "stud", "op": "cut", "left": "turned", "right": "socket"}
+      ],
+      "result": "stud",
+      "parameters": {"projection": 8, "floor": {"op": "sub", "args": ["$projection", 1.5]}}
+    },
+    "grip": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "cylinder", "radius": 16, "origin": [0, 0, 0], "height": 15},
+        {"id": "grip", "op": "cylinder", "radius": 4.5, "origin": [17.5, 0, -1], "height": 17},
+        {
+          "id": "flutes",
+          "op": "pattern",
+          "source": "blank",
+          "mode": "cut",
+          "tool": "grip",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.8660254037844387, 0.49999999999999994, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, 0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.0, 1.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.8660254037844387, 0.49999999999999994, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.8660254037844387, -0.49999999999999994, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.0, -1.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, -0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.8660254037844387, -0.49999999999999994, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        },
+        {
+          "id": "broach",
+          "op": "extrude",
+          "profile": [
+            [6.847374192588962, 0.0],
+            [3.423687096294482, 5.93],
+            [-3.4236870962944796, 5.930000000000001],
+            [-6.847374192588962, 8.385614887518264e-16],
+            [-3.423687096294484, -5.929999999999999],
+            [3.423687096294482, -5.93]
+          ],
+          "z": -1,
+          "height": 17
+        },
+        {"id": "handwheel", "op": "cut", "left": "flutes", "right": "broach"}
+      ],
+      "result": "handwheel"
+    },
+    "geneva": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "plate", "op": "cylinder", "radius": "$rim", "origin": [0, 0, 17], "height": 6},
+        {"id": "hub", "op": "cylinder", "radius": 17, "origin": [0, 0, 23], "height": 4},
+        {"id": "stock", "op": "fuse", "left": "plate", "right": "hub"},
+        {
+          "id": "slot",
+          "op": "extrude",
+          "profile": {"start": [56, "$lo"], "segments": [{"line": [29, "$lo"]}, {"arc": {"through": ["$end", 0], "to": [29, "$half"]}}, {"line": [56, "$half"]}]},
+          "z": 16,
+          "height": 8
+        },
+        {
+          "id": "radial",
+          "op": "pattern",
+          "source": "stock",
+          "mode": "cut",
+          "tool": "slot",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, 0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, -0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        },
+        {"id": "hollow", "op": "cylinder", "radius": "$hollow", "origin": [51.96152422706632, 29.999999999999996, 16], "height": 8},
+        {
+          "id": "recesses",
+          "op": "pattern",
+          "source": "radial",
+          "mode": "cut",
+          "tool": "hollow",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, 0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, -0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        },
+        {"id": "journal", "op": "cylinder", "radius": 4.006, "origin": [0, 0, 16], "height": 12},
+        {"id": "free", "op": "cut", "left": "recesses", "right": "journal"},
+        {"id": "thread", "op": "cylinder", "radius": 1.51, "origin": [11.5, 0, 20.5], "height": 7.5},
+        {
+          "id": "driven",
+          "op": "pattern",
+          "source": "free",
+          "mode": "cut",
+          "tool": "thread",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        }
+      ],
+      "result": "driven",
+      "parameters": {"half": 2.09, "lo": {"op": "neg", "args": ["$half"]}, "end": {"op": "sub", "args": [29, "$half"]}, "rim": 52.7, "hollow": 26.2865},
+      "datums": {
+        "journal": {"type": "cylinder", "point": [0, 0, 0], "axis": [0, 0, 1], "radius": 4.006, "side": "inner"},
+        "foot": {"type": "plane", "normal": [0, 0, -1], "point": [0, 0, 17]},
+        "face": {"type": "plane", "normal": [0, 0, 1], "point": [0, 0, 27]}
+      }
+    },
+    "dish": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "cylinder", "radius": 33, "origin": [0, 0, 0], "height": 5},
+        {"id": "pocket", "op": "cylinder", "radius": "$pocket", "origin": [20.784609690826528, 11.999999999999998, 3.5], "height": 2.5},
+        {
+          "id": "cups",
+          "op": "pattern",
+          "source": "blank",
+          "mode": "cut",
+          "tool": "pocket",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, 0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [0.5000000000000001, -0.8660254037844386, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        },
+        {"id": "axis", "op": "cylinder", "radius": 4.1, "origin": [0, 0, -1], "height": 7},
+        {"id": "centered", "op": "cut", "left": "cups", "right": "axis"},
+        {"id": "passage", "op": "cylinder", "radius": 1.65, "origin": [11.5, 0, -1], "height": 7},
+        {
+          "id": "flange",
+          "op": "pattern",
+          "source": "centered",
+          "mode": "cut",
+          "tool": "passage",
+          "placements": [
+            {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, 0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]},
+            {"origin": [0.0, 0.0, 0.0], "x": [-0.4999999999999998, -0.8660254037844387, 0.0], "z": [0.0, 0.0, 1.0]}
+          ]
+        }
+      ],
+      "result": "flange",
+      "parameters": {"pocket": 6.2},
+      "datums": {"foot": {"type": "plane", "normal": [0, 0, -1], "point": [0, 0, 0]}}
+    }
+  },
+  "instances": [
+    {"id": "stand", "part": "base"},
+    {"id": "in_thrust", "part": "thrust", "frame": {"origin": [-60.0, 0, 9], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {"id": "in_keeper", "part": "retainer", "frame": {"origin": [-60.0, 0, 51.15], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {"id": "in_cap", "part": "cap4", "frame": {"origin": [-60.0, 0, 52.65], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {"id": "out_thrust", "part": "thrust", "frame": {"origin": [0.0, 0, 16], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {"id": "out_keeper", "part": "retainer", "frame": {"origin": [0.0, 0, 32.15], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {"id": "out_cap", "part": "cap4", "frame": {"origin": [0.0, 0, 33.65], "x": [1, 0, 0], "z": [0, 0, 1]}},
+    {
+      "id": "drive",
+      "part": "carrier",
+      "frame": {"origin": [-60.0, -0.0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+      "joint": {"type": "revolute", "axis": [0, 0, 1], "pivot": [-60.0, -0.0, 0], "value": -180, "limits": [-180, 1980]}
+    },
+    {"id": "pin", "part": "stud", "frame": {"origin": [30.0, 0, 16], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "drive"},
+    {"id": "knob", "part": "grip", "frame": {"origin": [0, 0, 36], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "drive"},
+    {
+      "id": "star",
+      "part": "geneva",
+      "joint": {"type": "revolute", "axis": [0, 0, 1], "pivot": [0.0, 0.0, 0], "value": 30, "limits": [-331, 31]},
+      "frame": {"origin": [0.0, 0.0, 0], "x": [1, 0, 0], "z": [0, 0, 1]}
+    },
+    {"id": "tray", "part": "dish", "frame": {"origin": [0, 0, 27], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "star"},
+    {"id": "bolt1", "part": "cap3", "frame": {"origin": [11.5, 0.0, 5], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "tray"},
+    {"id": "bolt2", "part": "cap3", "frame": {"origin": [-5.749999999999997, 9.959292143521045, 5], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "tray"},
+    {"id": "bolt3", "part": "cap3", "frame": {"origin": [-5.750000000000005, -9.959292143521042, 5], "x": [1, 0, 0], "z": [0, 0, 1]}, "parent": "tray"}
+  ]
+}

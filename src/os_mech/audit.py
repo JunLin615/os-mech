@@ -7,6 +7,7 @@ from copy import deepcopy
 from . import engine, model, motion
 from ._pairs import all_pairs
 from .assembly import Assembly
+from .contacts import obligations, parse_contacts
 from .errors import KernelError
 from .planning import _nonnegative, _world, check_tool, plan_assembly
 from .project import AUDIT, instantiate, materialize
@@ -35,7 +36,7 @@ _SCOPE = {
     "manufacturing_variation",
     "loads",
 }
-_MOTION = {"static_pairs", "path_pairs", "assembly_sequence", "mates"}
+_MOTION = {"static_pairs", "path_pairs", "assembly_sequence", "mates", "contacts"}
 
 
 def _entries(doc, key):
@@ -46,23 +47,6 @@ def _entries(doc, key):
         name = model._new_id(row, location, seen)
         seen.add(name)
         yield location, row
-
-
-def _contacts(scene, doc):
-    pairs = {}
-    if "contacts" in doc:
-        for i, entry in enumerate(model._array(doc["contacts"], "contacts")):
-            path = f"contacts[{i}]"
-            obj = model._object(entry, path)
-            model._fields(obj, path, ("left", "right", "reason"))
-            left, right = (model._name(obj[k], f"{path}.{k}") for k in ("left", "right"))
-            if left == right or left not in scene._nodes or right not in scene._nodes:
-                raise model.ModelError("invalid_pair", path, "Expected two distinct instances")
-            pair = tuple(sorted((left, right)))
-            if pair in pairs:
-                raise model.ModelError("duplicate_pair", path, "Contact was already specified")
-            pairs[pair] = model._name(obj["reason"], path + ".reason")
-    return pairs
 
 
 def _screen_settings(doc):
@@ -145,6 +129,8 @@ def _scope(record, verified, sampled):
         return
     if kind == "sampled_walls" or kind == "wall":
         sampled.add("sampled_walls")
+    elif kind == "contacts" and record["station_count"]:
+        sampled.add("contacts")
     elif kind == "mate":
         if record.get("scope") == "support_and_sampled_trim":
             sampled.add("mates")
@@ -171,9 +157,26 @@ def _problem(kind, exc, **fields):
 
 def _assemblies(subject, doc, pose, records):
     minimum = _nonnegative(doc.get("minimum_mm", 0), "minimum_mm")
-    choices = _contacts(subject, doc)
+    choices, required = (
+        parse_contacts(subject, doc["contacts"], audit=True) if "contacts" in doc else ({}, [])
+    )
     budget = motion._count(doc.get("max_pairs", 10000), "max_pairs", 1, 1_000_000)
-    records.append(all_pairs(subject, pose, minimum, choices, budget))
+    static = all_pairs(subject, pose, minimum, choices, budget)
+    records.append(static)
+    if required:
+        if len(required) > budget:
+            records.append(
+                dict(
+                    kind="contacts",
+                    status="unknown",
+                    complete=False,
+                    reason="pair_budget",
+                    pair_count=len(required),
+                    pairs=[],
+                )
+            )
+        else:
+            records.append(obligations(subject, pose, choices, required, static["witnesses"]))
     if "mates" in doc:
         from .mates import check_mate
 

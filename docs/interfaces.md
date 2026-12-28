@@ -23,6 +23,74 @@ toward the axis on an `inner` wall and away on an `outer` wall. Unit vectors are
 literal XYZ triples with length within 10⁻⁹ of one. A design can use parameter
 references in point coordinates and the positive radius.
 
+## Distinguish trims on a common support
+
+Two ears of a fork can share an axis, radius and wall orientation. If the
+first hole spans Z = 0 to 2 mm and the second spans Z = 8 to 10 mm, assign
+one range inside each wall. Two rails on the same plane can likewise be
+named by a point inside each top face. These are design `datums` entries.
+
+```json
+{
+  "lower": {
+    "type": "cylinder", "axis": [0, 0, 1], "point": [0, 0, 0],
+    "radius": 2, "side": "inner", "axial_range_mm": [0.25, 1.75]
+  },
+  "upper": {
+    "type": "cylinder", "axis": [0, 0, 1], "point": [0, 0, 0],
+    "radius": 2, "side": "inner", "axial_range_mm": [8.25, 9.75]
+  },
+  "west": {
+    "type": "plane", "normal": [0, 0, 1], "point": [0, 0, 2],
+    "interior_point_mm": [-3, 0, 2]
+  },
+  "east": {
+    "type": "plane", "normal": [0, 0, 1], "point": [0, 0, 2],
+    "interior_point_mm": [3, 0, 2]
+  }
+}
+```
+
+Both optional fields accept parameter references. Use the part's own
+coordinates before assembly placement. They are valid only in design datums.
+Keep the independent `expect` and `surface_points` criteria below unchanged.
+
+- `axial_range_mm` gives two strictly increasing signed distances from
+  `point` along the specified unit `axis`. Reversing the axis converts
+  `[lo, hi]` to `[-hi, -lo]` for the same band. The engine measures the
+  trimmed face in this axis frame and verifies both extremes with closest
+  points from planes beyond the face. This accounts for oblique end cuts.
+  A common endpoint alone gives no overlap. More than one positive overlap
+  stays `ambiguous`, including walls split around their circumference.
+  A sole candidate must cover the requested interval within 10⁻⁷ mm.
+  Insufficient measurement precision or overlap too small to resolve
+  yields `unknown`. A gap or an uncovered interval yields `not_found`.
+  Axial span alone cannot establish an uninterrupted bore. Check engagement
+  with independent witnesses at the axial and angular positions of interest.
+- `interior_point_mm` gives a separate XYZ position on the plane, within
+  10⁻⁷ mm of the measured support. Its projection must lie strictly inside
+  the trimmed face. An opening excludes that point. A point on a trim
+  boundary yields `unknown`. Multiple matching interiors remain ambiguous.
+
+For a completed query, `trim_measurements` records all analytic matches before
+filtering. Each has `bounds_mm`. Cylinders provide `axial_span_mm` and
+two part-space `axial_endpoints_mm` that realize its limits. Plane records
+bind `plane_distance_mm` and `interior` to the requested `sample_point_mm`.
+A selected plane also records `closest_point_mm` on the finite face.
+These witnesses allow the parent process to check which query the worker
+measured, even for a point inside a face's bounding box but over a hole.
+The `candidates` list contains the
+surviving faces. A selection never depends on the order of the list.
+
+In an assembly audit, a `seats` mate can assign separate planes to its
+world-space `stations_mm`. For example, use
+`"left": {"instance":"tray","station_datums":["west","east"]}` with
+`"right": {"instance":"bar","datum":"sole"}`. Each `land_checks` row gives
+the ordinary mate result at that station. The two names must resolve to
+distinct coplanar trims and each station must project inside both assigned
+faces. See [seating a bridge](guided-motion.md#seat-a-bridge-on-separate-rails)
+for the corresponding path check.
+
 ## Keep the criteria independent
 
 The design identifies the features of interest. The requirements fix their

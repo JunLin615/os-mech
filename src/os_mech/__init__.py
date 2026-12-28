@@ -8,16 +8,19 @@ from .audit import audit
 from .axial import axial_profile
 from .batch import evaluate_batch
 from .cache import FeatureCache
+from .contacts import check_contacts
 from .diagnosis import diagnose, sensitivity
-from .engine import Part, build, capabilities
+from .engine import Part, build, can_allow_contact, capabilities
 from .errors import KernelError
 from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
 from .gauges import check_gauges
 from .impact import change_impact
+from .intervals import analyze_intervals
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
+from .operating import operating_envelope
 from .optimization import optimize
 from .parameters import resolve_parameters
 from .planning import check_group_motion, check_tool, plan_assembly
@@ -29,9 +32,11 @@ from .repair import repair
 from .revisions import Revision, compare, revision
 from .samples import example
 from .sections import material_intervals, section
+from .service import check_service
 from .session import DesignSession, evaluate_series
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
+from .stations import run_stations
 from .tasks import describe_task, guide, isolated_task, run_task
 from .tolerances import tolerance_report
 from .variation import robustness
@@ -61,17 +66,21 @@ __all__ = [
     "Part",
     "Revision",
     "WorkerError",
+    "analyze_intervals",
     "array_frames",
     "audit",
     "axial_profile",
     "body_assembly",
     "build",
+    "can_allow_contact",
     "build_bodies",
     "capabilities",
     "catalog",
     "change_impact",
+    "check_contacts",
     "check_gauges",
     "check_group_motion",
+    "check_service",
     "check_paths",
     "check_tool",
     "compare",
@@ -97,6 +106,7 @@ __all__ = [
     "material_intervals",
     "merge_designs",
     "observe",
+    "operating_envelope",
     "optimize",
     "pick",
     "plan_assembly",
@@ -109,6 +119,7 @@ __all__ = [
     "revision",
     "robustness",
     "rollback",
+    "run_stations",
     "run_task",
     "section",
     "sensitivity",
