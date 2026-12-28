@@ -49,11 +49,12 @@ def material_intervals(part: Part, start: list | tuple, end: list | tuple) -> di
         "start": start,
         "end": end,
         "length_mm": length,
+        "events": [],
     }
     from . import _section
 
     try:
-        intervals = _section.probe(part._shape, start, end, length)
+        intervals = _section.probe(part._shape, start, end, length, record["events"])
     except KernelError as exc:
         return {**record, **_unknown(exc), "intervals": []}
     return {**record, "status": "ok" if intervals else "empty", "intervals": intervals}
