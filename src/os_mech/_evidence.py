@@ -78,6 +78,34 @@ def _interface(item: dict, check: dict, report: dict) -> bool:
     return item == interfaces._face_result(base, actual, distances)
 
 
+def _trim_binding(datum):
+    """Repeat the worker's trim decision without importing Open CASCADE."""
+    selector = datum["selector"]
+    if "axial_range_mm" not in selector and "interior_point_mm" not in selector:
+        return True
+    if datum["status"] == "unknown":
+        return not datum["candidates"] and "error" in datum
+    measurements = datum["trim_measurements"]
+    for record in measurements:
+        if "axial_range_mm" in selector:
+            lo, hi = model._vector(record["axial_span_mm"], "axial_span_mm", {}, 2)
+            if lo >= hi:
+                return False
+        elif (
+            type(record["interior"]) is not bool
+            or model._literal(record["plane_distance_mm"], "plane_distance_mm") < 0
+        ):
+            return False
+    indices = interfaces._trim_indices(selector, measurements)
+    expected = {0: "not_found", 1: "resolved"}.get(len(indices), "ambiguous")
+    return (
+        datum["status"] == expected
+        and [face["bounds_mm"] for face in datum["candidates"]]
+        == [measurements[i]["bounds_mm"] for i in indices]
+        and all(interfaces.matches(face, selector) for face in datum["candidates"])
+    )
+
+
 def consistent(report: dict, design: dict, criteria: dict | None) -> bool:
     """Check identity and measured claims. Geometry is still measured in the child."""
     selectors = design.get("datums", {})
@@ -85,6 +113,8 @@ def consistent(report: dict, design: dict, criteria: dict | None) -> bool:
         k: v["selector"] for k, v in model._object(report.get("datums", {}), "datums").items()
     }
     if actual != selectors:
+        return False
+    if not all(_trim_binding(entry) for entry in report.get("datums", {}).values()):
         return False
     if criteria is None:
         return not report["checks"] and "rules" not in report

@@ -127,6 +127,48 @@ residuals and limits are recorded on the support. The sum of the plane
 departure bounds reduces the reported gap near the installed endpoint.
 Within this residual band the result describes nominal seating only.
 
+## Seat a bridge on separate rails
+
+Use one seat for the pair. In this example the tray has two top faces at
+Z = 2 mm, separated by a slot from X = −1 to 1 mm. The bar's underside is
+a single face at that height. Define the tray's `west` and `east` planes
+with [interior points](interfaces.md#distinguish-trims-on-a-common-support)
+in part coordinates. Then specify the two bearing locations in world coordinates.
+
+```json
+{
+  "moving": ["bar"], "fixed": ["tray"], "approach": [0, 0, 4],
+  "segments": 1, "refine": 2, "proof": "straight",
+  "seats": [{
+    "id": "bridge",
+    "moving": {"instance": "bar", "datum": "sole"},
+    "fixed": {"instance": "tray", "station_datums": ["west", "east"]},
+    "stations_mm": [[-2, -1, 2], [2, 1, 2]]
+  }]
+}
+```
+
+Each endpoint takes either `datum` for all stations or `station_datums`
+with one name per station in order. A list must use at least two different
+names. Repeat a name for additional stations on the same face. Either or
+both endpoints can use a list. This form also works with the default global
+support check and with `"direction": "removal"`.
+
+With explicit assignments every name on both ends must bind uniquely
+before the station tests. The single-face ambiguity rule above is disabled.
+Distinct names on one side must identify distinct coplanar faces. Two labels
+on a merged face fail. All stations must lie strictly inside their assigned
+trims on both sides. A missing rail, a station in the slot or an edge-only
+contact cannot establish the seat.
+
+Read `seat.mate.land_checks` in station order and
+`seat.support.fixed.lands` or `seat.support.moving.lands` by name.
+`station_indices` are zero-based. Every selected face must meet the support
+conditions. The straight proof takes the largest plane departure on each
+side and still examines **all** opposing faces, including any lip above the
+rails. The global proof requires every selected plane and its datum anchor
+to coincide exactly with the corresponding whole-body support.
+
 ## Locate a blockage
 
 `travel_mm` is the full stroke. `path.intervals` records the complete directed
