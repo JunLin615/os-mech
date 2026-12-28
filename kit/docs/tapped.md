@@ -46,8 +46,10 @@ Supply one `seat_radii_mm` value per adjacent pair in this order. For a washer
 and cover the three radii address the head against the washer, washer against
 the cover and cover against the receiver. The bearing radius can change between
 interfaces. Both faces of each intermediate layer must be planar at consistent
-entry and exit stations across its two bearing rings. The tapped face may stand
-above the final shoulder. The measured bore entry controls engagement.
+entry and exit stations across its two bearing rings. For each layer, the
+reported entry and exit spreads include both rings at all four azimuths.
+Inconsistent or incomplete samples leave the layer thickness null. The tapped
+face may stand above the final shoulder. The measured bore entry controls engagement.
 
 Each pair must contact at this pose. Four directed lines on each bearing radius
 measure signed local gaps. Check `seats[].samples`, `layers` and the raw
@@ -92,6 +94,14 @@ unresolved. Review the actual geometry before choosing another radius.
   and floor gauges are inset from the wall by `bottom.passage_inset_mm`,
   at most 0.001 mm, to avoid tangency. The blind passage stops this far
   short of the measured floor.
+
+Window intersections and limits use exact fractions of the round-trip decimal
+values. Read `effective_mm` directly, since subtracting two rounded output
+stations can change the last digits of a short overlap. A minimum larger than
+either declared usable length always fails. The axial probe and local bounds
+cross-check the tip and flat floor. A common rigid pose cancels before measuring
+the local lands. An oblique projection too near a limit or a positive overlap
+below station resolution stays unknown.
 
 ## Tool path and reference shape
 

@@ -28,6 +28,11 @@ from .holes import recipe_id
 from .threads import thread_pair
 
 
+def _mm(value):
+    """Compare limits on their round-trip decimal values before converting results."""
+    return Fraction(str(value))
+
+
 def _ids(scene, screw, layers, receiver):
     if type(layers) not in (list, tuple):
         invalid("layers", "Expected an ordered list of installed occurrences", "invalid_type")
@@ -52,7 +57,9 @@ def _shank(stack, major):
         return {**land, "status": "unknown", "reason": "unresolved_tip", "tip_mm": None}
     if not spans:
         return {**land, "status": "fail", "reason": "missing_core", "tip_mm": None}
-    tip = spans[-1][1]
+    axis_tip = spans[-1][1]
+    tip = stack.tip_bound if abs(stack.tip_bound - axis_tip) <= stack.roundoff else axis_tip
+    land["axis_tip_mm"] = axis_tip
     land["tip_mm"] = tip
     if land["status"] == "pass":
         if tip < land["end_mm"] - stack.roundoff:
@@ -68,9 +75,9 @@ def _bore(stack, major, maximum, wall):
     if land["status"] == "pass":
         start, end, radius = land["start_mm"], land["end_mm"], land["radius_mm"]
         # Preserve equality at a specified radial limit such as 2.02 - 2 = .02.
-        gap = Fraction(str(radius)) - Fraction(str(major)) / 2
+        gap = _mm(radius) - _mm(major) / 2
         land.update(radial_gap_mm=float(gap), maximum_radial_gap_mm=maximum)
-        if gap <= 0 or gap > Fraction(str(maximum)):
+        if gap <= 0 or gap > _mm(maximum):
             land.update(status="fail", reason="bore_clearance")
         stack.region(key, "wall", radius, radius + wall, start, end)
     return land
@@ -92,10 +99,24 @@ def _bottom(stack, shank, bore, end, minimum):
     if end == "blind":
         if not rows:
             return dict(**result, status="fail", reason="no_floor")
-        floor = rows[0][0]
-        gap = floor - tip
-        result.update(floor_mm=floor, clearance_mm=gap)
-        if gap <= 0 or gap < minimum:
+        # For a flat floor two independent observations must agree. Prefer
+        # the local cylindrical boundary to a world-space round trip.
+        axis_floor = rows[0][0]
+        coincident = bore["status"] == "pass" and abs(axis_floor - bore["end_mm"]) <= stack.roundoff
+        floor = bore["end_mm"] if coincident else axis_floor
+        gap = _mm(floor) - _mm(tip)
+        margin = gap - _mm(minimum)
+        error = stack.projection_error if coincident else 2 * stack.roundoff
+        result.update(
+            axis_floor_mm=axis_floor,
+            floor_mm=floor,
+            clearance_mm=float(gap),
+            margin_mm=float(margin),
+            projection_error_mm=error,
+        )
+        if error and abs(margin) <= _mm(error):
+            return dict(**result, status="unknown", reason="unresolved_bottom_clearance")
+        if gap <= 0 or margin < 0:
             return dict(
                 **result, status="fail", reason="bottomed" if gap <= 0 else "bottom_clearance"
             )
@@ -106,7 +127,7 @@ def _bottom(stack, shank, bore, end, minimum):
     radius = bore["radius_mm"]
     inset = min(0.001, radius / 10, bore["length_mm"] / 10)
     if end == "blind":
-        if abs(floor - bore["end_mm"]) > stack.roundoff:
+        if not coincident:
             return dict(**result, status="unknown", reason="nonflat_or_interrupted_bore")
         depth = min(0.1, (rows[0][1] - floor) / 4)
         if depth <= 1e-6:
@@ -114,13 +135,13 @@ def _bottom(stack, shank, bore, end, minimum):
         stack.region(key, "floor", 0, radius - inset, floor, floor + depth)
         stop = floor - inset
     else:
-        result["projection_mm"] = tip - bore["end_mm"]
+        result["projection_mm"] = float(_mm(tip) - _mm(bore["end_mm"]))
         stop = stack.high
     stack.region(key, "passage", 0, radius - inset, stack.low, stop, "keep_empty")
     return dict(**result, status="pass", reason="measured_end", passage_inset_mm=inset)
 
 
-def _engagement(shank, bore, depth, start, length, minimum):
+def _engagement(stack, shank, bore, depth, start, length, minimum):
     result = dict(
         minimum_mm=minimum,
         thread_depth_mm=depth,
@@ -128,32 +149,58 @@ def _engagement(shank, bore, depth, start, length, minimum):
         external_length_mm=length,
         effective_mm=None,
     )
+    exceeds_declared = minimum > depth or (length is not None and minimum > length)
     if shank["status"] != "pass" or bore["status"] != "pass":
+        if exceeds_declared:
+            return dict(
+                **result,
+                status="fail",
+                reasons=["insufficient_engagement"],
+                unresolved=["unverified_cylinders"],
+            )
         return dict(**result, status="unknown", reason="unverified_cylinders")
     # Limit both caller windows by actual continuous geometry. No assumption
     # that the final clamped layer and the tapped face share a plane.
-    entry = bore["start_mm"]
+    # Use exact arithmetic throughout the intersection. Subtracting two
+    # rounded endpoints can spuriously enlarge a short declared window.
+    entry, bottom = _mm(bore["start_mm"]), _mm(bore["end_mm"])
+    first, last = _mm(shank["start_mm"]), _mm(shank["end_mm"])
+    start, depth, minimum = map(_mm, (start, depth, minimum))
+    reasons = []
+    unresolved = []
+    error = _mm(stack.projection_error)
+    if length is not None:
+        length = _mm(length)
+        spare = last - first - length
+        if error and abs(spare) <= error:
+            unresolved.append("shank_extent")
+        elif spare < 0:
+            reasons.append("external_length_exceeds_shank")
+        first = max(first, last - length)
+    spare = bottom - entry - start - depth
+    if error and abs(spare) <= error:
+        unresolved.append("bore_extent")
+    elif spare < 0:
+        reasons.append("thread_depth_exceeds_bore")
     tap_start = entry + start
-    tap_end = min(tap_start + depth, bore["end_mm"])
-    last = shank["end_mm"]
-    first = shank["start_mm"] if length is None else max(shank["start_mm"], last - length)
+    tap_end = min(tap_start + depth, bottom)
     low, high = max(first, tap_start), min(last, tap_end)
     overlap = max(0, high - low)
     result.update(
-        external_mm=[first, last],
-        internal_mm=[tap_start, tap_end] if tap_end > tap_start else [],
-        overlap_mm=[low, high] if overlap else [],
-        effective_mm=overlap,
-        margin_mm=overlap - minimum,
+        external_mm=[float(first), float(last)],
+        internal_mm=[float(tap_start), float(tap_end)] if tap_end > tap_start else [],
+        overlap_mm=[float(low), float(high)] if overlap else [],
+        effective_mm=float(overlap),
+        margin_mm=float(overlap - minimum),
+        projection_error_mm=float(error),
     )
-    reasons = []
-    if length is not None and length > shank["length_mm"]:
-        reasons.append("external_length_exceeds_shank")
-    if start + depth > bore["length_mm"]:
-        reasons.append("thread_depth_exceeds_bore")
-    if overlap < minimum:
+    # Known limits take precedence even if an endpoint is below resolution.
+    if exceeds_declared or overlap + error < minimum:
         reasons.append("insufficient_engagement")
-    return dict(**result, status="fail" if reasons else "pass", reasons=reasons)
+    elif (error and abs(overlap - minimum) <= error) or (0 < overlap <= _mm(stack.roundoff)):
+        unresolved.append("overlap_resolution")
+    verdict = "fail" if reasons else "unknown" if unresolved else "pass"
+    return dict(**result, status=verdict, reasons=reasons, unresolved=unresolved)
 
 
 def _shaft_clearance(stack, shank):
@@ -330,7 +377,7 @@ def tapped_joint(
     _confirm(shank, proofs, "core", "shaft_limit")
     _confirm(bore, proofs, "wall")
     _confirm(bottom, proofs, "passage", *(["floor"] if end == "blind" else []))
-    engagement = _engagement(shank, bore, depth, start, length, required)
+    engagement = _engagement(stack, shank, bore, depth, start, length, required)
     passage = _shaft_clearance(stack, shank)
     checks = [
         callout,

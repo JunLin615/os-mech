@@ -19,6 +19,10 @@ def _station(frame, point):
     return math.fsum((a - b) * d for a, b, d in zip(frame.origin, point, frame.z, strict=True))
 
 
+def _spread(values):
+    return max(values) - min(values) if values else None
+
+
 def _cylinder(face, frame):
     """Recover the directed range from the tight face box, independent of its area.
 
@@ -93,10 +97,17 @@ class Stack:
         self.frame = frames[ids[0]].compose(local)
         self.parts = {key: scene.parts[scene.instances[key]["part"]] for key in ids}
         self.inspect = {key: part.inspect() for key, part in self.parts.items()}
-        self.local = {key: frames[key].inverse().compose(self.frame) for key in ids}
-        self.local[ids[0]] = local
+        # Identical placements cancel exactly. Composing an oblique frame
+        # and its inverse can otherwise shift the bore by a few ulps.
+        self.local = {
+            key: local
+            if frames[key] == frames[ids[0]]
+            else frames[key].inverse().compose(self.frame)
+            for key in ids
+        }
         self.regions = {key: [] for key in ids}
         self.low, self.high, self.extent = -1.0, 1.0, 0.0
+        self.tip_bound = -math.inf
         for key in ids:
             bounds = self.inspect[key]["bounds_mm"]
             inv = self.local[key].inverse()
@@ -105,9 +116,14 @@ class Stack:
                 self.low = min(self.low, -z - 1)
                 self.high = max(self.high, -z + 1)
                 if key == ids[0]:
+                    self.tip_bound = max(self.tip_bound, -z)
                     self.extent = max(self.extent, math.hypot(x, y) + 1)
         scale = max(abs(self.low), abs(self.high), *map(abs, self.frame.origin))
         self.roundoff = 128 * math.ulp(scale)
+        # A cardinal local axis gives a direct axial face bound. An oblique
+        # projection needs an error budget for each end of a measured span.
+        direct = all(sum(v != 0 for v in self.local[key].z) == 1 for key in (ids[0], ids[-1]))
+        self.projection_error = 0.0 if direct else 2 * self.roundoff
 
     def region(self, key, label, r1, r2, start, end, kind="keep_material"):
         body = tube(r1, r2, -end, -start, frame=self.local[key])
@@ -200,11 +216,16 @@ class Stack:
         pairs = [dict(left=a, right=b, reason="required bearing") for a, b in pairwise(self.ids)]
         contacts = check_contacts(self.scene, pairs, positions=self.pose)
         rows = []
-        layers = []
-        previous = None
+        previous = [None] * 4
         for i, (pair, radius) in enumerate(zip(contacts["pairs"], radii, strict=True)):
             a, b = pair["left"], pair["right"]
-            samples = [self._seat(line, a, b, previous) for line in self.samples[radius]]
+            # Retain the preceding layer span at this same azimuth. Opposing
+            # high and low spots can have a perfectly nominal mean thickness.
+            samples = [
+                self._seat(line, a, b, prior)
+                for line, prior in zip(self.samples[radius], previous, strict=True)
+            ]
+            previous = [(s["entry_mm"], s["back_mm"]) if "gap_mm" in s else None for s in samples]
             row = dict(
                 left=a,
                 right=b,
@@ -227,7 +248,7 @@ class Stack:
                     maximum_gap_mm=max(s["gap_mm"] for s in samples),
                 )
                 # All points must witness one planar bearing at a common height.
-                spread = max(abs(s["exit_mm"] - position) for s in samples)
+                spread = max(_spread([s[k] for s in samples]) for k in ("exit_mm", "entry_mm"))
                 if spread > self.roundoff:
                     row.update(
                         status="fail" if spread > _GUARD or row["status"] == "fail" else "unknown",
@@ -254,17 +275,45 @@ class Stack:
                             start,
                             start + depth,
                         )
-                previous = (start, end)
-                if b != self.ids[-1]:
-                    layers.append(
-                        dict(instance=b, entry_mm=start, exit_mm=end, thickness_mm=end - start)
-                    )
-            else:
-                previous = None
-                if b != self.ids[-1]:
-                    layers.append(dict(instance=b, entry_mm=None, exit_mm=None, thickness_mm=None))
             rows.append(row)
+        layers = [self._layer(first, second) for first, second in pairwise(rows)]
         return rows, layers
+
+    def _layer(self, first, second):
+        # Both boundaries of an intermediate part must agree across both
+        # rings, even if each ring separately lies on a plane.
+        def readings(near, far):
+            return [
+                s[k] for row, k in ((first, near), (second, far)) for s in row["samples"] if k in s
+            ]
+
+        front = readings("entry_mm", "front_mm")
+        back = readings("back_mm", "exit_mm")
+        layer = dict(
+            instance=first["right"],
+            entry_mm=None,
+            exit_mm=None,
+            thickness_mm=None,
+            entry_spread_mm=_spread(front),
+            exit_spread_mm=_spread(back),
+        )
+        spread = max(layer["entry_spread_mm"] or 0, layer["exit_spread_mm"] or 0)
+        complete = len(front) == len(back) == len(first["samples"]) + len(second["samples"])
+        if spread > self.roundoff or not complete:
+            verdict = "fail" if spread > _GUARD else "unknown"
+            reason = "uneven_layer" if spread > self.roundoff else "unresolved_layer"
+            if first["status"] == "pass" or (verdict == "fail" and first["status"] == "unknown"):
+                first.update(status=verdict, reason=reason)
+            return dict(**layer, status=verdict, reason=reason)
+        entry = math.fsum(front) / len(front)
+        exit_ = math.fsum(back) / len(back)
+        return {
+            **layer,
+            "status": "pass",
+            "entry_mm": entry,
+            "exit_mm": exit_,
+            "thickness_mm": exit_ - entry,
+        }
 
     def _seat(self, line, a, b, previous):
         left, right = self.spans(line, a), self.spans(line, b)
