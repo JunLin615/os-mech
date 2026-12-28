@@ -62,10 +62,20 @@ its effect on the centre distance is below one floating-point step.
 For other shapes the recheck retains the actual vertex, edge or face
 on each original shell. `envelope_gap_mm` can expose separation of
 their enclosing volumes even with a distant protrusion on the same part.
-`witness_gap_mm` checks the selected points against the original round
-rims, cylinders and spheres or checks the point separation directly.
-An inconsistent witness leaves the opening unresolved. Overlapping
-envelopes alone cannot establish contact or interference.
+`witness_gap_mm` checks round rims, cylinders and spheres at those
+features. For parallel circular supports, the recheck accounts for
+separation outside the rim and clearance inside the bore. It combines
+the radial gap with the axial gap before rounding the distance. This
+also applies at a vertex on a circular seam. For example, radial and
+axial openings of 0.125 and 0.09375 mm give a distance of 0.15625 mm.
+
+A point near an endpoint can be a poor choice of witness. The engine
+can also check a full circle against the interior of an adjacent line
+segment or a ball against the interior of a trimmed plane. A projection
+outside the segment or into a hole provides no evidence. If the opening
+cannot be confirmed, it stays unresolved. Overlapping envelopes alone
+cannot establish contact or interference.
+
 `proximity.relative_check` also accounts for the required opening when it
 is close to its limit. A conflicting or unresolved recheck keeps the pair
 from passing, including when the request has no patches. Use the pair or

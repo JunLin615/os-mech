@@ -765,3 +765,20 @@ def test_cli_discovery_and_status_codes(capsys, monkeypatch):
         data = loads(capsys.readouterr().out)
         if code != 2:
             assert data["request_id"].startswith("sha256:")
+
+
+@pytest.mark.parametrize("part", ["washer", "plate"])
+def test_translation_preserves_a_seated_rim_even_with_different_bore_sizes(part):
+    request = kit.example("tapped_joint")
+    args = request["args"]
+    if part == "washer":
+        profile = _part(args, part)["features"][0]["profile"]
+        profile[0][0] = profile[-1][0] = 2.4
+    else:
+        _part(args, part)["features"][1]["radius"] = 2.4
+    for x in (0, 17000):
+        for instance in args["assembly"]["instances"]:
+            instance["frame"] = _pose(x=x)
+        result = kit.run(request)
+        assert result["status"] == "pass"
+        assert all(s["status"] == "pass" for s in result["seats"])

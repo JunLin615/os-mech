@@ -708,6 +708,9 @@ def test_diagonal_stop_checks_the_opening_before_rounding(kind, radius, offset, 
     rule = dict(left="b", right="a", required=True, maximum_gap_mm=limit, reason="corner")
     if limit:
         assert scene.check_contacts([rule])["status"] == "pass"
+    if kind in ("drilled", "tube_tab") and limit:
+        # Travel toward the interior of the face remains on the same land.
+        assert scene.check_contacts([rule], positions={"b": -offset})["status"] == "pass"
     assert math.hypot(radius + limit, offset) == radius + limit
     assert (radius + Fraction(limit)) ** 2 + Fraction(offset) ** 2 > (
         radius + Fraction(limit or 1e-12)
