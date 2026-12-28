@@ -67,5 +67,8 @@ jobs:
       - run: uv run --no-sync pytest -q kit/tests
       - name: Replay original geometry and checks
         run: uv run --no-sync python benchmarks/replay.py
+      - name: Replay the seven mechanical designs and their negative controls
+        if: matrix.os == 'ubuntu-latest'
+        run: uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam
       - name: Exercise core alone, then the matching kit outside the checkout
         run: uv run --no-sync python .github/scripts/smoke_wheel.py

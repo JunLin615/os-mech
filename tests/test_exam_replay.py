@@ -19,6 +19,35 @@ def brief(name):
     return (json.dumps(TASKS[name], ensure_ascii=False, indent=2) + "\n").encode()
 
 
+def test_text_budget_is_bound_to_published_artifacts_and_distinct_from_inference():
+    meter = runpy.run_path(str(EXAM / "text_budget.py"))
+    report = json.loads((EXAM / "text_sizes.json").read_bytes())
+    assert report["reported_inference_usage"] is None
+    assert report["cases"].keys() == TASKS.keys()
+    for key in meter["FILES"]:
+        assert report["artifact_token_totals"][key] == sum(
+            row[key]["tokens"] for row in report["cases"].values()
+        )
+        for name, row in report["cases"].items():
+            raw = (
+                brief(name)
+                if key == "brief.json"
+                else (EXAM / "submissions" / name / key).read_bytes()
+            )
+            assert sha256(raw).hexdigest() == row[key]["sha256"]
+            assert len(raw) == row[key]["bytes"]
+    log = {name: {"input_tokens": 7, "output_tokens": 5} for name in TASKS}
+    assert meter["_usage"](log, TASKS)["totals"] == {"input_tokens": 49, "output_tokens": 35}
+    assert meter["_usage"](None, TASKS) is None
+    for broken in [
+        {},
+        {**log, "step-rework": dict(input_tokens=-1, output_tokens=0)},
+        {**log, "tilt-cell": dict(input_tokens=True, output_tokens=0)},
+    ]:
+        with pytest.raises(ValueError):
+            meter["_usage"](broken, TASKS)
+
+
 def test_original_records_and_published_scripts():
     assert len(HISTORY) == 7 and HISTORY.keys() == TASKS.keys()
     assert {p.parent.name for p in (EXAM / "submissions").glob("*/solve.py")} == TASKS.keys()

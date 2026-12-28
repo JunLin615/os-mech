@@ -40,6 +40,22 @@ Only then does it install the matching kit, read its bundled skill and check a
 fastener stack and a blocked machining operation.
 It needs package access or a warm uv cache and leaves no release artifacts.
 
+The Linux 3.11 flight also rebuilds the [seven archived submissions](../benchmarks/agent_exam/README.md).
+For local replay use a fresh output path and check both the nominal bodies and
+the associated defective controls. The geometry grader uses a separate OCCT
+implementation of the checks and shares the underlying kernel. Replaying archived
+solutions measures reproducibility. A fresh blind trial must issue only the requested
+brief and stock to each author.
+
+```sh
+uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam-flight
+uv run --no-sync python -I -B examples/double_gauss/baffle.py --out out/baffle-flight
+```
+
+The [traced baffle](../examples/double_gauss/README.md) should clear 33 rays at
+7 mm radius and clip six at 6 mm. The smallest radius on the 0.01 mm grid for a
+0.25 mm radial margin should be 6.85 mm. Inspect the STEP replay separately.
+
 ## Check the result independently
 
 Have a reviewer derive the expected values from the [plate](../examples/plate.json) and

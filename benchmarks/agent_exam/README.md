@@ -81,6 +81,29 @@ byte counts refer to the first complete build. `published_solver_sha256` pins th
 reviewed source here. Publication changes include import ordering, formatting,
 explicit default `zip` behavior and removal of an unused loop binding.
 
+## Measure context and inference separately
+
+[Text sizes](text_sizes.json) count each published UTF-8 artifact independently
+with `o200k_base`. Across the seven cases the briefs use 2,952 tokens, the
+published Python files 28,211 and the design notes 7,720. These figures estimate
+the cost of reading the saved text. They exclude the STEP stock, prompts, tool
+traffic, retries, hidden reasoning and model output outside those files. Actual
+inference usage for the original trials is unavailable and remains `null`.
+
+Recompute with a separate environment. The optional tokenizer may download its
+vocabulary on first use. Neither the engine nor the grader imports it.
+
+```sh
+uv run --no-project --with tiktoken==0.14.0 python -I -B benchmarks/agent_exam/text_budget.py
+```
+
+For a new measured run use `--submissions DIRECTORY --usage FILE --out NEW_FILE`.
+The directory must contain the seven case subdirectories with `solve.py` and
+`SOLUTION.md`. The usage JSON maps each case ID to measured integer
+`input_tokens` and `output_tokens` from the caller, including retries. Keep
+model, cache and accounting policy with the source log. The tool requires a
+complete log before summing it. Artifact counts have no effect on grading.
+
 ## Issue a blind assignment
 
 Use a clean checkout and a Python environment with this project installed. The following
