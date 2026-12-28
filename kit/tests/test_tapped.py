@@ -172,6 +172,33 @@ def test_equal_clearance_and_engagement_survive_rigid_rotation(args, angle):
 
 
 @pytest.mark.parametrize(
+    ("z", "angle", "offset"),
+    [
+        (0, 0, 1e-10),
+        (17_000, 0, 1e-10),
+        (17_000, 0, -1e-10),
+        (17_000, 28, 0),
+        (17_000, 28, 1e-10),
+        (100_000, 0, 0),
+        (100_000, 0, 1e-9),
+        (100_000, 0, 1e-12),  # Less than half an ulp of the world origin.
+    ],
+)
+def test_world_translation_cannot_hide_a_wrong_head_station(args, z, angle, offset):
+    for instance in args["assembly"]["instances"]:
+        instance["frame"] = Frame.axis_angle((1, 2, 3), angle, origin=(0, 0, z)).to_dict()
+    args.update(frame=_pose(offset), minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    result = kit.tapped_joint(**args)
+    seat = result["seats"][0]
+    assert seat["contact"]["status"] == "pass"
+    assert result["bottom"]["status"] == result["engagement"]["status"] == "pass"
+    assert result["status"] == seat["status"] == ("unknown" if offset else "pass")
+    for sample in seat["samples"]:
+        assert sample["exit_mm"] == pytest.approx(offset, abs=1e-14)
+        assert sample["reason"] == ("wrong_station" if offset else "bearing")
+
+
+@pytest.mark.parametrize(
     ("shift", "floor", "depth", "gap"), [(100, 12.3, 8.3, 0.3), (150, 12.2, 8.2, 0.2)]
 )
 def test_rebased_cylinders_preserve_exact_and_next_limits(args, shift, floor, depth, gap):

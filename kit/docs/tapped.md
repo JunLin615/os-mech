@@ -56,7 +56,10 @@ measure signed local gaps. Check `seats[].samples`, `layers` and the raw
 `intervals` report for entry, exit, per-instance issues and segment identities.
 Stations use distances along the measurement line relative to the installed
 under-head plane. A fixture moving every part together leaves the relative
-stations unchanged. Two separate placements can report the same rounded
+stations unchanged. Station comparisons use the local measurement span.
+Moving the assembly farther from the world origin cannot increase the
+accepted station error. If the probe coordinates lose too much precision,
+the bearing remains unresolved. Two separate placements can report the same rounded
 world origin yet leave a small seat gap. A seat can remain unknown even when
 the thread engagement and bottom clearance both pass.
 
