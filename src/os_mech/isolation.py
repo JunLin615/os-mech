@@ -10,7 +10,7 @@ import time
 import weakref
 from contextlib import suppress
 
-from . import model
+from . import engine, model
 from .errors import KernelError
 
 
@@ -48,6 +48,28 @@ def _encode(request: dict) -> bytes:
         raise
     except (ValueError, RecursionError) as exc:
         raise model.ModelError("invalid_json", "$", "Could not serialize candidate") from exc
+
+
+def _matches_input(report: dict, stats: dict, request: dict) -> bool:
+    """Recompute input identities without loading the native backend in the parent."""
+    try:
+        resolved = model.resolve(request["design"], request["overrides"])
+        criteria = request["requirements"]
+        expected = (
+            engine._identity(model.resolve_requirements(criteria)) if criteria is not None else None
+        )
+    except model.ModelError:
+        return False
+    names = [f["id"] for f in resolved["features"]]
+    reused = set(stats["reused"])
+    return (
+        report["versions"] == engine._versions()
+        and report["design_id"] == engine._identity(resolved)
+        and report["requirements_id"] == expected
+        and report["parameters"] == resolved["parameters"]
+        and stats["reused"] == [name for name in names if name in reused]
+        and stats["built"] == [name for name in names if name not in reused]
+    )
 
 
 def _valid_result(report, stats, request: dict, limit: int) -> bool:
@@ -95,6 +117,8 @@ def _valid_result(report, stats, request: dict, limit: int) -> bool:
             type(stats[key]) is list and all(type(name) is str for name in stats[key])
             for key in ("built", "reused")
         )
+        and (limit > 0 or not stats["reused"])
+        and _matches_input(report, stats, request)
     )
 
 

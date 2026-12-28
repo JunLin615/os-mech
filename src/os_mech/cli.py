@@ -44,7 +44,7 @@ def _overrides(items: list[str], option: str = "--set") -> dict:
     return values
 
 
-def _run(argv: list[str] | None) -> dict:
+def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("capabilities", help="List operations, units and versions")
@@ -56,7 +56,39 @@ def _run(argv: list[str] | None) -> dict:
     assembly = actions.add_parser(
         "assembly", help="Place an assembly and check motion", allow_abbrev=False
     )
-    assembly.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
+    batch = actions.add_parser("batch", help="Evaluate parameter candidates", allow_abbrev=False)
+    batch.add_argument(
+        "--in-process", action="store_true", help="Run in this process without a watchdog"
+    )
+    capacity = batch.add_mutually_exclusive_group()
+    capacity.add_argument("--max-features", type=int, action=_Once, help="Retained feature count")
+    capacity.add_argument("--cold", action="store_true", help="Rebuild each candidate from scratch")
+    batch.add_argument(
+        "--timeout-s", type=float, action=_Once, help="Deadline per isolated candidate"
+    )
+    batch.add_argument(
+        "--max-output-bytes", type=int, action=_Once, help="Worker reply budget per candidate"
+    )
+    observe = actions.add_parser(
+        "observe", help="Tessellate a part or assembly pose", allow_abbrev=False
+    )
+    observe.add_argument("--deflection-mm", type=float, action=_Once)
+    observe.add_argument("--angle-deg", type=float, action=_Once)
+    observe.add_argument(
+        "--out", type=Path, action=_Once, help="Write a new packet file and return a summary"
+    )
+    pick = actions.add_parser(
+        "pick", help="Requery a mesh location on exact geometry", allow_abbrev=False
+    )
+    pick.add_argument("--instance", action=_Once, help="Instance ID for assembly picks")
+    pick.add_argument(
+        "--triangle", action=_Once, required=True, type=int, help="Zero-based triangle index"
+    )
+    pick.add_argument(
+        "--weights", action=_Once, nargs=3, type=float, required=True, metavar=("A", "B", "C")
+    )
+    for command in (assembly, observe, pick):
+        command.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
     section = actions.add_parser("section", help="Cut a part with a plane", allow_abbrev=False)
     plane = section.add_mutually_exclusive_group(required=True)
     plane.add_argument("--z", action=_Once, type=float, help="Plane parallel to XY, at Z in mm")
@@ -67,11 +99,13 @@ def _run(argv: list[str] | None) -> dict:
         probe.add_argument(
             option, nargs=3, action=_Once, required=True, type=float, metavar=("X", "Y", "Z")
         )
-    for command in (run, inspect, diff, assembly, section, probe):
+    for command in (run, inspect, diff, assembly, section, probe, batch, observe, pick):
         command.add_argument("design", help="Design JSON file, or - for stdin")
-    for command in (run, inspect, diff, section, probe):
+    batch.add_argument("candidates", help="Candidate batch JSON file, or - for stdin")
+    pick.add_argument("packet", help="Observation JSON file, or - for stdin")
+    for command in (run, inspect, diff, section, probe, observe, pick):
         command.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
-    for command in (run, diff, assembly):
+    for command in (run, diff, assembly, batch):
         command.add_argument(
             "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
         )
@@ -80,14 +114,80 @@ def _run(argv: list[str] | None) -> dict:
         command.add_argument(
             "--step", action=_Once, type=Path, help="Write built geometry to a new STEP file"
         )
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def _observation(args, design) -> dict:
+    from . import Assembly, observe, pick
+
+    if design.get("schema") == "os-mech/assembly/1":
+        if args.set:
+            raise _UsageError("Use --position to change an assembly pose")
+        subject, pose = Assembly(design), _overrides(args.position, "--position")
+    else:
+        if args.position:
+            raise _UsageError("A part has no joints. Use --set to change a part parameter")
+        subject, pose = build(design, overrides=_overrides(args.set)), None
+    if args.action == "pick":
+        return pick(
+            subject,
+            _read(args.packet),
+            instance=args.instance,
+            triangle=args.triangle,
+            weights=args.weights,
+            positions=pose,
+        )
+    controls = {
+        k: getattr(args, k) for k in ("deflection_mm", "angle_deg") if getattr(args, k) is not None
+    }
+    packet = observe(subject, positions=pose, **controls)
+    if args.out is None:
+        return packet
+    with args.out.open("x", encoding="utf-8") as stream:
+        json.dump(packet, stream, allow_nan=False, separators=(",", ":"))
+    return {
+        **packet,
+        "schema": "os-mech/observation-summary/1",
+        "status": "ok",
+        "path": str(args.out),
+        "instances": [
+            {
+                "id": item["id"],
+                "design_id": item["design_id"],
+                "faces": len(item["faces"]),
+                "vertices": len(item["vertices_mm"]),
+                "triangles": len(item["triangles"]),
+            }
+            for item in packet["instances"]
+        ],
+    }
+
+
+def _run(argv: list[str] | None) -> dict:
+    args = _parse(argv)
     if args.action == "capabilities":
         return capabilities()
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
-    if [args.design, req_path, after_path, getattr(args, "plane", None)].count("-") > 1:
+    inputs = ("design", "requirements", "after", "plane", "candidates", "packet")
+    if sum(getattr(args, k, None) == "-" for k in inputs) > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
     requirements = _read(req_path) if req_path is not None else None
+    if args.action == "batch":
+        from . import evaluate_batch
+
+        capacity = 256 if args.max_features is None else args.max_features
+        return evaluate_batch(
+            design,
+            _read(args.candidates),
+            requirements=requirements,
+            isolated=not args.in_process,
+            max_features=0 if args.cold else capacity,
+            timeout_s=args.timeout_s,
+            max_output_bytes=args.max_output_bytes,
+        )
+    if args.action in ("observe", "pick"):
+        return _observation(args, design)
     if args.action == "assembly":
         from .assembly import Assembly
 

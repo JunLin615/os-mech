@@ -25,6 +25,8 @@ def test_capabilities_does_not_need_a_design():
     info = call("capabilities")
     assert info["operations"]["cut"] == ["left", "right"]
     assert info["units"] == "mm"
+    assert info["batch"]["defaults"]["isolated"]
+    assert info["observation"]["pick"] == "os-mech/pick/1"
 
 
 def test_step_does_not_pollute_stdout_or_replace_an_existing_file(tmp_path):
@@ -118,4 +120,77 @@ def test_probe_plane_and_independent_rule_pack():
     ],
 )
 def test_ambiguous_query_is_rejected(args):
+    assert call(*args, code=2)["status"] == "error"
+
+
+def test_batch_cli_respects_cold_flag_and_independent_rows():
+    candidates = (EXAMPLES / "bores.json").read_bytes()
+    args = ("batch", PLATE, "-", "--requirements", SHAFT)
+    warm = call(*args, stdin=candidates, code=1)
+    cold = call(*args, "--cold", "--in-process", stdin=candidates, code=1)
+    assert warm["execution"]["isolated"] is True
+    assert not cold["execution"]["isolated"] and cold["execution"]["max_features"] == 0
+    for a, b in zip(warm["results"], cold["results"], strict=True):
+        assert a.get("report") == b.get("report")
+        assert a.get("error") == b.get("error")
+    tiny = call(
+        *args,
+        "--max-output-bytes",
+        "16",
+        stdin=b'{"schema":"os-mech/batch/1","units":"mm","candidates":[{"id":"one","overrides":{}}]}',
+        code=3,
+    )
+    assert tiny["results"][0]["error"]["code"] == "worker_output_limit"
+
+
+def test_observe_then_requery_same_assembly_at_same_pose(tmp_path):
+    file = tmp_path / "slide.mesh.json"
+    design = EXAMPLES / "slider.json"
+    summary = call("observe", design, "--position", "slide=15", "--out", file)
+    packet = json.loads(file.read_bytes())
+    assert summary["observation_id"] == packet["observation_id"]
+    assert summary["schema"] == "os-mech/observation-summary/1"
+    assert sum(i["triangles"] for i in summary["instances"]) > 0
+    args = (
+        "pick",
+        design,
+        file,
+        "--instance",
+        "slide",
+        "--triangle",
+        "0",
+        "--weights",
+        "0.2",
+        "0.3",
+        "0.5",
+    )
+    result = call(*args, "--position", "slide=15")
+    assert result["status"] == "ok" and result["observation_id"] == packet["observation_id"]
+    assert 13 <= result["point_mm"][0] <= 17
+    assert call(*args, code=2)["error"]["code"] == "stale_observation"
+    assert call("observe", design, "--out", file, code=2)["error"]["code"] == "input_output"
+    assert json.loads(file.read_bytes()) == packet
+
+
+def test_mesh_packet_from_stdout_can_return_on_stdin():
+    mesh = call("observe", PLATE, "--set", "bore=12", "--deflection-mm", "0.1", "--angle-deg", "12")
+    data = json.dumps(mesh).encode()
+    assert mesh["angle_deg"] == 12
+    args = ("pick", PLATE, "-", "--triangle", "0", "--weights", "0.2", "0.3", "0.5")
+    assert call(*args, "--set", "bore=12", stdin=data)["status"] == "ok"
+    assert call(*args, code=2, stdin=data)["error"]["code"] == "stale_observation"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["batch", "-", "-"],
+        ["batch", PLATE, EXAMPLES / "bores.json", "--cold", "--max-features", "8"],
+        ["batch", PLATE, EXAMPLES / "bores.json", "--timeout-s", "1", "--timeout-s", "5"],
+        ["observe", PLATE, "--position", "slide=0"],
+        ["observe", EXAMPLES / "slider.json", "--set", "bore=5"],
+        ["pick", "-", "-", "--triangle", "0", "--weights", "1", "0", "0"],
+    ],
+)
+def test_batch_or_observation_rejects_conflicting_options(args):
     assert call(*args, code=2)["status"] == "error"

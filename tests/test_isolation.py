@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from os_mech import KernelError, ModelError, build, isolation, loads
+from os_mech import KernelError, ModelError, build, engine, isolation, loads, model
 from os_mech.isolation import IsolatedWorker, WorkerError
 
 DESIGN = {
@@ -23,9 +23,9 @@ REPLY = {
     "id": 1,
     "report": {
         "schema": "os-mech/report/1",
-        "design_id": "test",
+        "design_id": engine._identity(model.resolve(DESIGN)),
         "requirements_id": None,
-        "versions": {},
+        "versions": engine._versions(),
         "result": "body",
         "parameters": {},
         "volume_mm3": 1.0,
@@ -150,6 +150,25 @@ def test_a_worker_cannot_silently_omit_requested_checks(monkeypatch):
     children = _workers(monkeypatch, GOOD)
     with IsolatedWorker() as worker, pytest.raises(WorkerError) as invalid:
         worker.evaluate(DESIGN, requirements={"checks": [{"id": "required"}]})
+    assert invalid.value.code == "worker_protocol"
+    _closed(children[0])
+
+
+@pytest.mark.parametrize(
+    "section,changes",
+    [
+        ("report", {"design_id": "stale"}),
+        ("report", {"parameters": {"offset": 23}}),
+        ("report", {"versions": {}}),
+        ("stats", {"built": []}),
+        ("stats", {"reused": ["body"]}),
+    ],
+)
+def test_reply_is_bound_to_requested_inputs_and_feature_set(monkeypatch, section, changes):
+    reply = {**REPLY, section: {**REPLY[section], **changes}}
+    children = _workers(monkeypatch, READ + f"print(json.dumps({reply!r}))")
+    with IsolatedWorker() as worker, pytest.raises(WorkerError) as invalid:
+        worker.evaluate(DESIGN)
     assert invalid.value.code == "worker_protocol"
     _closed(children[0])
 
