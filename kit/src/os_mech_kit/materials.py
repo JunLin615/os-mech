@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from fractions import Fraction
 
 from os_mech import Part, build
 
@@ -110,15 +111,28 @@ def thermal_gap(
     bore = expansion(bore_material, bore_mm, start_c, end_c)
     shaft = expansion(shaft_material, shaft_mm, start_c, end_c)
     minimum = number(minimum_radial_mm, "minimum_radial_mm", nonnegative=True)
-    start = (bore["length_mm"] - shaft["length_mm"]) / 2
-    change = (bore["delta_mm"] - shaft["delta_mm"]) / 2
+
+    # Use the round-trip decimal representations of the validated inputs.
+    # Large, nearly equal diameters can otherwise lose more than one gap
+    # ULP on subtraction. A fixed epsilon could hide a real interference.
+    def radial_terms(record):
+        radius = Fraction(str(record["length_mm"])) / 2
+        cte = Fraction(str(record["material"]["cte_um_m_k"])) / 1_000_000
+        return radius, radius * cte
+
+    outer, outer_rate = radial_terms(bore)
+    inner, inner_rate = radial_terms(shaft)
+    temperature = Fraction(str(bore["end_c"])) - Fraction(str(bore["start_c"]))
+    start = outer - inner
+    change = (outer_rate - inner_rate) * temperature
     end = start + change
     coverage = status([bore, shaft])
-    slack = min(1e-9, minimum * 1e-12)
+    limit = Fraction(str(minimum))
     # The initial dimensions are direct inputs. Their comparison does not
     # depend on extrapolating either material's expansion coefficient.
-    initial = "pass" if minimum - start <= slack else "fail"
-    final = "pass" if minimum - end <= slack else "fail"
+    initial = "pass" if start >= limit else "fail"
+    final = "pass" if end >= limit else "fail"
+    start, end, change = float(start), float(end), float(change)
     checks = [
         {"kind": "initial_gap", "radial_mm": start, "status": initial},
         {

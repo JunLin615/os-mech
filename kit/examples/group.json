@@ -1,0 +1,43 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "fastener_group",
+  "args": {
+    "stock": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}
+      ],
+      "result": "blank"
+    },
+    "joints": [
+      {
+        "id": "left",
+        "frame": {"origin": [-10, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+        "thickness_mm": 12,
+        "minimum_protrusion_mm": 1,
+        "minimum_clearance_mm": 0.15,
+        "nut_socket": {"outer_mm": 16, "height_mm": 22, "cavity_depth_mm": 12, "travel_mm": 24}
+      },
+      {
+        "id": "right",
+        "frame": {"origin": [10, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+        "thickness_mm": 12,
+        "minimum_protrusion_mm": 1,
+        "minimum_clearance_mm": 0.15,
+        "nut_socket": {"outer_mm": 16, "height_mm": 22, "cavity_depth_mm": 12, "travel_mm": 24}
+      }
+    ],
+    "obstacles": {
+      "guard": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [
+          {"id": "block", "op": "box", "origin": [21, 8, 20], "size": [2, 2, 6]}
+        ],
+        "result": "block"
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@ from .threads import thread
 KINDS = ("drill", "clearance", "tap", "counterbore", "countersink")
 
 
-def recipe_id(stock, preferred, requested):
+def recipe_id(stock, preferred, requested, *, reserved=()):
     """Allocate a cut/tool pair without renaming any existing feature."""
     if requested is not None:
         return name(requested, "operation_id")
@@ -36,6 +36,7 @@ def recipe_id(stock, preferred, requested):
     if type(features) not in (list, tuple):
         return preferred  # The engine validates the original document in cut_hole.
     used = {f["id"] for f in features if type(f) is dict and type(f.get("id")) is str}
+    used.update(reserved)
     index = 1
     candidate = preferred
     while candidate in used or candidate + ".tool" in used:

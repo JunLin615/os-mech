@@ -10,7 +10,7 @@ from .access import machining_access
 from .drawing import annotate
 from .hardware import hardware
 from .holes import KINDS, cut_hole, hole_tool
-from .joint import fastener_joint
+from .joint import fastener_group, fastener_joint, joint_fields
 from .materials import expansion, mass, material, thermal_gap
 from .processes import process_check
 from .threads import thread, thread_pair, thread_solid
@@ -26,6 +26,7 @@ _OPERATIONS = {
         hole_tool,
         cut_hole,
         fastener_joint,
+        fastener_group,
         material,
         mass,
         expansion,
@@ -43,6 +44,7 @@ def _arguments(fn):
         "required": [k for k, v in params if v.default is Parameter.empty],
         "defaults": {k: v.default for k, v in params if v.default is not Parameter.empty},
         "description": fn.__doc__,
+        **({"joint_fields": joint_fields()} if fn is fastener_group else {}),
     }
 
 
