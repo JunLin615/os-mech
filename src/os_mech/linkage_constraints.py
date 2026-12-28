@@ -1,13 +1,14 @@
 """Compile geometric closure and algebraic coupling constraints on assembly poses."""
 
 import math
-from dataclasses import dataclass
 
-from . import _solve, constraints, model
+from . import _solve_diff as diff
+from . import constraints, model
 from .assembly import Assembly
 from .constraints import Constraint
 from .errors import KernelError
-from .frames import Frame, _cross, _dot
+from .frames import _cross, _dot
+from .linkage_derivatives import Kinematics
 
 _SIGNATURES = {
     "coincident": ("point", "point"),
@@ -29,41 +30,19 @@ def _delta(a, b):
 
 
 def _angle(a, b):
-    return math.degrees(math.atan2(math.hypot(*_cross(a, b)), _dot(a, b)))
+    return diff.degrees(diff.hypot(*_cross(a, b)), _dot(a, b))
 
 
 def _parallel(a, b):
     # An unoriented axis may be reversed. The vector form has two independent
     # first derivatives at alignment, unlike the scalar angle at zero.
     cross = _cross(a, b)
-    sine = math.hypot(*cross)
-    factor = math.degrees(math.atan2(sine, abs(_dot(a, b)))) / sine if sine else 0
+    sine = diff.hypot(*cross)
+    # The removable limit at coincident axes retains their angular sensitivity.
+    factor = (
+        diff.degrees(sine, abs(_dot(a, b))) / sine if diff.real(sine) > 1e-8 else math.degrees(1)
+    )
     return tuple(factor * c for c in cross)
-
-
-@dataclass(slots=True)
-class Pose:
-    positions: dict[str, float]
-    frames: dict[str, Frame]
-    tolerance: float
-
-    def point(self, ref: dict) -> tuple:
-        source = tuple(ref["point"])
-        frame = self.frames.get(ref.get("instance"))
-        try:
-            world = frame.point(source) if frame else source
-        except model.ModelError as exc:
-            raise _solve.Undefined("nonfinite_placement") from exc
-        # Avoid claiming sub-ULP closure at a remote, rounded world location.
-        extent = (*source, *world, *(frame.origin if frame else ()))
-        if 8 * max(map(math.ulp, extent)) > self.tolerance:
-            raise _solve.Undefined("placement_precision")
-        return world
-
-    def axis(self, ref: dict) -> tuple:
-        source = tuple(ref["axis"] if "axis" in ref else ref["normal"])
-        frame = self.frames.get(ref.get("instance"))
-        return frame.direction(source) if frame else source
 
 
 class Bindings:
@@ -72,6 +51,7 @@ class Bindings:
     def __init__(self, assembly: Assembly):
         self._parts = assembly.parts
         self._nodes = assembly.instances
+        self.tree = Kinematics(self._nodes)
         self._datums = {}
         self.joints = {name: node["joint"] for name, node in self._nodes.items() if "joint" in node}
 
@@ -155,7 +135,7 @@ def _coupling(obj: dict, path: str, params: dict, joints: dict) -> Constraint:
 
         def ratio_error(pose):
             q = pose.positions
-            return (math.fsum((q[follower], -ratio * q[driver], -offset)),)
+            return (diff.fsum((q[follower], -ratio * q[driver], -offset)),)
 
         return Constraint(data, (units[1],), ratio_error)
     model._fields(obj, path, (*fields, "weights", "value"))
@@ -169,7 +149,7 @@ def _coupling(obj: dict, path: str, params: dict, joints: dict) -> Constraint:
 
     def linear_error(pose):
         terms = [w * pose.positions[name] for name, w in zip(refs, weights, strict=True)]
-        return (math.fsum([*terms, -target]),)
+        return (diff.fsum([*terms, -target]),)
 
     return Constraint(data, (units[0],), linear_error)
 
@@ -205,10 +185,21 @@ def compile_constraint(obj: dict, path: str, params: dict, bindings: Bindings) -
             )
         data["value"] = value
 
+    equation = _geometric(data, a, b, value)
+
+    def residual(pose):
+        local = pose.pair(a, b)
+        return local.world_residual(equation.residual(local))
+
+    return Constraint(data, equation.units, residual)
+
+
+def _geometric(data, a, b, value) -> Constraint:
+    kind = data["kind"]
     if kind == "coincident" or (kind == "distance" and value == 0):
         return Constraint(data, _XYZ, lambda p: _delta(p.point(a), p.point(b)))
     if kind == "distance":
-        return Constraint(data, ("mm",), lambda p: (math.dist(p.point(a), p.point(b)) - value,))
+        return Constraint(data, ("mm",), lambda p: (diff.dist(p.point(a), p.point(b)) - value,))
     if kind == "point_on_line":
         return Constraint(data, _XYZ, lambda p: _cross(_delta(p.point(b), p.point(a)), p.axis(b)))
     if kind == "point_on_plane":
@@ -223,8 +214,8 @@ def compile_constraint(obj: dict, path: str, params: dict, bindings: Bindings) -
         def aligned(p):
             u, v = p.axis(a), tuple(sign * t for t in p.axis(b))
             delta = _delta(u, v)
-            length = math.hypot(*delta)
-            scale = _angle(u, v) / length if length else 0
+            length = diff.hypot(*delta)
+            scale = _angle(u, v) / length if diff.real(length) > 1e-8 else math.degrees(1)
             return tuple(scale * c for c in delta)
 
         return Constraint(data, _ANGLES, aligned)

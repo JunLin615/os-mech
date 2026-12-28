@@ -146,6 +146,14 @@ A planar pin can supply three scalar residuals and only two independent rows.
 Rank can fall at a dead centre. Active joint limits constrain motion separately.
 Large placement rounding can prevent a reliable closure result.
 
+For each geometric constraint the solver computes the two attachments relative
+to their nearest common ancestor, then expresses the resulting vector residual
+in world axes. This removes the shared mounting translation and rigid motion
+before testing closure. Joint derivatives use each slider's axis or the cross
+product of angular velocity with the pivot-relative lever arm. A pin constrained
+only to stay at its own constant pivot radius therefore keeps its rotation.
+See [interpreting rank](sketch.md#interpreting-rank) for the sensitivity limits.
+
 The solver shares [tolerances, statuses and diagnostics](sketch.md#branches-and-local-diagnostics)
 with the sketch solver. Additional `seeds` provide passive joint values by
 instance ID. A seed cannot change a driver. Geometric systems also try a few

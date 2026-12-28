@@ -47,6 +47,16 @@ def _evaluate(function: Function, x: Vector) -> Vector:
     return residuals
 
 
+def _resolution_limited(x: Vector, y: Vector, rows: Matrix, tolerance: float) -> bool:
+    """Can coordinate rounding account for all remaining violations?"""
+    for residual, row in zip(y, rows, strict=True):
+        if abs(residual) > tolerance:
+            spacing = math.fsum(abs(d) * math.ulp(v) for d, v in zip(row, x, strict=True))
+            if abs(residual) > 2 * spacing:
+                return False
+    return True
+
+
 def jacobian(
     function: Function, x: Vector, y: Vector, variables: list[Variable], periods: Vector
 ) -> Matrix:
@@ -97,27 +107,54 @@ def jacobian(
     return rows
 
 
-def independence(rows: Matrix, width: int) -> tuple[list[bool], list[int]]:
-    """Find independent rows and coordinates in the support of the local nullspace."""
-    basis, independent = [], []
-    for row in rows:
-        length = math.hypot(*row)
-        if length <= 1e-10:
-            independent.append(False)
-            continue
-        unit = [value / length for value in row]
-        # Reorthogonalize to keep large discrepancies in row scales from turning
-        # a repeated dimension into an apparent independent equation.
-        for _ in range(2):
-            for vector in basis:
-                projection = _dot(unit, vector)
-                if projection:
-                    unit = [v - projection * b for v, b in zip(unit, vector, strict=True)]
-        length = math.hypot(*unit)
-        independent.append(length > 1e-8)
-        if independent[-1]:
-            basis.append([v / length for v in unit])
-    movable = [i for i in range(width) if math.fsum(vector[i] ** 2 for vector in basis) < 1 - 1e-12]
+def independence(
+    rows: Matrix, width: int, blocks: list[int] | None = None, *, nonlinear: bool = False
+) -> tuple[list[bool], list[int]]:
+    """Find independent scalar equations, pivoting within vector constraints."""
+    basis, independent = [], [False] * len(rows)
+    threshold = 512 * math.ulp(1.0) * max(1, width)
+    # Near a fold the residual varies quadratically with displacement. Solving
+    # it to floating-point precision still leaves a first-order uncertainty of
+    # order sqrt(epsilon) in the tangent. Keep the tighter floor for affine
+    # systems, whose exact small gain cannot be explained by such curvature.
+    rank_floor = 8 * math.sqrt(math.ulp(1.0)) if nonlinear else threshold
+    start = 0
+    for size in blocks if blocks is not None else [1] * len(rows):
+        # Keep XYZ components of the same residual on a common scale. Row-wise
+        # normalization can magnify a near-zero projection after a rigid tilt.
+        end = start + size
+        scale = max(math.hypot(*row) for row in rows[start:end])
+        if scale:
+            remaining = {i: [value / scale for value in rows[i]] for i in range(start, end)}
+            while remaining and len(basis) < width:
+                # Modified Gram-Schmidt with reorthogonalization. Process named
+                # constraints in input order, but choose the best component first.
+                for index, vector in remaining.items():
+                    for _ in range(2):
+                        for unit in basis:
+                            projection = _dot(vector, unit)
+                            if projection:
+                                vector = [
+                                    a - projection * b for a, b in zip(vector, unit, strict=True)
+                                ]
+                    remaining[index] = vector
+                length, index = max((math.hypot(*v), i) for i, v in remaining.items())
+                if length <= rank_floor:
+                    break
+                independent[index] = True
+                basis.append([v / length for v in remaining.pop(index)])
+        start = end
+    movable = []
+    if len(basis) < width:
+        # Project a unit coordinate onto the nullspace without subtracting
+        # two nearly equal squared norms for weakly mobile coordinates.
+        for i in range(width):
+            residual = [
+                (1.0 if i == j else 0.0) - math.fsum(row[i] * row[j] for row in basis)
+                for j in range(width)
+            ]
+            if math.hypot(*residual) > threshold:
+                movable.append(i)
     return independent, movable
 
 
@@ -127,7 +164,8 @@ def _least_squares(rows: Matrix, rhs: Vector, damping: float) -> Vector:
     triangle = [[0.0] * (width + 1) for _ in range(width)]
     for j, column in enumerate(zip(*rows, strict=True)):
         # Scaling by column norm keeps angles and lengths in comparable steps.
-        triangle[j][j] = math.sqrt(damping) * max(1e-6, math.hypot(*column))
+        length = math.hypot(*column)
+        triangle[j][j] = math.sqrt(damping) * (length if length else 1.0)
     for row, target in zip(rows, rhs, strict=True):
         work = [*row, target]
         for j, upper in enumerate(triangle):
@@ -183,6 +221,7 @@ def minimize(
     *,
     tolerance: float,
     max_iterations: int,
+    derivative: Callable[[Vector], Matrix] | None = None,
 ) -> Result:
     """Seek a local minimum, retaining a finite estimate when a trial fails."""
     x, y, rows, iteration = initial.copy(), None, None, 0
@@ -190,11 +229,12 @@ def minimize(
     try:
         y = _evaluate(function, x)
         for iteration in range(max_iterations + 1):
-            rows = jacobian(function, x, y, variables, periods)
+            rows = derivative(x) if derivative else jacobian(function, x, y, variables, periods)
             peak = max(map(abs, y), default=0.0)
             # Polish a little beyond acceptance, so profile coordinates remain
             # useful to the solid modeler and rank is measured near the root.
-            if peak <= min(tolerance, 1e-12):
+            polishing = peak <= min(tolerance, 1e-12)
+            if peak == 0 or (polishing and derivative is None):
                 return Result(x, y, rows, iteration, "converged")
             loss = math.hypot(*y)
             reason = "iteration_limit" if iteration == max_iterations else "stationary"
@@ -211,11 +251,15 @@ def minimize(
                             break
                     except ArithmeticError:
                         pass  # Reject trial points outside the function's domain.
+                    if polishing:
+                        break  # A further reduction is already below the requested tolerance.
                     damping *= 10
                 if rows is None:
                     continue
             if peak <= tolerance:
                 reason = "converged"
+            elif reason == "stationary" and _resolution_limited(x, y, rows, tolerance):
+                reason = "coordinate_precision"
             return Result(x, y, rows, iteration, reason)
     except Undefined as exc:
         return Result(x, y, None, iteration, str(exc))
