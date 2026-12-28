@@ -1,0 +1,8 @@
+{
+  "schema": "os-mech/repair/1",
+  "units": "mm",
+  "variables": {"bore": {"min": 10.7, "max": 11.2, "step": 0.1}},
+  "target": {"check": "shaft", "metric": "gap_mm", "increase_by": 0.3},
+  "preserve_bounds_mm": 0.000001,
+  "budget": 12
+}
