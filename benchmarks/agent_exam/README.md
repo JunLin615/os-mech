@@ -5,6 +5,82 @@ explain its fit and export usable nominal geometry. The evaluator measures the s
 STEP bodies in the prescribed world frame. It also rebuilds the editable JSON and checks
 selected reported numbers against its own measurements.
 
+## Replay the seven submitted solutions
+
+Use a trusted source checkout with OS Mech installed. Each replay command
+creates a new directory. The last command runs just the two tasks that inspect
+incoming STEP files.
+
+```sh
+uv sync --frozen --python 3.14
+uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam-replay
+uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam-step --case fixture-bridge --case step-rework
+```
+
+[replay.py](replay.py) regenerates and verifies the stock, then calls
+[issue.py](issue.py) for fresh temporary packets. It copies only the corresponding
+reviewed `solve.py` and `SOLUTION.md` alongside each packet. It checks the published
+script digest before launch and verifies the packet's file list and SHA-256 digests
+before and after execution. Each script runs once in its own directory under the
+same interpreter with `-I -B`. The independent [grader](grader.py) then reads the
+artifacts and tests its negative controls. Review the checkout before running it.
+Digest checks and isolated Python imports provide no sandbox.
+
+| File under the new directory | What to inspect |
+| --- | --- |
+| `replay.json` | Overall `passed`, per-case solver exit, wall seconds, input verification, grade and control rejection |
+| `issue.json`, `stock/` | Issued byte counts and hashes, generated STEP inputs and their verification record |
+| `logs/<id>.log` | Combined solver output and diagnostics |
+| `results/<id>/` | Editable design, STEP export, measured evidence and task-specific reports |
+| `grade.json` | Independent measurements, reported-value comparisons, design and export hashes, and control checks |
+
+Exit 0 requires every solver to finish successfully with intact inputs, every
+selected design to pass and every corresponding control to be rejected. Exit 1
+indicates a failed run or grade. Exit 2 indicates invalid arguments or an unavailable
+destination. Check the top-level `passed` flag even when the grade summary looks good.
+A script can exit unsuccessfully after writing usable geometry. Use a fresh output
+directory for each run. Repeated IDs run once.
+
+The `first_packet_match` and `first_design_match` fields compare raw bytes with the
+original trial. They are diagnostic. Generated STEP stock, embedded BREP data and
+JSON line endings can vary across platforms. Export timestamps can change even on
+the same host. The run checks input integrity against its own issue manifest and
+judges geometry through the grader. The issued brief must match the original.
+
+## What happened in the first trials
+
+[first_run.json](first_run.json) records the SDK commit and wheel digest, original
+file sizes and hashes, process timings, recorded errors and later review outcomes.
+The links below open each solver's reasoning. Times in seconds include interpreter
+startup and the solver's own measurements. They exclude authoring and independent
+grading. Model billing data was unavailable.
+
+| Submission | First complete build (s) | Repeat (s) | Recorded errors |
+| --- | ---: | ---: | --- |
+| [Offset barrel](submissions/offset-barrel/SOLUTION.md) | 7.189 | 7.404 | None |
+| [Fixture bridge](submissions/fixture-bridge/SOLUTION.md) | 7.865 | 6.942 | One Python error before building |
+| [Tilt cell](submissions/tilt-cell/SOLUTION.md) | 4.313 | 3.919 | One CLI discovery error |
+| [Gasket case](submissions/gasket-case/SOLUTION.md) | 2.598 | 3.080 | None |
+| [Parallel grip](submissions/parallel-grip/SOLUTION.md) | 4.103 | 3.755 | One API error in a separate diagnostic |
+| [Duct bracket](submissions/duct-bracket/SOLUTION.md) | 2.865 | 2.664 | None |
+| [STEP rework](submissions/step-rework/SOLUTION.md) | 3.497 | 3.606 | None |
+
+Six scripts completed on the first invocation. The fixture bridge solver stopped
+after 2.868 seconds while parsing section points and ran again after a Python fix.
+All seven first **complete** builds passed their solver checks. No trial recorded
+a geometry repair. Some solvers subsequently added verification evidence. An
+independent replay of the submitted scripts reproduced all seven initial
+`design.json` files byte for byte, passed all seven grades and rejected all seven
+controls. This result covers the submitted evidence, including those refinements.
+Replaying the scripts cannot measure a new agent's ability to solve an unseen brief.
+
+The original `solver_sha256` and `bytes` for `solve.py` and `SOLUTION.md` refer to the
+archived submission before formatting and cleanup of local output links. Earlier
+script revisions are unavailable. The `design_sha256`, `first_step_sha256` and output
+byte counts refer to the first complete build. `published_solver_sha256` pins the
+reviewed source here. Publication changes include import ordering, formatting,
+explicit default `zip` behavior and removal of an unused loop binding.
+
 ## Issue a blind assignment
 
 Use a clean checkout and a Python environment with this project installed. The following
@@ -79,7 +155,7 @@ submission. Do not change the solver's geometry or invent missing observations.
 
 ```sh
 uv run --no-sync python -I -B benchmarks/agent_exam/grader.py --results out/exam/results --stock out/exam/stock --out out/exam/grade.json
-uv run --no-sync pytest -q tests/test_agent_exam.py
+uv run --no-sync pytest -q tests/test_agent_exam.py tests/test_exam_replay.py
 ```
 
 Repeat `--case ID` to grade a subset. Choose a new output filename each time.
