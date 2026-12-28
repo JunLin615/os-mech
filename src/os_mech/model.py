@@ -22,7 +22,7 @@ BASE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "chamfer": ("source", "edges", "distance"),
 }
 
-OPERATIONS = {**BASE_OPERATIONS, **solids.OPERATIONS}
+OPERATIONS = {**BASE_OPERATIONS, **solids.OPERATIONS, "brep": ("data", "sha256")}
 
 
 class ModelError(ValueError):
@@ -194,6 +194,10 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
     node = {"id": name, "op": op}
     if "frame" in obj:
         node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
+    if op == "brep":
+        from .exchange import resolve_brep
+
+        return {**node, **resolve_brep(obj, path, params)}
     if op in solids.OPERATIONS:
         return {**node, **solids.resolve_feature(obj, path, params, seen, frames)}
     if op in ("loft", "sweep"):

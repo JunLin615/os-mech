@@ -106,6 +106,10 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op == "brep":
+        from ._exchange import make_brep
+
+        return make_brep(feature)
     if op in composition.OPERATIONS:
         from ._solids import make
 

@@ -8,6 +8,7 @@ from .batch import evaluate_batch
 from .cache import FeatureCache
 from .engine import Part, build, capabilities
 from .errors import KernelError
+from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
@@ -15,6 +16,7 @@ from .model import ModelError, loads
 from .parameters import resolve_parameters
 from .planning import check_tool, plan_assembly
 from .project import compile_project, evaluate, explain, instantiate
+from .references import catalog, resolve_reference
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
 from .sketch import solve_sketch
@@ -49,19 +51,25 @@ __all__ = [
     "build",
     "build_bodies",
     "capabilities",
+    "catalog",
     "check_tool",
     "compare",
+    "compare_cad",
     "compile_project",
+    "edit_bore",
     "evaluate",
     "evaluate_batch",
     "explain",
+    "import_cad",
     "instantiate",
     "loads",
     "material_intervals",
     "observe",
     "pick",
     "plan_assembly",
+    "recognize",
     "resolve_parameters",
+    "resolve_reference",
     "revision",
     "section",
     "solve_linkage",
