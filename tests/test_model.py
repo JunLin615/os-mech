@@ -59,6 +59,12 @@ def test_every_operation_resolves_to_independent_plain_data():
         {"id": "cut", "op": "cut", "left": "body", "right": "bore"},
         {"id": "fused", "op": "fuse", "left": "cut", "right": "rib"},
         {"id": "out", "op": "common", "left": "fused", "right": "cone"},
+        {
+            "id": "moved",
+            "op": "transform",
+            "source": "out",
+            "frame": {"origin": [1, 2, 3], "x": [1, 0, 0], "z": [0, 0, 1]},
+        },
     )
     source = design(parameters={"width": 3, "offset": -1}, features=features, result="out")
     original = deepcopy(source)

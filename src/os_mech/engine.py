@@ -7,6 +7,7 @@ from importlib.metadata import version
 from typing import Any
 
 from . import model
+from .interfaces import Query
 
 # Conservative reporting guard near contact, not a bound on OCCT error.
 CONTACT_GUARD_MM = 1e-6
@@ -30,10 +31,13 @@ def capabilities() -> dict:
         "report": "os-mech/report/1",
         "units": "mm",
         "operations": {op: list(fields) for op, fields in model.OPERATIONS.items()},
-        "checks": ["clearance"],
+        "checks": ["clearance", "interface"],
+        "placement": {"optional_field": "frame", "axes": ["origin", "x", "z"]},
+        "datums": ["plane", "cylinder"],
+        "queries": ["inspect", "diff"],
         "contact_guard_mm": CONTACT_GUARD_MM,
         "exports": ["step"],
-        "scope": "single solid, nominal static geometry",
+        "scope": "single solid with named interfaces, nominal static geometry",
     }
 
 
@@ -79,6 +83,16 @@ class Part:
     _design: dict = field(repr=False)
     volume_mm3: float
 
+    @property
+    def design_id(self) -> str:
+        """Identify the resolved geometry request independently of its checks."""
+        return _identity(self._design)
+
+    def inspect(self) -> dict:
+        """Describe the final solid. Face order is local to this query."""
+        query = Query(self._shape, self._design.get("datums", {}))
+        return {**self._report(None, query), **query.describe()}
+
     def step_bytes(self) -> bytes:
         """Return STEP exchange data for this solid, independent of any acceptance policy."""
         from . import _kernel
@@ -87,24 +101,37 @@ class Part:
 
     def report(self, requirements: dict | None = None) -> dict:
         """Measure all requested checks, keeping failures and unresolved checks distinct."""
+        return self._report(requirements)
+
+    def _report(self, requirements: dict | None, query: Query | None = None) -> dict:
         checks = []
+        datums = self._design.get("datums", {})
+        if datums and query is None:
+            query = Query(self._shape, datums)
         criteria_id = None
         if requirements is not None:
             criteria = model.resolve_requirements(requirements)
             criteria_id = _identity(criteria)
-            checks = [_check(self._shape, c) for c in criteria["checks"]]
+            for check in criteria["checks"]:
+                if check["kind"] == "interface":
+                    if query is None:
+                        query = Query(self._shape, datums)
+                    checks.append(query.check(check))
+                else:
+                    checks.append(_check(self._shape, check))
         statuses = {c["status"] for c in checks}
         status = next((s for s in ("fail", "unknown", "pass") if s in statuses), "not_run")
         return {
             "schema": "os-mech/report/1",
             "versions": _versions(),
             "status": status,
-            "design_id": _identity(self._design),
+            "design_id": self.design_id,
             "requirements_id": criteria_id,
             "result": self._design["result"],
             "parameters": self._design["parameters"].copy(),
             "volume_mm3": self.volume_mm3,
             "checks": checks,
+            **({"datums": query.inspect()} if datums else {}),
         }
 
 

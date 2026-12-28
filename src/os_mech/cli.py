@@ -51,22 +51,36 @@ def _run(argv: list[str] | None) -> dict:
     run = actions.add_parser(
         "run", help="Build a design and optionally check or export it", allow_abbrev=False
     )
-    run.add_argument("design", help="Design JSON file, or - for stdin")
-    run.add_argument(
-        "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
-    )
-    run.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
+    inspect = actions.add_parser("inspect", help="Describe faces and bounds", allow_abbrev=False)
+    diff = actions.add_parser("diff", help="Compare two revisions", allow_abbrev=False)
+    for command in (run, inspect, diff):
+        command.add_argument("design", help="Design JSON file, or - for stdin")
+        command.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
+    for command in (run, diff):
+        command.add_argument(
+            "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
+        )
+    diff.add_argument("after", nargs="?", help="Candidate design, defaults to the original")
     run.add_argument(
         "--step", action=_Once, type=Path, help="Write the built solid to a new STEP file"
     )
     args = parser.parse_args(argv)
     if args.action == "capabilities":
         return capabilities()
-    if args.design == args.requirements == "-":
+    req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
+    if [args.design, req_path, after_path].count("-") > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
-    requirements = _read(args.requirements) if args.requirements is not None else None
-    part = build(design, overrides=_overrides(args.set))
+    requirements = _read(req_path) if req_path is not None else None
+    overrides = _overrides(args.set)
+    if args.action == "diff":
+        from .revisions import compare
+
+        after = _read(after_path) if after_path is not None else design
+        return compare(build(design), build(after, overrides=overrides), requirements)
+    part = build(design, overrides=overrides)
+    if args.action == "inspect":
+        return part.inspect()
     report = part.report(requirements)
     if args.step is not None:
         data = part.step_bytes()

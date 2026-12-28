@@ -67,14 +67,30 @@ Each report identifies the resolved design and requirements separately. Keep the
 requirements under the evaluator's control. A passing gap check alone cannot establish
 that a mounting interface stayed in place or a part is ready to manufacture.
 
+## Preserve a mounting interface
+
+The [eccentric bracket](examples/bracket.json) must keep its bearing seat, pilot bore
+and locating pin when the other bolt hole grows. Inspect the real faces and compare two
+revisions with the same [mounting requirements](examples/mount.json).
+
+```sh
+uv run --no-sync os-mech inspect examples/bracket.json
+uv run --no-sync os-mech diff examples/bracket.json --set bolt_radius=3 --set thickness=8 --requirements examples/mount.json
+```
+
+The changed design passes. Replace the two overrides with `--set shift=50` to reproduce
+a failed interface check. A split face returns all matching candidates for inspection.
+See [work planes](docs/frames.md), [named interfaces](docs/interfaces.md) and
+[recoverable edits](docs/revisions.md).
+
 ## Scope
 
-This first implementation supports boxes, cylinders, polygon extrusions, full revolutions
-and three Boolean operations. Each feature produces one solid in millimetres. It checks
-static nominal clearances and exports STEP. Without requirements a successful build reports
+Place boxes, cylinders, extrusions, revolutions and Boolean results with rigid transforms.
+Each feature produces one solid in millimetres. Check static clearances and interfaces,
+then export STEP. Without requirements a successful build reports
 `not_run` for verification. Unresolved measurements report `unknown`.
 
-Work planes, persistent face references, assemblies, motion, tolerance analysis and
+General topological naming, assemblies, motion, tolerance analysis and
 exchange with external viewers are [planned work](docs/plan.zh-CN.md). Use OS Mech with
 trusted local inputs. There is no sandbox for native operations.
 

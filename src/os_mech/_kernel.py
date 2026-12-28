@@ -105,6 +105,8 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op == "transform":
+        return shapes[feature["source"]]
     if op == "box":
         return BRepPrimAPI_MakeBox(gp_Pnt(*feature["origin"]), *feature["size"]).Shape()
     if op == "cylinder":
@@ -115,17 +117,26 @@ def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     return _boolean(op, shapes[feature["left"]], shapes[feature["right"]])
 
 
+def _evaluate(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
+    """Evaluate one node in its local frame, then validate the placed solid."""
+    with _occt_errors("build_failed", feature["id"]):
+        shape = _feature(feature, shapes)
+        if "frame" in feature:
+            from ._placement import place
+
+            shape = place(shape, feature["frame"])
+        solids = list(_solids(shape))
+        if len(solids) != 1:
+            raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
+        volume(solids[0])
+        return solids[0]
+
+
 def build(design: dict) -> TopoDS_Shape:
     """Build a resolved design and validate every intermediate feature."""
     shapes = {}
     for feature in design["features"]:
-        name = feature["id"]
-        with _occt_errors("build_failed", name):
-            solids = list(_solids(_feature(feature, shapes)))
-            if len(solids) != 1:
-                raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
-            volume(solids[0])
-            shapes[name] = solids[0]
+        shapes[feature["id"]] = _evaluate(feature, shapes)
     return shapes[design["result"]]
 
 

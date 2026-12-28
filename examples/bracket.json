@@ -1,0 +1,38 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "parameters": {"thickness": 6, "bolt_radius": 2, "shift": 0},
+  "frames": {
+    "motor": {"origin": [9, 3, 0], "x": [0, 1, 0], "z": [0, 0, 1]},
+    "installation": {"origin": ["$shift", 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]}
+  },
+  "features": [
+    {
+      "id": "blank",
+      "op": "extrude",
+      "profile": [[-39, -24], [39, -24], [39, 17], [25, 29], [-27, 29], [-39, 17]],
+      "z": 0,
+      "height": "$thickness"
+    },
+    {
+      "id": "pilot_tool",
+      "op": "cylinder",
+      "origin": [0, 0, -1],
+      "radius": 6.5,
+      "height": 16,
+      "frame": "motor"
+    },
+    {"id": "bored", "op": "cut", "left": "blank", "right": "pilot_tool"},
+    {"id": "pin_tool", "op": "cylinder", "origin": [-21, 13, -1], "radius": 2.5, "height": 16},
+    {"id": "located", "op": "cut", "left": "bored", "right": "pin_tool"},
+    {"id": "drill", "op": "cylinder", "origin": [-21, -8, -1], "radius": "$bolt_radius", "height": 16},
+    {"id": "plate", "op": "cut", "left": "located", "right": "drill"},
+    {"id": "mounted", "op": "transform", "source": "plate", "frame": "installation"}
+  ],
+  "result": "mounted",
+  "datums": {
+    "seat": {"type": "plane", "point": [0, 0, 0], "normal": [0, 0, -1]},
+    "pilot": {"type": "cylinder", "point": [9, 3, 0], "axis": [0, 0, 1], "radius": 6.5, "side": "inner"},
+    "pin": {"type": "cylinder", "point": [-21, 13, 0], "axis": [0, 0, 1], "radius": 2.5, "side": "inner"}
+  }
+}
