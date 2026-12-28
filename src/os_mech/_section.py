@@ -30,6 +30,7 @@ from OCP.GeomConvert import GeomConvert_BSplineCurveToBezierCurve
 from OCP.gp import gp_Ax3, gp_Dir, gp_Lin, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
 from OCP.IntCurveSurface import IntCurveSurface_In, IntCurveSurface_Out, IntCurveSurface_Tangent
+from OCP.Precision import Precision
 from OCP.TopAbs import (
     TopAbs_COMPOUND,
     TopAbs_EDGE,
@@ -480,6 +481,19 @@ def _crossings(shape, line, length, classifier, offset, events, supports, restor
             if support["type"] == "sphere":
                 sphere = BRepAdaptor_Surface(face).Sphere()
                 support.update(point=sphere.Location().Coord(), radius=sphere.Radius())
+            elif support["type"] == "cone":
+                cone = BRepAdaptor_Surface(face).Cone()
+                support.update(
+                    point=cone.Location().Coord(),
+                    axis=cone.Axis().Direction().Coord(),
+                    radius=cone.RefRadius(),
+                    angle=cone.SemiAngle(),
+                )
+                _check_resolution(
+                    *support["point"], *support["axis"], support["radius"], support["angle"]
+                )
+            elif support["type"] not in ("plane", "cylinder"):
+                support["tolerance"] = BRep_Tool.Tolerance_s(face)
             supports.append(support)
     distances = []
     for i, event in enumerate(events):
@@ -500,6 +514,22 @@ def inside_material(shape: TopoDS_Shape, point) -> bool:
     with _occt_errors("probe_failed"):
         _check_resolution(*point)
         return BRepClass3d_SolidClassifier(shape, gp_Pnt(*point), _GUARD).State() == TopAbs_IN
+
+
+def verify_bracket(shape: TopoDS_Shape, outside, inside, tolerance):
+    """Require two strict classifications around a crossing with no analytic root."""
+    with _occt_errors("probe_failed"):
+        _check_resolution(*outside, *inside, tolerance)
+        tolerance = max(
+            tolerance, Precision.Confusion_s(), 2 * max(map(math.ulp, outside + inside))
+        )
+        if 2 * tolerance >= math.dist(outside, inside):
+            raise KernelError("ambiguous_probe", "Witnesses cannot resolve a material crossing")
+        classifier = BRepClass3d_SolidClassifier(shape)
+        for point, expected in ((outside, TopAbs_OUT), (inside, TopAbs_IN)):
+            classifier.Perform(gp_Pnt(*point), tolerance)
+            if classifier.State() != expected:
+                raise KernelError("ambiguous_probe", "Could not bracket a material crossing")
 
 
 def _verify_clip(shape, edge, start, crossings):
