@@ -23,7 +23,9 @@ from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
+from .tasks import describe_task, guide, isolated_task, run_task
 from .tolerances import tolerance_report
+from .variation import robustness
 from .workspace import merge_designs, propose, rollback, workspace
 
 if TYPE_CHECKING:
@@ -62,14 +64,17 @@ __all__ = [
     "compare_cad",
     "compile_project",
     "curve_point",
+    "describe_task",
     "edit_bore",
     "evaluate",
     "evaluate_batch",
     "explain",
     "flat_pattern",
+    "guide",
     "helix_point",
     "import_cad",
     "instantiate",
+    "isolated_task",
     "loads",
     "material_intervals",
     "merge_designs",
@@ -81,7 +86,9 @@ __all__ = [
     "resolve_parameters",
     "resolve_reference",
     "revision",
+    "robustness",
     "rollback",
+    "run_task",
     "section",
     "solve_linkage",
     "solve_sketch",

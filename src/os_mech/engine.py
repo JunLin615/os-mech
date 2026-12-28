@@ -27,6 +27,9 @@ def _versions() -> dict[str, str]:
 
 def capabilities() -> dict:
     """Describe this installation without loading the native CAD backend."""
+    from ._advanced_fields import OPTIONAL
+    from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
+
     return {
         "versions": _versions(),
         "design": "os-mech/design/1",
@@ -34,6 +37,19 @@ def capabilities() -> dict:
         "report": "os-mech/report/1",
         "units": "mm",
         "operations": {op: list(fields) for op, fields in model.OPERATIONS.items()},
+        "optional_fields": {op: list(fields) for op, fields in OPTIONAL.items()},
+        "project": "os-mech/project/1",
+        "audit": "os-mech/audit/1",
+        "imports": ["step", "brep"],
+        "tasks": {
+            "schema": TASK,
+            "workflow": WORKFLOW,
+            "max_steps": MAX_STEPS,
+            "workflow_bytes": MAX_BYTES,
+            "operations": task_index(),
+            "guides": guides(),
+            "discovery": ["describe OP", "guide TOPIC", "task REQUEST"],
+        },
         "checks": ["clearance", "interface", "wall"],
         "rules": "os-mech/rules/1",
         "profiles": ["polygon", "line", "arc"],
@@ -72,7 +88,7 @@ def capabilities() -> dict:
             "checks": ["clearance", "path"],
             "angles": "deg",
         },
-        "scope": "nominal solids, physical interfaces and articulated assemblies",
+        "scope": "headless solid design, assembly, engineering checks and bounded studies",
     }
 
 

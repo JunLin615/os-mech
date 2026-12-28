@@ -114,23 +114,32 @@ def instantiate(document: dict, *, overrides=None):
 
 def evaluate(document: dict, requirements: dict | None = None, *, overrides=None, positions=None):
     """One evaluation entry for normal checks, auditing, studies and team edits."""
+    _, report = _evaluate_source(document, requirements, overrides=overrides, positions=positions)
+    return report
+
+
+def _evaluate_source(document, requirements, *, overrides, positions, builder=None):
     concrete, info = materialize(document, overrides)
+    if builder is None:
+        subject = Assembly(concrete) if concrete["schema"] == ASSEMBLY else engine.build(concrete)
+    else:
+        subject = builder(concrete)
     if (
         requirements is not None
         and model._object(requirements, "requirements").get("schema") == AUDIT
     ):
         from .audit import audit
 
-        report = audit(concrete, requirements, positions=positions)
+        report = audit(subject, requirements, positions=positions)
     elif concrete["schema"] == ASSEMBLY:
-        report = Assembly(concrete).report(requirements, positions=positions)
+        report = subject.report(requirements, positions=positions)
     else:
         if positions is not None and model._object(positions, "positions"):
             raise model.ModelError("unknown_joint", "positions", "A part has no joints")
-        report = engine.build(concrete).report(requirements)
+        report = subject.report(requirements)
     if info:
         report["project"] = info
-    return report
+    return subject, report
 
 
 def attempt(document: dict, requirements=None, *, overrides=None, positions=None) -> dict:
