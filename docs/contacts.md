@@ -54,6 +54,13 @@ can lose a small shift when its centre is moved, even with an exactly
 representable pose. Both terms count against the available margin. At a
 positive opening limit, `anchor_distance_mm` also checks the separation of
 the original shell points before kernel placement.
+
+For a pair of aligned boxes, balls or straight round bars, `native_gap_mm`
+checks the opening again using the original dimensions and the declared
+pose. This retains a small diagonal displacement at a corner even when
+its effect on the centre distance is below one floating-point step.
+For other shapes, `envelope_gap_mm` can expose separation of enclosing
+volumes. Overlapping envelopes alone cannot establish contact or interference.
 `proximity.relative_check` also accounts for the required opening when it
 is close to its limit. A conflicting or unresolved recheck keeps the pair
 from passing, including when the request has no patches. Use the pair or

@@ -96,6 +96,7 @@ def _relative_pair(scene, pose, pair, measurement):
     """Verify support before rounding both bodies into the world frame."""
     from . import _kernel
     from ._contact import support_anchor
+    from ._native_pair import opening_guard, support_error
     from ._placement import place
 
     local = probe_frames(scene, scene.frames(pose), pose, pair)
@@ -128,15 +129,18 @@ def _relative_pair(scene, pose, pair, measurement):
     error = offset + rotation * reach
     info = {"relative_to": first, "placement_error_mm": error, "status": "unknown"}
 
-    def translate(shape, point):
-        return place(shape, Frame(tuple(-float(x) for x in point)).to_dict())
+    history = [], []
+
+    def translate(shape, point, trace):
+        return place(shape, Frame(tuple(-float(x) for x in point)).to_dict(), history=trace)
 
     # Apply the relative travel only after both solids are close to the
     # measured interface. Adding it directly to large native coordinates
     # can otherwise swallow a displacement even in a relative frame.
-    left = translate(shapes[0], anchor)
-    right = place(translate(shapes[1], other), frame.to_dict())
-    measured = _kernel.measure(left, right)
+    left = translate(shapes[0], anchor, history[0])
+    right = place(translate(shapes[1], other, history[1]), frame.to_dict(), history=history[1])
+    supports = []
+    measured = _kernel.measure(left, right, supports)
     record = engine._clearance_result({"minimum_mm": 0.0}, measured, noise=error)
     if record["status"] != "pass" and not engine._contact_candidate(record):
         return {**info, "reason": record["reason"]}
@@ -156,6 +160,14 @@ def _relative_pair(scene, pose, pair, measurement):
     )
     residual = _support_error(measured)
     faces = measured.get("contact_evidence", {}).get("faces")
+    info.update(opening_guard((scene._parts[a], scene._parts[b]), (local[first], local[second])))
+    residual = max(residual, -info.get("native_gap_mm", 0.0))
+    if faces:
+        if len(supports) != sum(faces.values()):
+            return {**info, "reason": "measurement_failed"}
+        native = support_error(shapes, (local[first], local[second]), history, supports)
+        info["native_support_error_mm"] = native
+        residual = max(residual, native)
     if residual > NOMINAL_RESIDUAL_MM and faces == {"sphere": 1}:
         from ._meridian_fit import shared_meridian
 

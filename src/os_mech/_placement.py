@@ -8,7 +8,7 @@ from .errors import KernelError
 from .frames import Frame
 
 
-def place(shape: TopoDS_Shape, frame: dict) -> TopoDS_Shape:
+def place(shape: TopoDS_Shape, frame: dict, *, history=None) -> TopoDS_Shape:
     """Place an independent copy, preserving the original for later operations."""
     from ._kernel import _occt_errors
 
@@ -23,4 +23,6 @@ def place(shape: TopoDS_Shape, frame: dict) -> TopoDS_Shape:
         builder = BRepBuilderAPI_Transform(shape, transform, theCopyGeom=True)
         if not builder.IsDone() or builder.Shape().IsNull():
             raise KernelError("placement_failed", "Could not apply rigid placement")
+        if history is not None:
+            history.append(builder)
         return builder.Shape()

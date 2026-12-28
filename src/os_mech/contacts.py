@@ -299,6 +299,7 @@ def _relative_opening(scene, pose, pair, measurement, limit):
         gap = max(
             gap, Fraction(support["anchor_distance_mm"]) + Fraction(support["placement_error_mm"])
         )
+    gap = max(gap, Fraction(support.get("native_gap_mm", support.get("envelope_gap_mm", 0.0))))
     if gap > (limit or NOMINAL_RESIDUAL_MM):
         return {**support, "status": "unknown", "reason": "insufficient_precision"}
     return {**support, "reason": "within_gap_limit"}
@@ -315,7 +316,9 @@ def _check(scene, frames, pose, allowed, rule, already):
         limit = rule["maximum_gap_mm"]
         noise = sum(scene._pose_noise(k, pose) for k in pair)
         verdict, reason = _signal(gap, limit, noise)
-        if verdict == "pass" and noise > (limit or NOMINAL_RESIDUAL_MM) - gap:
+        if verdict == "pass" and (
+            "relative_check" in measurement or noise > (limit or NOMINAL_RESIDUAL_MM) - gap
+        ):
             confirm = _relative_opening(scene, pose, pair, measurement, limit)
             whole["relative_check"] = confirm
             if confirm["status"] != "pass":

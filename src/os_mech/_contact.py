@@ -120,7 +120,7 @@ def _pole_warning(alert):
     return bool(len(edges)) and all(BRep_Tool.Degenerated_s(TopoDS.Edge(e)) for e in _items(edges))
 
 
-def _partition(a, b, filler, precision, scale):
+def _partition(a, b, filler, precision, scale, supports=None):
     """Require two distinct intact cells and account for their full interface."""
     if filler.HasWarnings():
         return None
@@ -145,6 +145,7 @@ def _partition(a, b, filler, precision, scale):
     origins = split.Origins()
     originals = [_members(s, TopAbs_FACE) for s in (a, b)]
     shared, counts, residual = [], Counter(), 0.0
+    matches_for_recheck = []
     for f in _items(left):
         if not right.Contains(f):
             continue
@@ -164,6 +165,8 @@ def _partition(a, b, filler, precision, scale):
         if match is None:
             return None
         name, error = match
+        if supports is not None:
+            matches_for_recheck.append((name, pair))
         counts[name] += 1
         residual = max(residual, error)
         shared.append(f)
@@ -183,6 +186,8 @@ def _partition(a, b, filler, precision, scale):
         x, y = sorted((_members(c, kind) for c in cells), key=len)
         if any(y.Contains(s) and not covered.Contains(s) for s in _items(x)):
             return None
+    if supports is not None:
+        supports.extend(matches_for_recheck)
     return {"method": "opposed_faces", "faces": dict(counts), "support_error_mm": residual}
 
 
@@ -270,7 +275,7 @@ def _interior(a, b, candidates):
                 }
 
 
-def evidence(a, b, distance, filler, sections, gap, points):
+def evidence(a, b, distance, filler, sections, gap, points, supports=None):
     """A missed interior witness never constitutes a separation certificate."""
     try:
         with _occt_errors("contact_recheck_failed"):
@@ -292,7 +297,7 @@ def evidence(a, b, distance, filler, sections, gap, points):
             partition = None
             if not sections:
                 partition = _partition(
-                    a, b, filler, min(precision, Precision.Intersection_s()), scale
+                    a, b, filler, min(precision, Precision.Intersection_s()), scale, supports
                 )
                 if partition:
                     # An independent material witness overrides even an

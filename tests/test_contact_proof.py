@@ -593,3 +593,117 @@ def test_curved_support_must_retain_travel_after_recentering(kind, radius, slide
         assert audit(placed, policy, positions=pose)["status"] != "pass"
         held = dict(id="hold", start=pose, end=pose, segments=1)
         assert audit(placed, dict(policy, paths=[held]))["status"] != "pass"
+
+
+@pytest.mark.parametrize(
+    "kind, radius, offset",
+    [
+        ("sphere", 32768, -11 * 2**-43),
+        ("cylinder", 64, 1126 * 2**-50),
+    ],
+)
+@pytest.mark.parametrize("base", [0, 100000])
+def test_original_support_faces_retain_the_seated_motion(kind, radius, offset, base):
+    r = radius
+    if kind == "sphere":
+        axis = [0, 0, 1]
+        tilt = Frame.axis_angle((0, 1, 0), 45).to_dict()
+        tool = dict(id="tool", op=kind, center=[0, 0, 0], radius=r, frame=tilt)
+        stock = dict(
+            id="stock", op="box", origin=[-2 * r, -2 * r, -2 * r], size=[4 * r, 4 * r, 2 * r]
+        )
+    else:
+        axis = [1, 0, 0]
+        tool = dict(id="tool", op=kind, origin=[0, 0, -2], radius=r, height=4)
+        stock = dict(id="stock", op="box", origin=[-2 * r, -2 * r, -1], size=[4 * r, 4 * r, 2])
+    seat = design(stock, tool, dict(id="cup", op="cut", left="stock", right="tool"))
+    support = dict(id="a", part="seat", frame=Frame(tuple(base * x for x in axis)).to_dict())
+    joint = dict(type="prismatic", axis=axis, value=0, limits=[-1, 1])
+    slide = dict(id="b", part="insert", parent="a", joint=joint)
+    scene = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(seat=seat, insert=design(tool)),
+            instances=[support, slide],
+        )
+    )
+    touch = dict(left="a", right="b", reason="fitted bearing")
+    policy = dict(
+        schema="os-mech/audit/1", units="mm", contacts=[touch], screen=dict(sample_walls=False)
+    )
+    assert audit(scene, policy)["status"] == "pass"
+    pose = {"b": offset}
+    assert abs(offset) > 1e-12
+    assert audit(scene, policy, positions=pose)["status"] != "pass"
+    held = dict(id="hold", start=pose, end=pose, segments=1)
+    held_report = audit(scene, dict(policy, paths=[held]))
+    assert (
+        next(row for row in held_report["checks"] if row["kind"] == "path_pairs")["status"]
+        != "pass"
+    )
+    pair = scene.check_contacts([dict(touch, maximum_gap_mm=0.0625)], positions=pose)["pairs"][0]
+    assert pair["status"] != "pass"
+    assert pair["measurement"]["relative_check"]["native_support_error_mm"] >= abs(offset)
+
+
+@pytest.mark.parametrize(
+    "kind,radius,offset,limit",
+    [
+        ("box", 0, 2**-30, 0.0625),
+        ("cylinder", 16, 5 * 2**-25, 0.0625),
+        ("sphere", 32768, 5 * 2**-14, 0.0625),
+        ("cylinder", 32768, 5 * 2**-14, 0.0625),
+        ("drilled", 32768, 5 * 2**-14, 0.0625),
+        ("cylinder", 32768, 5 * 2**-14, 0),
+    ],
+)
+def test_diagonal_stop_checks_the_opening_before_rounding(kind, radius, offset, limit):
+    from fractions import Fraction
+
+    sign = 1 if limit else -1
+    origin = [-5, -4, -1] if sign > 0 else [0, 0, -1]
+    stock = dict(id="stock", op="box", origin=origin, size=[5, 4, 2])
+    pad = design(stock)
+    if kind == "drilled":
+        hole = dict(id="drill", op="cylinder", origin=[-3, -2, -2], height=4, radius=1)
+        pad = design(stock, hole, dict(id="cut", op="cut", left="stock", right="drill"))
+    if kind == "box":
+        body = design(dict(id="b", op=kind, origin=[0, 0, -1], size=[5, 4, 2]))
+    elif kind == "cylinder":
+        body = design(dict(id="b", op=kind, radius=radius, origin=[sign * radius, 0, -1], height=2))
+    else:
+        body = design(dict(id="b", op="sphere", radius=radius, center=[radius, 0, 0]))
+    a = dict(id="a", part="pad")
+    b = dict(
+        id="b",
+        part="body",
+        frame=Frame((sign * limit, 0, 0)).to_dict(),
+        joint=dict(type="prismatic", axis=[0, sign, 0], limits=[-1, 1], value=0),
+    )
+    scene = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(pad=pad, body=body),
+            instances=[a, b],
+        )
+    )
+    rule = dict(left="b", right="a", required=True, maximum_gap_mm=limit, reason="corner")
+    if limit:
+        assert scene.check_contacts([rule])["status"] == "pass"
+    assert math.hypot(radius + limit, offset) == radius + limit
+    assert (radius + Fraction(limit)) ** 2 + Fraction(offset) ** 2 > (
+        radius + Fraction(limit or 1e-12)
+    ) ** 2
+    pose = {"b": offset}
+    pair = scene.check_contacts([rule], positions=pose)["pairs"][0]
+    assert pair["status"] != "pass"
+    policy = dict(
+        schema="os-mech/audit/1",
+        units="mm",
+        required=["contacts"],
+        contacts=[rule],
+        screen=dict(sample_walls=False),
+    )
+    assert audit(scene, policy, positions=pose)["status"] != "pass"

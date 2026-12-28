@@ -190,7 +190,7 @@ def _intersection(a, b):
     return volume_mm3, filler, () if volume_mm3 else tuple(common.SectionEdges())
 
 
-def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
+def measure(a: TopoDS_Shape, b: TopoDS_Shape, supports=None) -> dict:
     """Compute interference and closest points without applying a clearance policy."""
     from .engine import CONTACT_GUARD_MM
 
@@ -211,7 +211,9 @@ def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
         if gap <= CONTACT_GUARD_MM:
             from ._contact import evidence
 
-            result["contact_evidence"] = evidence(a, b, distance, filler, sections, gap, points)
+            result["contact_evidence"] = evidence(
+                a, b, distance, filler, sections, gap, points, supports
+            )
         return result
 
 

@@ -70,6 +70,14 @@ at the world origin. This check also applies at the actual starting pose
 of a stationary path pair. A conflicting or unresolved measurement leaves
 the pair at `placement_precision`.
 
+For a shared face, the recheck follows the placement history back to
+both source faces. It computes the plane offset, axis separation or
+sphere-centre distance and the radius difference in the original frames.
+It records the largest mismatch as `native_support_error_mm`. This prevents
+the rounding of a translated centre from hiding real motion inside a
+large bore or cup. Each contact face gets its own check even if the
+nearest point is on a different face.
+
 To replay a static failure, use the same assembly and the reported
 `positions`, `left` and `right`. For a path use the failing sample's
 `positions` and `t`. The point and nearest pair are in world millimetres.
