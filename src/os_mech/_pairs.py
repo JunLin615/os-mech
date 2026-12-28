@@ -2,6 +2,7 @@
 
 import math
 from copy import deepcopy
+from fractions import Fraction
 from itertools import product
 
 from . import engine, model, motion
@@ -77,10 +78,26 @@ def _opening(measurement):
 
 def _support_error(measurement):
     evidence = measurement.get("contact_evidence", {})
+    # Two independently revolved arcs can reconstruct the same nominal
+    # spherical interface with different centres. That discrepancy has its
+    # own whole-sphere bound in _contact._opposed, independent of pose error.
+    if set(evidence.get("faces", ())) == {"sphere"}:
+        return 0.0
     return max(evidence.get("support_error_mm", 0.0), -evidence.get("signed_gap_mm", 0.0))
 
 
-def _relative_pair(scene, pose, pair):
+def _anchor(shape, local, point):
+    """Choose a translation near a witness, without moving either contact surface."""
+    from ._contact import support_anchor
+
+    # The rounded world witness only selects an origin on the original
+    # shell. A shoulder or the floor of a bore need not be a box extremum.
+    here = local.local(tuple(map(Fraction, point)))
+    anchor = support_anchor(shape, tuple(map(float, here)))
+    return tuple(map(Fraction, anchor))
+
+
+def _relative_pair(scene, pose, pair, measurement):
     """Verify support before rounding both bodies into the world frame."""
     from . import _kernel
     from ._placement import place
@@ -102,13 +119,27 @@ def _relative_pair(scene, pose, pair):
         )
 
     first, second = sorted(pair, key=rank)
-    frame, offset, rotation = local[first].relative(local[second])
+    witnesses = dict(zip(pair, measurement["nearest_mm"], strict=True))
     a, b = (scene._nodes[name]["part"] for name in (first, second))
+    shapes = scene._parts[a]._shape, scene._parts[b]._shape
+    anchor, other = (
+        _anchor(shape, local[key], witnesses[key])
+        for shape, key in zip(shapes, (first, second), strict=True)
+    )
+    frame, offset, rotation = local[first].relative(local[second], anchor, other)
     center, radius = scene._ball(b)
-    error = offset + rotation * (math.hypot(*center) + radius)
+    reach = math.dist(center, other) + radius
+    error = offset + rotation * reach
     info = {"relative_to": first, "placement_error_mm": error, "status": "unknown"}
-    left = place(scene._parts[a]._shape, Frame.identity().to_dict())
-    right = place(scene._parts[b]._shape, frame.to_dict())
+
+    def translate(shape, point):
+        return place(shape, Frame(tuple(-float(x) for x in point)).to_dict())
+
+    # Apply the relative travel only after both solids are close to the
+    # measured interface. Adding it directly to large native coordinates
+    # can otherwise swallow a displacement even in a relative frame.
+    left = translate(shapes[0], anchor)
+    right = place(translate(shapes[1], other), frame.to_dict())
     measured = _kernel.measure(left, right)
     record = engine._clearance_result({"minimum_mm": 0.0}, measured, noise=error)
     if record["status"] != "pass" and not engine.can_allow_contact(record):
@@ -117,15 +148,15 @@ def _relative_pair(scene, pose, pair):
     resolution = max(math.ulp(x) for point in measured["nearest_mm"] for x in point)
     info.update(gap_mm=gap, resolution_mm=resolution)
     residual = _support_error(measured)
-    if resolution > NOMINAL_RESIDUAL_MM or residual + error > NOMINAL_RESIDUAL_MM:
+    if residual + error + resolution > NOMINAL_RESIDUAL_MM:
         return {**info, "reason": "insufficient_precision"}
     return {**info, "status": "pass", "reason": "supported_pair"}
 
 
-def relative_pair(scene, pose, pair):
+def relative_pair(scene, pose, pair, measurement):
     """An unresolved second measurement cannot authorize a contact."""
     try:
-        return _relative_pair(scene, pose, pair)
+        return _relative_pair(scene, pose, pair, measurement)
     except (ArithmeticError, KernelError, model.ModelError):
         return {"status": "unknown", "reason": "measurement_failed"}
 
@@ -139,7 +170,7 @@ def _allowed(scene, pair, result, pose, allowance):
     # The lower bound applies even to permissions with no opening limit.
     # Retain the result for any obligation evaluated on this same pair.
     if noise + _support_error(result) > NOMINAL_RESIDUAL_MM:
-        relative = relative_pair(scene, pose, pair)
+        relative = relative_pair(scene, pose, pair, result)
         result = {**result, "relative_check": relative}
         if relative["status"] != "pass":
             return {**result, "status": "unknown", "reason": "placement_precision"}

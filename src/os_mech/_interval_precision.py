@@ -66,9 +66,9 @@ class _ProbeFrame:
     def point(self, vector):
         return _add(self.origin, self.direction(vector))
 
-    def relative(self, other):
-        """Express another instance in this frame and bound conversion to binary64."""
-        origin = self.local(other.origin)
+    def relative(self, other, anchor, other_anchor):
+        """Map between rebased parts, keeping both local offsets until conversion."""
+        origin = _subtract(self.local(other.point(other_anchor)), anchor)
         axes = tuple(tuple(_dot(row, v) for row in self.inverse) for v in other.axes)
         frame = Frame(
             tuple(map(float, origin)), tuple(map(float, axes[0])), tuple(map(float, axes[2]))

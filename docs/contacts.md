@@ -37,15 +37,20 @@ cannot establish required contact.
 A missing pair in a broad-phase candidate set still needs a measurement.
 
 When placement uncertainty could change a passing decision, the engine
-checks both solids again in one occurrence's coordinates. The reference
-is selected by the local extent of the solid and its placement, independently
-of the instance name. The lower bound applies even with a positive opening
-allowance. [Static contact permissions](contact-proof.md) and held pairs on
-a trajectory use the same support check at their own poses. This preserves
-small relative translations that disappear when added to a distant assembly
-origin. The optional `proximity.relative_check` records the reference
-occurrence, conversion error and result. An inconsistent or unresolved
-local check leaves the proximity decision `unknown`, even without patches.
+locates a point near the contact on each original shell. It moves the two
+solids into local coordinates around these points before applying their
+relative travel. This keeps a small movement visible even when the assembly
+or the parts themselves have large coordinates. The reference orientation
+is selected by geometry and placement, independently of the instance names.
+[Static contact permissions](contact-proof.md) and stationary pairs on a
+trajectory check support at their own poses.
+
+A pair can have valid support and still exceed its opening limit.
+`measurement.relative_check` records the optional support check.
+`proximity.relative_check` also accounts for the required opening when it
+is close to its limit. A conflicting or unresolved recheck keeps the pair
+from passing, including when the request has no patches. Use the pair or
+report status to decide whether the full requirement was met.
 
 Add patches when a different part of the same pair could be touching, such as
 a side stop under a lifted clamp. The unit normal points from left to right.

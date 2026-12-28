@@ -452,3 +452,30 @@ def test_separation_uses_the_strongest_axis_at_edges():
         proof = _contact._separation(left, right)
         assert proof["axis"] == "Y"
         assert proof["limits_mm"] == [2, 2.0000001]
+
+
+def test_complementary_revolved_arcs_have_an_independent_support_bound():
+    # A narrow shoe and a wide cap cut from one specified sphere. Fitting a
+    # circle to each arc independently can yield different sphere centres.
+    def on_sphere(r):
+        radius = 27.08
+        return [r, r * r / (radius + math.sqrt(radius**2 - r * r))]
+
+    def arc(mid, end):
+        return dict(arc=dict(through=on_sphere(mid), to=on_sphere(end)))
+
+    def turn(first, *edges):
+        profile = dict(start=first, segments=list(edges))
+        return design(dict(id="turn", op="revolve", profile=profile))
+
+    cap = turn(on_sphere(0), arc(6.9, 13.8), dict(line=[13.8, 5]), dict(line=[0, 5]))
+    shoe = turn(
+        [13.2, 2.8], dict(line=[13.71, 2.8]), dict(line=on_sphere(13.71)), arc(13.455, 13.2)
+    )
+    pair = scene(cap, shoe).check_contacts([dict(left="a", right="b", reason="spherical seat")])[
+        "pairs"
+    ][0]
+    proof = pair["measurement"]["contact_evidence"]
+    assert proof["method"] == "opposed_faces" and proof["faces"] == {"sphere": 1}
+    assert proof["support_error_mm"] <= 1e-9
+    assert pair["status"] == "pass"

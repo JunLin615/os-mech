@@ -288,7 +288,7 @@ def _sample_patch(scene, frames, pose, rule, patch):
 
 
 def _relative_opening(scene, pose, pair, measurement, limit):
-    support = measurement.get("relative_check") or relative_pair(scene, pose, pair)
+    support = measurement.get("relative_check") or relative_pair(scene, pose, pair, measurement)
     if support["status"] != "pass":
         return support
     gap = Fraction(support["gap_mm"]) + Fraction(support["placement_error_mm"])

@@ -210,6 +210,23 @@ def _candidates(distance, left, right):
             yield [*mid[:i], value, *mid[i + 1 :]]
 
 
+def support_anchor(shape, point):
+    """Locate a nearby native boundary point for choosing a coordinate origin."""
+    with _occt_errors("contact_recheck_failed"):
+        vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
+        best = None
+        for shell in _items(_members(shape, TopAbs_SHELL)):
+            query = BRepExtrema_DistShapeShape(vertex, shell)
+            if not query.IsDone() or not query.NbSolution() or not math.isfinite(query.Value()):
+                raise KernelError("distance_failed", "Could not locate a local contact origin")
+            candidate = query.Value(), query.PointOnShape2(1).Coord()
+            if best is None or candidate < best:
+                best = candidate
+        if best is None or not all(map(math.isfinite, best[1])):
+            raise KernelError("distance_failed", "No finite local contact origin")
+        return best[1]
+
+
 def _interior(a, b, candidates):
     guard = max(
         CONTACT_GUARD_MM,

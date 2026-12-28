@@ -62,8 +62,10 @@ zero-minimum part report before applying a named allowance. Missing or
 inconsistent evidence leaves the result unresolved. Assembly audits also
 check the placement precision of both instances. When pose uncertainty
 and the measured support discrepancy together exceed the nominal residual
-of `1e-12 mm`, a declared allowance requires an
-independent `relative_check` on the pair in a local frame. A displacement
+of `1e-12 mm`, a declared allowance requires an independent `relative_check`
+in a local frame. For two opposed spherical faces only, centre and radius
+reconstruction errors have the separate whole-sphere bound below. The
+placement check still applies. A displacement
 lost in the rounded world pose can otherwise hide an overlap. A conflicting
 or unresolved local measurement leaves the pair at `placement_precision`.
 This also applies at the actual starting pose of a stationary path pair.

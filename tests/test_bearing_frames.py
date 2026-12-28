@@ -209,3 +209,81 @@ def test_opposed_faces_residual_counts_even_when_pose_noise_alone_is_small():
     )
     rule = dict(left="a", right="b", reason="opposed faces", maximum_gap_mm=0.01)
     assert scene.check_contacts([rule])["status"] != "pass"
+
+
+@pytest.mark.parametrize(
+    "native,other,base,limit,slide",
+    [
+        (4, 4, 4, 0.0625, 2**-50),
+        (128, 188, 128, 0.0625, 2**-47),
+        (4096, 4160, 100000, 0.0625, 2**-42),
+        (4096, 4160, 17000, 0, 11 * 2**-43),
+        (4096, 4096, 4096, 0, -11 * 2**-43),
+        (4096, 4160, 100000, 0.0625, -11 * 2**-43),
+    ],
+)
+def test_travel_survives_both_native_and_world_placement(native, other, base, limit, slide):
+    def pad(z):
+        box = dict(id="pad", op="box", origin=[-4, -4, z], size=[8, 8, 5])
+        return dict(schema="os-mech/design/1", units="mm", features=[box], result="pad")
+
+    nominal = 0 if slide < 0 else limit
+    a = dict(id="a", part="p", frame=Frame((0, 0, base - native)).to_dict())
+    b = dict(
+        id="b",
+        part="q",
+        frame=Frame((0, 0, base + 5 + nominal - other)).to_dict(),
+        joint=dict(type="prismatic", axis=[0, 0, 1], limits=[-1, 1], value=0),
+    )
+    scene = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(p=pad(native), q=pad(other)),
+            instances=[a, b],
+        )
+    )
+    spec = dict(left="a", right="b", reason="positive closure", required=True, maximum_gap_mm=limit)
+    assert scene.check_contacts([spec])["status"] == "pass"
+    pose = {"b": slide}
+    assert scene.check_contacts([spec], positions=pose)["status"] == "unknown"
+    policy = dict(
+        schema="os-mech/audit/1", units="mm", contacts=[spec], screen=dict(sample_walls=False)
+    )
+    assert audit(scene, policy, positions=pose)["status"] == "unknown"
+    if slide < 0:
+        policy["contacts"] = [dict(left="a", right="b", reason="held")]
+        policy["paths"] = [dict(id="at_rest", start=pose, end=pose, segments=1)]
+        assert audit(scene, policy)["status"] == "unknown"
+
+
+def test_recenter_on_inset_shoulders_instead_of_bounding_box_extrema():
+    def support(low, size, lug, lug_size):
+        features = [
+            dict(id="stock", op="box", origin=low, size=size),
+            dict(id="lip", op="box", origin=lug, size=lug_size),
+            dict(id="pad", op="fuse", left="stock", right="lip"),
+        ]
+        return dict(schema="os-mech/design/1", units="mm", features=features, result="pad")
+
+    lower = support([-4, -4, 0], [8, 8, 5.375], [-4, -4, 5], [1, 8, 2])
+    upper = support([-1, -1, 0.375], [8, 2, 2], [6, -1, -1.5], [1, 2, 2])
+    a = dict(id="a", part="lower")
+    b = dict(
+        id="b",
+        part="upper",
+        parent="a",
+        frame=Frame((0, 0, 5.0625)).to_dict(),
+        joint=dict(type="prismatic", axis=[0, 0, 1], limits=[-1, 1], value=0),
+    )
+    scene = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(lower=lower, upper=upper),
+            instances=[a, b],
+        )
+    )
+    spec = dict(left="a", right="b", reason="inset shoulders", maximum_gap_mm=0.0625)
+    assert scene.check_contacts([spec])["status"] == "pass"
+    assert scene.check_contacts([spec], positions={"b": 2**-55})["status"] == "unknown"
