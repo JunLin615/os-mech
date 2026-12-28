@@ -37,7 +37,11 @@ cannot establish required contact.
 A missing pair in a broad-phase candidate set still needs a measurement.
 
 When placement uncertainty could change a passing decision, the engine
-checks both solids again in one occurrence's coordinates. This preserves
+checks both solids again in one occurrence's coordinates. The reference
+is selected by the local extent of the solid and its placement, independently
+of the instance name. The lower bound applies even with a positive opening
+allowance. [Static contact permissions](contact-proof.md) and held pairs on
+a trajectory use the same support check at their own poses. This preserves
 small relative translations that disappear when added to a distant assembly
 origin. The optional `proximity.relative_check` records the reference
 occurrence, conversion error and result. An inconsistent or unresolved

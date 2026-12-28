@@ -7,10 +7,10 @@ from fractions import Fraction
 
 from . import engine, model, motion, probes
 from ._interval_precision import NOMINAL_RESIDUAL_MM, _refine, probe_frames, public_numbers
-from ._pairs import _one
+from ._pairs import _one, _opening, relative_pair
 from .assembly import Assembly
 from .errors import KernelError
-from .frames import Frame, _triple
+from .frames import _triple
 from .planning import _nonnegative
 
 SCHEMA = "os-mech/contact-report/1"
@@ -287,60 +287,29 @@ def _sample_patch(scene, frames, pose, rule, patch):
     )
 
 
-def _opening(measurement):
-    # OCCT can return zero near a corner even with distinct witness points.
-    # A separating projection alone supplies no upper bound on the opening.
-    gap = max(measurement["gap_mm"], math.dist(*measurement["nearest_mm"]))
-    evidence = measurement.get("contact_evidence", {})
-    if evidence.get("method") == "separating_axis":
-        high, low = evidence["limits_mm"]
-        gap = max(gap, low - high)
-    return gap
-
-
-def _relative_opening(scene, frames, pose, pair, limit):
-    """Check both solids near the limit without adding a shared, distant origin."""
-    from . import _kernel
-    from ._placement import place
-
-    first, second = pair
-    local = probe_frames(scene, frames, pose, pair)
-    frame, offset, rotation = local[first].relative(local[second])
-    a, b = (scene._nodes[name]["part"] for name in pair)
-    center, radius = scene._ball(b)
-    error = offset + rotation * (math.hypot(*center) + radius)
-    info = {"relative_to": first, "placement_error_mm": error, "status": "unknown"}
-    # Place independent copies, as for the original narrow-phase check.
-    left = place(scene._parts[a]._shape, Frame.identity().to_dict())
-    right = place(scene._parts[b]._shape, frame.to_dict())
-    measured = _kernel.measure(left, right)
-    record = engine._clearance_result({"minimum_mm": 0.0}, measured, noise=error)
-    if record["status"] != "pass" and not engine.can_allow_contact(record):
-        return {**info, "reason": record["reason"]}
-    gap = _opening(measured)
-    resolution = max(math.ulp(x) for point in measured["nearest_mm"] for x in point)
-    info.update(gap_mm=gap, resolution_mm=resolution)
-    if resolution > NOMINAL_RESIDUAL_MM or Fraction(gap) + Fraction(error) > (
-        limit or NOMINAL_RESIDUAL_MM
-    ):
-        return {**info, "reason": "insufficient_precision"}
-    return {**info, "status": "pass", "reason": "within_gap_limit"}
+def _relative_opening(scene, pose, pair, measurement, limit):
+    support = measurement.get("relative_check") or relative_pair(scene, pose, pair)
+    if support["status"] != "pass":
+        return support
+    gap = Fraction(support["gap_mm"]) + Fraction(support["placement_error_mm"])
+    if gap > (limit or NOMINAL_RESIDUAL_MM):
+        return {**support, "status": "unknown", "reason": "insufficient_precision"}
+    return {**support, "reason": "within_gap_limit"}
 
 
 def _check(scene, frames, pose, allowed, rule, already):
     pair = tuple(sorted((rule["left"], rule["right"])))
     measurement = already.get(pair) or _one(scene, pair, 0.0, allowed, pose, None)
     whole = dict(status=measurement["status"], reason=measurement["reason"])
+    if "relative_check" in measurement:
+        whole["relative_check"] = measurement["relative_check"]
     if measurement["status"] == "pass":
         gap = _opening(measurement)
         limit = rule["maximum_gap_mm"]
         noise = sum(scene._pose_noise(k, pose) for k in pair)
         verdict, reason = _signal(gap, limit, noise)
         if verdict == "pass" and noise > (limit or NOMINAL_RESIDUAL_MM) - gap:
-            try:
-                confirm = _relative_opening(scene, frames, pose, pair, limit)
-            except (ArithmeticError, KernelError, model.ModelError):
-                confirm = {"status": "unknown", "reason": "measurement_failed"}
+            confirm = _relative_opening(scene, pose, pair, measurement, limit)
             whole["relative_check"] = confirm
             if confirm["status"] != "pass":
                 verdict, reason = "unknown", "insufficient_precision"

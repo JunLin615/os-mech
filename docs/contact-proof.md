@@ -60,7 +60,13 @@ has reason `placement_precision`.
 The Kit uses `os_mech.engine.can_allow_contact(check)` on the ordinary
 zero-minimum part report before applying a named allowance. Missing or
 inconsistent evidence leaves the result unresolved. Assembly audits also
-check the placement precision of both instances.
+check the placement precision of both instances. When pose uncertainty
+and the measured support discrepancy together exceed the nominal residual
+of `1e-12 mm`, a declared allowance requires an
+independent `relative_check` on the pair in a local frame. A displacement
+lost in the rounded world pose can otherwise hide an overlap. A conflicting
+or unresolved local measurement leaves the pair at `placement_precision`.
+This also applies at the actual starting pose of a stationary path pair.
 
 To replay a static failure, use the same assembly and the reported
 `positions`, `left` and `right`. For a path use the failing sample's

@@ -142,3 +142,70 @@ def test_pair_without_stations_retains_relative_opening_at_a_distant_origin(limi
         assert relative["gap_mm"] == pytest.approx(limit + excess, abs=1e-15)
         expected = "unknown" if excess else "pass"
         assert pair["status"] == relative["status"] == audit(scene, policy)["status"] == expected
+
+
+@pytest.mark.parametrize("left", ["base", "zbase"])
+def test_rebased_plate_uses_geometry_to_choose_a_reference(left):
+    def pad(z, h):
+        box = dict(id="pad", op="box", origin=[0, 0, z], size=[4, 4, h])
+        return dict(schema="os-mech/design/1", units="mm", features=[box], result="pad")
+
+    parts = dict(a=pad(99996, 4), b=pad(0, 3))
+    lower = dict(id=left, part="a", frame=Frame((0, 0, -100000)).to_dict())
+    for offset in (0, -5.5e-12, 5.5e-12):
+        upper = dict(id="plate", part="b", frame=Frame((0, 0, offset)).to_dict())
+        scene = Assembly(
+            dict(schema="os-mech/assembly/1", units="mm", parts=parts, instances=[upper, lower])
+        )
+        for a, b in [(left, "plate"), ("plate", left)]:
+            spec = dict(left=a, right=b, reason="support")
+            pair = scene.check_contacts([spec])["pairs"][0]
+            assert pair["status"] == ("unknown" if offset else "pass")
+            if not offset:
+                assert pair["proximity"]["relative_check"]["relative_to"] == "plate"
+
+
+@pytest.mark.parametrize("origin,delta", [(100000, -7e-12), (1e8, -7e-9)])
+@pytest.mark.parametrize("lower,upper", [("a", "b"), ("b", "a")])
+def test_contact_permission_cannot_hide_a_slide_at_the_lower_bound(origin, delta, lower, upper):
+    box = dict(id="pad", op="box", origin=[0, 0, 0], size=[8, 8, 5])
+    part = dict(schema="os-mech/design/1", units="mm", features=[box], result="pad")
+    base = dict(id=lower, part="p", frame=Frame((0, 0, origin)).to_dict())
+    joint = dict(type="prismatic", axis=[0, 0, 1], limits=[-1, 1], value=0)
+    plate = dict(id=upper, part="p", frame=Frame((0, 0, 5)).to_dict(), parent=lower, joint=joint)
+    scene = Assembly(
+        dict(schema="os-mech/assembly/1", units="mm", parts={"p": part}, instances=[base, plate])
+    )
+    assert origin + 5 + delta == origin + 5
+    touch = dict(left=lower, right=upper, reason="seat")
+    policy = dict(
+        schema="os-mech/audit/1", units="mm", screen=dict(sample_walls=False), contacts=[touch]
+    )
+    assert audit(scene, policy)["status"] == "pass"
+    pose = {upper: delta}
+    allowance = audit(scene, policy, positions=pose)
+    pairs = next(c for c in allowance["checks"] if c["kind"] == "static_pairs")
+    assert allowance["status"] == pairs["status"] == "unknown"
+    assert pairs["witnesses"][0]["relative_check"]["status"] == "unknown"
+
+    # A held trajectory can start at a different position than the static pose.
+    path = dict(id="held", start=pose, end=pose, segments=1)
+    held = audit(scene, dict(policy, paths=[path]))
+    proof = next(c for c in held["checks"] if c["kind"] == "path_pairs")
+    assert held["status"] == proof["status"] == "unknown"
+    assert proof["witnesses"][0]["coverage"] == "stationary"
+    loose = dict(touch, required=True, maximum_gap_mm=0.0625)
+    assert scene.check_contacts([loose], positions=pose)["status"] == "unknown"
+    assert audit(scene, dict(policy, contacts=[loose]), positions=pose)["status"] == "unknown"
+
+
+def test_opposed_faces_residual_counts_even_when_pose_noise_alone_is_small():
+    box = dict(id="pad", op="box", origin=[0, 0, 0], size=[8, 8, 5])
+    part = dict(schema="os-mech/design/1", units="mm", features=[box], result="pad")
+    lower = dict(id="a", part="p", frame=Frame((0, 0, 128)).to_dict())
+    upper = dict(id="b", part="p", frame=Frame((0, 0, 133 - 1.3e-12)).to_dict())
+    scene = Assembly(
+        dict(schema="os-mech/assembly/1", units="mm", parts={"p": part}, instances=[lower, upper])
+    )
+    rule = dict(left="a", right="b", reason="opposed faces", maximum_gap_mm=0.01)
+    assert scene.check_contacts([rule])["status"] != "pass"
