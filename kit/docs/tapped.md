@@ -111,9 +111,13 @@ declared usable length always fails.
 A common rigid pose cancels before measuring the local lands. Other placements
 must preserve the axial coordinate at each step to give a direct measurement.
 Two oblique placements can yield an axis-aligned direction while their relative
-translation still requires a projection. Check `projection_error_mm` on
-`bottom` and `engagement`. A limit within the projection uncertainty or a
-positive overlap below station resolution stays unknown.
+translation still requires a projection. Large fixture offsets can cancel in
+the reported world pose and still affect its precision. For such projections
+the uncertainty includes both placement chains, joint travel and the distance
+to each rotation pivot. Unrelated fixtures do not contribute. Check
+`projection_error_mm` on `bottom` and `engagement`. A limit within the
+projection uncertainty or a positive overlap below station resolution stays
+unknown.
 
 ## Tool path and reference shape
 
