@@ -39,6 +39,9 @@ class Rail:
         dy = end["lift"] - start["lift"] if instance == "a" else 0
         return math.hypot(end[instance] - start[instance], dy)
 
+    def _pose_noise(self, instance, pose):
+        return 0
+
 
 @pytest.fixture
 def rail():

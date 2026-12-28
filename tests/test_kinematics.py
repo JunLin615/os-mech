@@ -342,3 +342,31 @@ def test_pivot_stays_fixed_when_large_offsets_cancel():
         assert scene.frames({"rotor": angle})["rotor"].origin == (0, 0, 0)
     # No sub-millimetre path certificate at this coordinate resolution.
     assert scene.motion_bound("rotor", {"rotor": 140}, {"rotor": 141}) > 1
+
+
+def test_remote_pivot_retains_axial_offset_and_cannot_certify_unresolved_clearance():
+    from os_mech import Assembly
+
+    scene = Assembly(
+        _assembly(
+            {
+                "id": "rotor",
+                "frame": Frame((0, 0, 0.75)).to_dict(),
+                "joint": _hinge(pivot=[0, 0, 1.25 * 2**53]),
+            },
+            {"id": "stop", "frame": Frame((0, 0, 2.5)).to_dict()},
+            {"id": "farther", "frame": Frame((0, 0, 3)).to_dict()},
+        )
+    )
+    for angle in (0, 45, 90, 360):
+        assert scene.frames({"rotor": angle})["rotor"].origin == (0, 0, 0.75)
+    checks = [
+        {"id": k, "kind": "clearance", "left": "rotor", "right": k, "minimum_mm": 0}
+        for k in ("stop", "farther")
+    ]
+    requirements = {"schema": "os-mech/assembly-requirements/1", "units": "mm", "checks": checks}
+    hit, near = scene.report(requirements)["checks"]
+    assert hit["status"] == "fail"
+    assert hit["interference_mm3"] == pytest.approx(1)
+    assert near["status"] == "unknown"
+    assert near["reason"] == "placement_precision"

@@ -101,9 +101,16 @@ def _measure(mechanism: Mechanism, check: dict, pose: dict) -> dict:
         left = mechanism._shape_at(check["left"], pose)
         right = mechanism._shape_at(check["right"], pose)
         measurement = _kernel.measure(left, right)
+        noise = sum(mechanism._pose_noise(check[key], pose) for key in ("left", "right"))
     except KernelError as exc:
         return {"status": "unknown", "reason": "measurement_failed", "error": _error(exc)}
     reason = engine._verdict(measurement, check["minimum_mm"])
+    if (
+        reason == "clear"
+        and noise > engine.CONTACT_GUARD_MM
+        and measurement["gap_mm"] - check["minimum_mm"] <= noise
+    ):
+        return {**measurement, "status": "unknown", "reason": "placement_precision"}
     status = {"clear": "pass", "unresolved_contact": "unknown"}.get(reason, "fail")
     return {**measurement, "status": status, "reason": reason}
 

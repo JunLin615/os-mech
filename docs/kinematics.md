@@ -116,6 +116,9 @@ rounding residual to children and rotates pivot-relative offsets. Moving
 intervals also reserve a numerical allowance based on floating-point spacing
 at the chain's full extent and angle magnitudes. Very large cancelling
 offsets can therefore leave a path unresolved even with passing samples.
+At a single pose, if the estimated numerical allowance exceeds the contact
+guard and consumes the apparent clearance margin, the check reports
+`unknown` with reason `placement_precision`.
 This guard is heuristic. Keep coordinates near the mechanism and joint
 angles near the working range for reliable measurements.
 

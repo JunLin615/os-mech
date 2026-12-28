@@ -122,7 +122,12 @@ def _compose(
         pivot = joint["pivot"]
         turn = Frame.axis_angle(joint["axis"], value)
         delta = tuple(c - p for c, p in zip(local.origin, pivot, strict=True))
-        offsets = [pivot, turn.direction(delta)]
+        # Subtracting a remote pivot can itself erase the small coordinate,
+        # even for zero rotation or points parallel to the axis.
+        low = tuple(
+            math.fsum((c, -p, -d)) for c, p, d in zip(local.origin, pivot, delta, strict=True)
+        )
+        offsets = [pivot, turn.direction(delta), turn.direction(low)]
         x, z = turn.direction(x), turn.direction(z)
 
     # Carry the low part down the chain. A grandchild can cancel an offset
@@ -260,39 +265,52 @@ class Mechanism:
             self._balls[part] = center, radius
         return self._balls[part]
 
-    def motion_bound(self, instance_id: str, start: dict, end: dict) -> float:
-        """Bound point displacement in mm between *any* two poses of a linear interval."""
-        node = self._instance(instance_id)
-        a = self.positions(model._object(start, "start"), "start")
-        b = self.positions(model._object(end, "end"), "end")
+    def _chain(self, instance_id: str) -> list[str]:
         chain = []
         name = instance_id
         while name is not None:
             chain.append(name)
             name = self._nodes[name].get("parent")
+        return chain
+
+    def _roundoff(self, chain: list[str], a: dict, b: dict) -> float:
+        """Reserve space for position rounding even if large offsets cancel."""
+        center, radius = self._ball(self._nodes[chain[0]]["part"])
+        extent = max(1.0, math.hypot(*center) + radius)
+        angle_noise = 0.0
+        for n in chain:
+            extent += math.hypot(*self._local[n].origin)
+            if n in self._joints:
+                size = max(abs(a[n]), abs(b[n]))
+                if self._joints[n]["type"] == "prismatic":
+                    extent += size
+                else:
+                    extent += 2 * math.hypot(*self._joints[n]["pivot"])
+                    if a[n] != b[n]:
+                        angle_noise += math.radians(math.ulp(size))
+        padding = 16 * (len(chain) * math.ulp(extent) + angle_noise * extent)
+        if not math.isfinite(padding):
+            raise KernelError("motion_bound_failed", "Unrepresentable placement precision")
+        return padding
+
+    def _pose_noise(self, instance_id: str, pose: dict) -> float:
+        return self._roundoff(self._chain(instance_id), pose, pose)
+
+    def motion_bound(self, instance_id: str, start: dict, end: dict) -> float:
+        """Bound point displacement in mm between *any* two poses of a linear interval."""
+        node = self._instance(instance_id)
+        a = self.positions(model._object(start, "start"), "start")
+        b = self.positions(model._object(end, "end"), "end")
+        chain = self._chain(instance_id)
         travel = {n: abs(b[n] - a[n]) for n in chain if n in a and b[n] != a[n]}
         if not travel:
             return 0.0
         try:
-            center, radius = self._ball(node["part"])
-            # Leave resolution headroom for both transformed endpoints.
-            # Include intermediate offsets even when the final origin is small.
-            extent = max(1.0, math.hypot(*center) + radius)
-            angle_noise = 0.0
-            for n in chain:
-                extent += math.hypot(*self._local[n].origin)
-                if n in self._joints:
-                    size = max(abs(a[n]), abs(b[n]))
-                    if self._joints[n]["type"] == "prismatic":
-                        extent += size
-                    else:
-                        extent += 2 * math.hypot(*self._joints[n]["pivot"])
-                        if n in travel:
-                            angle_noise += math.radians(math.ulp(size))
-            padding = 16 * (len(chain) * math.ulp(extent) + angle_noise * extent)
+            padding = self._roundoff(chain, a, b)
             if all(self._joints[n]["type"] == "prismatic" for n in travel):
                 distance = math.fsum(travel.values())
             else:
+                center, radius = self._ball(node["part"])
                 distance = 0.0
                 for name in chain:
                     center = self._local[name].point(center)
