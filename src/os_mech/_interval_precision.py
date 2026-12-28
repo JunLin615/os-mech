@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import groupby
 
 from ._probe_bounds import stock_for
 from ._probe_intervals import MIN_SPAN
@@ -89,19 +90,11 @@ def _plane(frame, a, d, support):
     return boundary
 
 
-def _round_face(a, d, support, estimate, world_length):
-    """Intersect the original line with the native sphere or cylinder support."""
-    delta = _subtract(a, map(Fraction, support["point"]))
-    if support["type"] == "cylinder":
-        axis = tuple(map(Fraction, support["axis"]))
-
-        def radial(v):
-            height = _dot(v, axis) / _dot(axis, axis)
-            return _subtract(v, (x * height for x in axis))
-
-        delta, d = radial(delta), radial(d)
-    aa, ab = _dot(d, d), _dot(delta, d)
-    bb = _dot(delta, delta) - Fraction(support["radius"]) ** 2
+def _quadratic(aa, ab, bb, estimate, world_length):
+    """Solve aa*t² + 2*ab*t + bb = 0 on the branch identified by the trimmed hit."""
+    if not aa:
+        # A line parallel to a generator of a cone has at most one isolated hit.
+        return _Boundary(-bb / (2 * ab))
     discriminant = ab**2 - aa * bb
     if discriminant <= 0:
         raise ArithmeticError
@@ -124,9 +117,72 @@ def _round_face(a, d, support, estimate, world_length):
     return _Boundary(center + sign * offset, t_error, radial=(center, error))
 
 
+def _cone_slope(angle, axis_squared):
+    """Enclose the slope across the neighbouring representable semi-angles."""
+    lo, hi = math.nextafter(angle, -math.inf), math.nextafter(angle, math.inf)
+    if not -math.pi / 2 < lo < hi < math.pi / 2:
+        raise ArithmeticError
+    tangent = Fraction(math.tan(angle))
+    low = Fraction(math.nextafter(math.tan(lo), -math.inf))
+    high = Fraction(math.nextafter(math.tan(hi), math.inf))
+    norm, error = _root(axis_squared)
+    spread = max(tangent - low, high - tangent)
+    return norm * tangent, (norm + error) * spread + error * abs(tangent)
+
+
+def _round_face(a, d, support, estimate, world_length):
+    """Intersect the original line with the native sphere, cylinder or cone."""
+    delta = _subtract(a, map(Fraction, support["point"]))
+    radius, rate = Fraction(support["radius"]), 0
+    if support["type"] != "sphere":
+        axis = tuple(map(Fraction, support["axis"]))
+        norm2 = _dot(axis, axis)
+
+        def radial(v):
+            height = _dot(v, axis) / norm2
+            return _subtract(v, (x * height for x in axis)), height
+
+        (delta, height), (d, rise) = radial(delta), radial(d)
+        if support["type"] == "cone":
+            slope, spread = _cone_slope(support["angle"], norm2)
+            radius += height * slope
+            rate = rise * slope
+            # A transverse section is a circle. Use its native precision for
+            # the reported radius and retain the rounding in the enclosure.
+            rounding = 0
+            if not rise:
+                rounded = Fraction(float(radius))
+                rounding = abs(rounded - radius)
+                radius = rounded
+    aa, ab = _dot(d, d) - rate**2, _dot(delta, d) - radius * rate
+    bb = _dot(delta, delta) - radius**2
+    root = _quadratic(aa, ab, bb, estimate, world_length)
+    if support["type"] != "cone":
+        return root
+
+    # Near tangency a tiny slope change can move the root by many station
+    # ulps. Verify opposite signs for every slope in the enclosure. A first
+    # derivative only chooses a trial bracket, never certifies it.
+    def residual(t):
+        value = (aa * t + 2 * ab) * t + bb
+        dr = rounding + abs(height + rise * t) * spread
+        return value, dr * (2 * abs(radius + rate * t) + dr)
+
+    value, error = residual(root.t)
+    if not error and (not rise or not value):
+        return root
+    derivative = 2 * (aa * root.t + ab)
+    width = 2 * (abs(value) + error) / abs(derivative) + root.error
+    for sign in (-1, 1):
+        value, error = residual(root.t + sign * width)
+        if sign * (1 if derivative > 0 else -1) * value <= error:
+            raise ArithmeticError
+    return _Boundary(root.t, width)
+
+
 def _recut(stock, frame, start, end, extend, world_length):
     """Reprobe only the finite stock slab, from its same end in either direction."""
-    from ._section import probe
+    from ._section import probe, verify_bracket
 
     a, b = _local(frame, start), _local(frame, end)
     d = _subtract(b, a)
@@ -141,25 +197,32 @@ def _recut(stock, frame, start, end, extend, world_length):
     supports = []
     spans = probe(stock.part._shape, p, q, length, supports=supports)
     scale = abs(high - low) / Fraction(length)
-    error = scale * Fraction(64 * math.ulp(max(1.0, *map(abs, (*p, *q, length)))))
 
-    def crossing(distance, support):
+    def crossing(distance, support, entering):
         if support["type"] == "plane":
             return _plane(frame, a, d, support)
         t = low + (high - low) * Fraction(distance) / Fraction(length)
-        if support["type"] in ("sphere", "cylinder"):
+        if support["type"] in ("sphere", "cylinder", "cone"):
             boundary = _round_face(a, d, support, t, world_length)
             # Compare before clipping: an incorrect root beyond the finite
             # endpoint must not disappear behind a matching clipped limit.
             if abs(boundary.t - t) + boundary.error > scale * Fraction(CONTACT_GUARD_MM):
                 raise ArithmeticError
             return boundary
+        # For other supports the native parameter alone gives no error
+        # bound. Check both sides on the original line, then propagate the
+        # entire bracket through clipping, topology and acceptance limits.
+        error = scale * Fraction(CONTACT_GUARD_MM) / 2
+        step = error if entering == (low < high) else -error
+        verify_bracket(
+            stock.part._shape, _point(a, d, t - step), _point(a, d, t + step), support["tolerance"]
+        )
         return _Boundary(t, error)
 
     result = []
     for i, span in enumerate(spans):
-        left = crossing(span["start_mm"], supports[2 * i])
-        right = crossing(span["end_mm"], supports[2 * i + 1])
+        left = crossing(span["start_mm"], supports[2 * i], True)
+        right = crossing(span["end_mm"], supports[2 * i + 1], False)
         if low > high:
             left, right = right, left
         for boundary in (left, right):
@@ -184,25 +247,29 @@ def _resolve_neighbours(boundaries, start, d, unresolved):
     for p, _, _ in boundaries:
         if p.plane in anchors:
             p.t = anchors[p.plane]
-    # Each uncertain boundary must be separable from every opposite boundary,
-    # including ties hidden by other layers at the same entry or exit.
+    # Check all neighbours, including two entries competing for the first
+    # station of a union. Equal entries with the same enclosure can share it.
     ordered = sorted(boundaries, key=lambda row: row[0].t)
     for sign, rows in ((1, ordered), (-1, reversed(ordered))):
-        reach = {}
+        reach = None
         witnesses = set()
-        for boundary, name, side in rows:
-            station = sign * boundary.t
-            error = boundary.error
-            if error and 1 - side in reach and station - error <= reach[1 - side]:
-                unresolved.add(name)
-            reach[side] = max(reach.get(side, station), station + error)
-            if boundary.radial:
-                # Keep a nominal join between two independently rounded
-                # curved faces unresolved when their world witnesses coincide.
-                point = tuple(_point(start, d, boundary.t))
-                if (point, 1 - side) in witnesses:
+        for t, tied in groupby(rows, key=lambda row: row[0].t):
+            group = list(tied)
+            distinct = len({(side, p.error, p.radial) for p, _, side in group}) > 1
+            station = sign * t
+            for boundary, name, side in group:
+                error = boundary.error
+                if error and (distinct or (reach is not None and station - error <= reach)):
                     unresolved.add(name)
-                witnesses.add((point, side))
+                if boundary.radial:
+                    # Keep a nominal join between two independently rounded
+                    # curved faces unresolved when their world witnesses coincide.
+                    point = tuple(_point(start, d, boundary.t))
+                    if (point, 1 - side) in witnesses:
+                        unresolved.add(name)
+                    witnesses.add((point, side))
+            upper = station + max(p.error for p, _, _ in group)
+            reach = upper if reach is None else max(reach, upper)
 
 
 def _refine(scene, frames, path, omissions):

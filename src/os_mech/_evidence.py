@@ -3,7 +3,7 @@
 import math
 
 from . import engine, interfaces, model, rules
-from .frames import _unit
+from .frames import _cross, _unit
 
 
 def _clearance(item: dict, check: dict) -> bool:
@@ -74,7 +74,21 @@ def _support_distance(face, point):
     return abs(radial - model._literal(face["radius"], "radius"))
 
 
-def _possible_distances(face, points, values):
+def _possible_distances(face, points, values, datum):
+    selector = datum["selector"]
+    witnesses = []
+    band = "axial_range_mm" in selector
+    if band or "interior_point_mm" in selector:
+        records = datum["trim_measurements"]
+        (index,) = interfaces._trim_indices(selector, records)
+        record = records[index]
+        if band:
+            origin, axis = selector["point"], _unit(selector["axis"])
+            start, end = record["axial_span_mm"]
+            witnesses = record["axial_endpoints_mm"]
+            sine = math.hypot(*_cross(axis, _unit(face["axis"])))
+        else:
+            witnesses = [record["closest_point_mm"]]
     low, high = _trim_box(face)
     if any(a > b for a, b in zip(low, high, strict=True)):
         return False
@@ -82,10 +96,23 @@ def _possible_distances(face, points, values):
         box_distance = math.hypot(
             *(max(a - p, p - b, 0.0) for p, a, b in zip(point, low, high, strict=True))
         )
-        lower = max(box_distance, _support_distance(face, point))
+        support = _support_distance(face, point)
+        lower = max(box_distance, support)
+        if band:
+            # A rotated world box can enclose points on a different coaxial
+            # band. Use the selected trim's measured extent in selector
+            # coordinates, even for an offset or reversed selector.
+            t = math.fsum((p - o) * n for p, o, n in zip(point, origin, axis, strict=True))
+            axial = max(start - t, t - end, 0.0)
+            # Axial and radial contributions are orthogonal on the cylinder.
+            # The selector may differ slightly from the actual cylinder axis.
+            along = max(0.0, axial - (value + interfaces.BIND_MM) * sine)
+            lower = max(lower, axial, math.hypot(along, support))
         upper = math.hypot(
             *(max(abs(a - p), abs(b - p)) for p, a, b in zip(point, low, high, strict=True))
         )
+        for witness in witnesses:
+            upper = min(upper, math.dist(point, witness))
         if not lower - interfaces.BIND_MM <= value <= upper + interfaces.BIND_MM:
             return False
     return True
@@ -109,7 +136,7 @@ def _interface(item: dict, check: dict, report: dict) -> bool:
         if (
             len(values) != len(points)
             or any(model._literal(d, "distance") < 0 for d in values)
-            or not _possible_distances(actual, points, values)
+            or not _possible_distances(actual, points, values, datum)
         ):
             raise ValueError("Invalid witness measurements")
         return values

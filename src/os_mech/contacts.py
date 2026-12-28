@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 from . import engine, model, motion, probes
+from ._interval_precision import _refine, public_numbers
 from ._pairs import _one
 from .assembly import Assembly
 from .errors import KernelError
@@ -127,9 +129,9 @@ def _projection(start, end, axis):
     return math.fsum((b - a) * n for a, b, n in zip(start, end, axis, strict=True))
 
 
-def _station(events, rule, patch, target, axis, noise):
+def _station(path, rule, patch, target, axis, noise):
+    events = path["events"]
     left, right = rule["left"], rule["right"]
-    depth = patch["depth_mm"]
     tol = patch["location_tolerance_mm"]
     maximum = rule["maximum_gap_mm"]
     result = {"station_mm": list(target), "normal": list(axis)}
@@ -148,6 +150,16 @@ def _station(events, rule, patch, target, axis, noise):
     if not material.get(left) or not material.get(right):
         result["absent"] = [k for k in (left, right) if not material.get(k)]
         return end("fail", "missing_material")
+    # Preserve the measured boundaries as rational stations until the
+    # differences have been checked. The requested station is the exact
+    # midpoint of this line, including for an oblique normal.
+    depth = path["length_mm"] / 2
+    errors = path["errors"]
+
+    def error(value):
+        drift, residual = errors.get(value, (0, 0))
+        return abs(drift) + residual
+
     # Select the exit of left at the named station, never the shortest gap anywhere
     # on the part. A candidate clipped at the positive probe end is not an exit.
     match = tol if tol else min(_RESIDUAL_MM, noise)
@@ -162,31 +174,76 @@ def _station(events, rule, patch, target, axis, noise):
         return end("unknown", "ambiguous_station")
     support = exits[0]
     position = support["end_mm"]
-    # Long ray parameters can round to the same number even when the
-    # two boundary points are distinguishable in the local contact frame.
-    offset = _projection(target, support["exit_mm"], axis)
+    offset = position - depth
     result.update(left_mm=support["exit_mm"], offset_mm=offset)
-    if abs(offset) > match:
+    projected = _projection(target, support["exit_mm"], axis)
+    if abs(offset) + error(position) + path["center_error"] > match or abs(projected) > match:
         return end("unknown", "uncertain_station")
     if noise > _PRECISION_MM and tol - abs(offset) <= noise:
         return end("unknown", "insufficient_precision")
     after = next((s for s in material[right] if s["end_mm"] > position), None)
     if after is None:
         return end("fail", "wrong_material_order")
-    along_ray = after["start_mm"] - position
-    gap = _projection(support["exit_mm"], after["entry_mm"], axis)
+    gap = after["start_mm"] - position
+    projected = _projection(support["exit_mm"], after["entry_mm"], axis)
+    spread = error(position) + error(after["start_mm"])
     result.update(
         right_mm=after["entry_mm"],
         signed_gap_mm=gap,
-        margin_mm=maximum - gap,
+        margin_mm=Fraction(maximum) - gap,
         common_mm=max(0.0, position - max(after["start_mm"], support["start_mm"])),
     )
     if result["common_mm"] > engine.CONTACT_GUARD_MM:
         return end("fail", "common_material")
     verdict = _signal(gap, maximum, noise)
-    if verdict[0] != _signal(along_ray, maximum, noise)[0]:
+    if spread and any(
+        _signal(value, maximum, noise)[0] != verdict[0] for value in (gap - spread, gap + spread)
+    ):
+        return end("unknown", "insufficient_precision")
+    if verdict[0] != _signal(projected, maximum, noise)[0]:
         return end("unknown", "inconsistent_gap")
     return end(*verdict)
+
+
+def _bearing_line(station, patch, frame):
+    """Take a local sample into world coordinates before rounding to display precision."""
+    center = tuple(map(Fraction, station))
+    reach = tuple(Fraction(patch["depth_mm"]) * Fraction(d) for d in patch["normal"])
+    if frame:
+
+        def rotate(vector):
+            rows = zip(frame.x, frame.y, frame.z, strict=True)
+            return tuple(
+                sum(Fraction(c) * v for c, v in zip(row, vector, strict=True)) for row in rows
+            )
+
+        center = tuple(Fraction(o) + d for o, d in zip(frame.origin, rotate(center), strict=True))
+        reach = rotate(reach)
+    return center, reach
+
+
+def _bearing_path(scene, frames, path, station, patch, omissions):
+    """Recheck the original centre line against the supports of the actual cuts."""
+    events = [
+        {**e, "status": "unknown", "reason": "unresolved_thin_span"}
+        if omissions.get((path["id"], e["segment"], e["instance"]))
+        else e
+        for e in path["events"]
+    ]
+    if len(events) != 2 or any(e["status"] != "blocked" for e in events):
+        return {**path, "events": events}
+
+    # Rounding the world endpoints before intersecting a grazing face can
+    # change the result even for a short probe extended to the stock bounds.
+    origin, reach = _bearing_line(station, patch, frames.get(patch["relative_to"]))
+    start = [p - v for p, v in zip(origin, reach, strict=True)]
+    end = [p + v for p, v in zip(origin, reach, strict=True)]
+    exact = [{**e, "start_mm": start, "end_mm": end} for e in events]
+    refined = _refine(scene, frames, {**path, "events": exact}, omissions)
+    center = refined["length_mm"] / 2
+    # |sqrt(q) - c| = |q - c²| / (sqrt(q) + c).
+    refined["center_error"] = abs(sum(v * v for v in reach) - center**2) / center
+    return refined
 
 
 def _sample_patch(scene, frames, pose, rule, patch):
@@ -217,15 +274,11 @@ def _sample_patch(scene, frames, pose, rule, patch):
     frame_noise = scene._pose_noise(owner, pose) if owner else 0
     noise = frame_noise + sum(scene._pose_noise(k, pose) for k in ids)
     measurements = []
-    for target, path in zip(targets, report["paths"], strict=True):
+    for station, target, path in zip(stations, targets, report["paths"], strict=True):
         rounding = noise + 128 * math.ulp(max(1.0, depth, *map(abs, target)))
-        events = [
-            {**e, "status": "unknown", "reason": "unresolved_thin_span"}
-            if omissions.get((path["id"], e["segment"], e["instance"]))
-            else e
-            for e in path["events"]
-        ]
-        measurements.append(_station(events, rule, patch, target, normal, rounding))
+        refined = _bearing_path(scene, frames, path, station, patch, omissions)
+        result = _station(refined, rule, patch, target, normal, rounding)
+        measurements.append(public_numbers(result))
     worst = min(
         (i for i, x in enumerate(measurements) if "margin_mm" in x),
         key=lambda i: measurements[i]["margin_mm"],

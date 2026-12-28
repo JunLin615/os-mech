@@ -767,3 +767,28 @@ def test_worker_rejects_a_stale_distance_on_a_fresh_band_and_off_surface_endpoin
         for point in record["axial_endpoints_mm"]:
             point[:2] = [0, 0]
     assert not isolation._matches_input(current, stats, request)
+
+
+@pytest.mark.parametrize("angle", [15, 45, 60])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_worker_checks_trim_distances_in_the_selector_frame(angle, reverse):
+    frame = Frame.axis_angle([0, 1, 0], angle, [13, -8, 2])
+    doc = bracket(frame)
+    doc["features"][1]["size"][2] = 0.2
+    selector = doc["datums"]["ear"]
+    criteria = requirement("ear", selector.copy(), surface_points=[frame.point([0, 2, 1.9])])
+    if reverse:
+        selector.update(point=frame.point([0, 0, 4]), axis=[-v for v in frame.z])
+    cache = FeatureCache()
+    selector["axial_range_mm"] = [2.25, 3.75] if reverse else [0.25, 1.75]
+    old, _ = cache.evaluate(doc, requirements=criteria)
+    selector["axial_range_mm"] = [0.25, 1.75] if reverse else [2.25, 3.75]
+    current, stats = cache.evaluate(doc, requirements=criteria)
+    request = dict(id=1, design=doc, overrides=None, requirements=criteria)
+    assert old["status"] == "pass" and current["status"] == "fail"
+    assert current["checks"][0]["surface_distances_mm"] == pytest.approx([0.3])
+    assert isolation._matches_input(current, stats, request)
+    for field in ("surface_distances_mm", "status", "reason"):
+        current["checks"][0][field] = old["checks"][0][field]
+    current["status"] = "pass"
+    assert not isolation._matches_input(current, stats, request)
