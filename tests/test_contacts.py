@@ -193,3 +193,89 @@ def test_translation_cannot_enlarge_zero_gap_allowance(seat):
     assert result["proximity"]["status"] != "pass"
     assert result["patches"][0]["status"] != "pass"
     assert audit(scene, policy(dict(rule, required=True)), positions=pose)["status"] != "pass"
+
+
+@pytest.mark.parametrize("extended", [False, True])
+@pytest.mark.parametrize("location", [False, True])
+def test_native_face_offsets_survive_long_and_automatically_extended_probes(
+    seat, extended, location
+):
+    doc, rule = seat
+    base = doc["parts"]["base"]
+    base["features"].extend(
+        [
+            dict(id="stop", op="box", origin=[8, 0, 1], size=[2, 8, 4]),
+            dict(id="bed", op="fuse", left="slab", right="stop"),
+        ]
+    )
+    base["result"] = "bed"
+    if extended:
+        # Even a short probe can be extended through a distant part of the
+        # stock when one endpoint lies inside the base.
+        base["features"].extend(
+            [
+                dict(id="post", op="box", origin=[0.25, 2, -50000], size=[0.5, 0.5, 50001]),
+                dict(id="with_post", op="fuse", left="post", right="bed"),
+            ]
+        )
+        base["result"] = "with_post"
+    del doc["instances"][1]["joint"]
+    doc["parts"]["plate"]["features"][0]["origin"][2] = 2.0625
+    rule["maximum_gap_mm"] = 0.125 if location else 0.0625
+    rule["patches"][0].update(
+        depth_mm=0.25 if extended else 50000,
+        location_tolerance_mm=0.0625 if location else 0.001,
+        stations_mm=[[7, 1, 2.0625 if location else 2]],
+    )
+    assert check_contacts(doc, [rule])["status"] == "pass"
+    base["features"][0]["size"][2] -= 3e-12
+    scene = Assembly(doc)
+    assert scene.check_contacts([rule])["status"] == "unknown"
+    assert audit(scene, policy(dict(rule, required=True)))["status"] == "unknown"
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_grazing_crossing_cannot_become_compliant_by_extending_a_probe(seat, reverse):
+    doc, rule = seat
+    doc["parts"]["plate"]["features"][0]["size"][0] = 500
+    del doc["instances"][1]["joint"]
+    doc["instances"][1]["frame"] = dict(
+        origin=[1, 0, 2],
+        x=[0.6000003999999249, 0, 0.7999996999999001],
+        z=[-0.7999996999999001, 0, 0.6000003999999249],
+    )
+    scene = Assembly(doc)
+    # The second face crosses this line at 1.00000200003 mm. Rounding
+    # the long endpoints first would move the crossing below 1.0000005.
+    limit = 1.0000005
+    if reverse:
+        rule.update(left="lid", right="base")
+    rule["maximum_gap_mm"] = 2 * limit if reverse else limit
+    patch = rule["patches"][0]
+    patch.update(
+        normal=[-0.6, 0, -0.8] if reverse else [0.6, 0, 0.8],
+        stations_mm=[[1.0000006250014843, 1, 2]],
+        location_tolerance_mm=limit if reverse else 1e-6,
+    )
+    for depth in (10, 42000):
+        patch["depth_mm"] = depth
+        pair = scene.check_contacts([rule])["pairs"][0]
+        assert pair["status"] != "pass"
+        if depth == 10:
+            assert pair["status"] == "fail"
+            station = pair["patches"][0]["stations"][0]
+            assert abs(station["offset_mm" if reverse else "signed_gap_mm"]) == pytest.approx(
+                1.0000020000324878, abs=1e-11
+            )
+        assert audit(scene, policy(dict(rule, required=True)))["status"] == pair["status"]
+
+    # The same issue arises before the probe is built if a small local
+    # station offset is rounded away when the assembly moves as a whole.
+    doc["instances"][0]["frame"] = dict(origin=[20000, 0, 0], x=[1, 0, 0], z=[0, 0, 1])
+    doc["instances"][1]["frame"]["origin"][0] += 20000
+    patch.update(relative_to="base", depth_mm=10, stations_mm=[[1.0000006250027, 1, 2]])
+    if reverse:
+        patch["location_tolerance_mm"] = 1.0000015
+    else:
+        rule["maximum_gap_mm"] = 1.0000015
+    assert check_contacts(doc, [rule])["status"] != "pass"

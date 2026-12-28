@@ -42,8 +42,12 @@ Each point names an expected material exit on the left, in world coordinates
 or in the named occurrence's current frame. The location tolerance (default
 zero) locates that exit along the normal. The opening limit applies separately
 between the measured exit and the next material on the right. The check
-compares both ray distances and boundary points projected onto the normal
-to catch cancellation on long probes. Probe depth on
+compares both ray distances and boundary points projected onto the normal.
+It rechecks the measured crossings on the line defined by the original
+station and normal, keeping station differences unrounded until the limits
+are tested. This also applies when a short probe has to extend through a
+distant part of the stock. A grazing intersection that cannot be matched
+to the measured trim stays unresolved. Probe depth on
 **each** side must exceed the sum of those limits plus four contact guards.
 Use interior stations away from trims. Every station must pass, including
 stations on disconnected lands. A missing exit, reversed order or excessive
