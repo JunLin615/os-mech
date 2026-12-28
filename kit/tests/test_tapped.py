@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import sys
 from copy import deepcopy
 
@@ -114,6 +115,51 @@ def test_thread_windows_use_full_diameter_end_and_limit_by_first_land(args):
         assert q["criteria_id"] != r["criteria_id"] and q["assembly_id"] == r["assembly_id"]
 
 
+@pytest.mark.parametrize(
+    ("options", "minimum", "effective", "verdict"),
+    [
+        (
+            {"thread_start_mm": 1.1, "thread_depth_mm": 4.2},
+            math.nextafter(4.2, math.inf),
+            4.2,
+            "fail",
+        ),
+        ({"thread_start_mm": 1.1, "thread_depth_mm": 4.2}, 4.2, 4.2, "pass"),
+        ({"external_length_mm": 1e-15}, 1.7e-15, 1e-15, "fail"),
+        ({"external_length_mm": 1e-15}, 1e-15, 1e-15, "unknown"),
+        ({"external_length_mm": 1e-5}, 1e-5, 1e-5, "pass"),
+        ({"external_length_mm": 4.19}, 4.19, 4.19, "pass"),
+        ({"external_length_mm": math.nextafter(4.19, 0)}, 4.19, math.nextafter(4.19, 0), "fail"),
+        ({"thread_start_mm": 1.2, "thread_depth_mm": 7.8}, 6.6, 6.6, "pass"),
+    ],
+)
+def test_exact_declared_thread_windows(args, options, minimum, effective, verdict):
+    args.update(**options, minimum_engagement_mm=minimum)
+    r = kit.tapped_joint(**args)
+    assert r["status"] == r["engagement"]["status"] == verdict
+    assert r["engagement"]["effective_mm"] == effective
+    if verdict == "fail":
+        assert r["engagement"]["margin_mm"] < 0
+        assert "insufficient_engagement" in r["engagement"]["reasons"]
+    if verdict == "unknown":
+        assert r["engagement"]["unresolved"] == ["overlap_resolution"]
+
+
+@pytest.mark.parametrize("angle", [0, 28, 42])
+def test_equal_clearance_and_engagement_survive_rigid_rotation(args, angle):
+    profile = _stock(args)["profile"]
+    profile[-2][1] = profile[-1][1] = -12.2
+    args.update(minimum_bottom_clearance_mm=0.2, minimum_engagement_mm=7.8)
+    for instance in args["assembly"]["instances"]:
+        instance["frame"] = Frame.axis_angle((1, 2, 3), angle, origin=(21, 51, 2)).to_dict()
+    result = kit.tapped_joint(**args)
+    assert result["status"] == "pass"
+    assert result["bottom"]["clearance_mm"] == 0.2
+    assert result["engagement"]["effective_mm"] == 7.8
+    args["minimum_bottom_clearance_mm"] = math.nextafter(0.2, math.inf)
+    assert kit.tapped_joint(**args)["bottom"]["status"] == "fail"
+
+
 def test_blind_length_and_exact_bottoming(args):
     args["minimum_bottom_clearance_mm"] = 0
     for length, gap in ((12, 1), (13, 0), (16, -3)):
@@ -198,6 +244,61 @@ def test_floating_shoulder_has_correct_head_contact(args):
     assert r["status"] == "fail"
     assert [s["status"] for s in r["seats"]] == ["pass", "pass", "fail"]
     assert r["seats"][-1]["maximum_gap_mm"] == pytest.approx(0.05)
+
+
+def test_opposite_washer_errors_cannot_cancel_in_mean_thickness(args):
+    ring, plate = _part(args, "washer"), _part(args, "plate")
+    x, y = 2.7 * math.cos(math.pi / 16), 2.7 * math.sin(math.pi / 16)
+    # Remove stock at -X, add it at +X and relieve the plate under the
+    # protrusion. Neither interference nor pair contact detects this defect.
+    for part, op, sign, half, z in (
+        (ring, "cut", -1, 0.10, -1.1),
+        (ring, "fuse", 1, 0.08, -1.2),
+        (plate, "cut", 1, 0.10, -1.25),
+    ):
+        part["features"] += [
+            dict(
+                id=op + "_tool",
+                op="box",
+                origin=[sign * x - half, sign * y - half, z],
+                size=[2 * half, 2 * half, 0.3],
+            ),
+            dict(id=op, op=op, left=part["result"], right=op + "_tool"),
+        ]
+        part["result"] = op
+    r = kit.tapped_joint(**args)
+    assert all(row["contact"]["status"] == "pass" for row in r["seats"])
+    assert [s["back_mm"] for s in r["seats"][0]["samples"]] == pytest.approx([1.2, 1, 0.8, 1])
+    assert [s["status"] for s in r["seats"][1]["samples"]] == ["fail", "pass", "fail", "pass"]
+    layer = r["layers"][0]
+    assert r["status"] == r["stack_status"] == layer["status"] == "fail"
+    assert layer["reason"] == "uneven_layer"
+    assert layer["exit_spread_mm"] == pytest.approx(0.4)
+    assert layer["thickness_mm"] is None
+
+
+def test_washer_faces_must_agree_across_both_radii(args):
+    # Each ring separately has a planar back, at different depths.
+    _part(args, "washer")["features"][0]["profile"] = [
+        [2.2, -0.8],
+        [2.85, -0.8],
+        [2.85, -1],
+        [4, -1],
+        [4, 0],
+        [2.2, 0],
+    ]
+    r = kit.tapped_joint(**args)
+    assert r["status"] == "fail"
+    assert r["layers"][0]["exit_spread_mm"] == pytest.approx(0.2)
+    assert r["layers"][0]["thickness_mm"] is None
+
+
+def test_unresolved_washer_boundary_does_not_supply_a_thickness(args):
+    args["seat_radii_mm"][0] = 2.2
+    r = kit.tapped_joint(**args)
+    assert r["status"] == r["layers"][0]["status"] == "unknown"
+    assert r["layers"][0]["thickness_mm"] is None
+    assert r["layers"][0]["reason"] == "unresolved_layer"
 
 
 def test_missing_annular_patch_between_station_samples(args):
