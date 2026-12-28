@@ -22,6 +22,7 @@ from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 from ._kernel import _occt_errors
 from .errors import KernelError
+from .exchange import _NESTED, _PATH_MARK
 from .frames import Frame
 
 if TYPE_CHECKING:
@@ -96,6 +97,8 @@ def _names(model, products: dict, occurrences: dict) -> None:
         value = TCollection_HAsciiString(name)
         item.SetName(value)
         item.SetId(value)
+        if isinstance(item, StepRepr_NextAssemblyUsageOccurrence) and name.startswith(_NESTED):
+            item.SetDescription(TCollection_HAsciiString(_PATH_MARK))
     if products or occurrences:
         raise KernelError("step_failed", "Incomplete STEP assembly transfer")
 

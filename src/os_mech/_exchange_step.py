@@ -24,7 +24,7 @@ from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 from .errors import KernelError
-from .exchange import _SCALES, _UNRESOLVED
+from .exchange import _NESTED, _PATH_MARK, _SCALES, _UNRESOLVED
 from .frames import Frame
 from .model import ModelError
 
@@ -135,7 +135,7 @@ def _occurrence_ids(reader, tool):
     model = basic.StepModel()
     transfer = STEPConstruct_Tool(basic.WS())
     labels = reader.GetShapeLabelMap()
-    identities = {}
+    identities, flattened = {}, set()
     for index in range(1, model.NbEntities() + 1):
         item = model.Value(index)
         if not isinstance(item, StepRepr_NextAssemblyUsageOccurrence):
@@ -149,21 +149,42 @@ def _occurrence_ids(reader, tool):
             identities[key] = None
         else:
             identities[key] = identifier
-    return identities
+            if (
+                identifier.startswith(_NESTED)
+                and item.HasDescription()
+                and item.Description().ToCString() == _PATH_MARK
+            ):
+                flattened.add(key)
+    return identities, flattened
 
 
 def _instance_key(path):
     components = [item for item in path if "occurrence_id" in item]
     if not components:
-        return path[-1]["name"]
+        value = path[-1]["name"]
+        return _UNRESOLVED + value if value.startswith(_NESTED) else value
     parts = [item["occurrence_id"] or item["name"] for item in components]
+    if len(parts) == 1:
+        # Escaping a flat "arm/1" would bind it to an unrelated literal
+        # "arm~11" on the next round trip. Escape only actual path components.
+        name = parts[0]
+        if name.startswith(_UNRESOLVED):
+            return name
+        if components[0]["unique_id"] and (
+            not name.startswith(_NESTED) or components[0].get("flattened")
+        ):
+            return name
+        return _UNRESOLVED + name
     encoded = "/".join(part.replace("~", "~0").replace("/", "~1") for part in parts)
-    return encoded if all(item["unique_id"] for item in components) else _UNRESOLVED + encoded
+    stable = all(item["unique_id"] for item in components) and not any(
+        name.startswith(_UNRESOLVED) for name in parts
+    )
+    return (_NESTED if stable else _UNRESOLVED) + encoded
 
 
 def _products(document, reader):
     tool = XCAFDoc_DocumentTool.ShapeTool_s(document.Main())
-    identities = _occurrence_ids(reader, tool)
+    identities, flattened = _occurrence_ids(reader, tool)
     roots = Sequence_TDF_Label()
     tool.GetFreeShapes(roots)
     definitions, rows = {}, []
@@ -188,6 +209,8 @@ def _products(document, reader):
             identifier = identities.get(_key(label))
             record["occurrence_id"] = identifier
             record["unique_id"] = identifier is not None and siblings[identifier] == 1
+            if _key(label) in flattened:
+                record["flattened"] = True
         trail = [*path, record]
         if tool.IsAssembly_s(definition):
             is_assembly = True

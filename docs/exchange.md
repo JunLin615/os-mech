@@ -121,9 +121,12 @@ assert Assembly(assembly_doc).parts["plate"].volume_mm3 == build(candidate).volu
 
 STEP components sharing a product reuse one design. Nested placements compose from parent
 to child. Static leaf occurrences use world frames and retain their source paths in
-`occurrences`. Instance IDs combine the source `NEXT_ASSEMBLY_USAGE_OCCURRENCE` IDs along
-the path. Components escape `~` as `~0` and `/` as `~1` before joining with `/`. For example,
-parent `left/arm` and child `jaw~1` yield `left~1arm/jaw~01`. The display names remain in
+`occurrences`. A flat `NEXT_ASSEMBLY_USAGE_OCCURRENCE` ID stays literal, including
+slashes and tildes. A nested ID starts with `~2path/`. Path components escape
+`~` as `~0` and `/` as `~1` before joining with `/`. For example, parent `left/arm`
+and child `jaw~1` yield `~2path/left~1arm/jaw~01`. OS Mech marks those flattened
+paths in the STEP occurrence description for reimport. A flat source ID with
+the reserved prefix and no marker is ambiguous. The display names remain in
 the path. Keep the original source record, since exporters can regenerate usage IDs.
 
 Missing or repeated sibling IDs and anonymous compound members receive local keys under

@@ -164,7 +164,9 @@ def test_nested_shared_subassembly_flattens_to_world_frames_and_retains_paths():
     assert len(result.parts) == 1
     assert len(result.instances) == 2
     for leaf in packet["occurrences"]:
-        assert leaf["id"] == "/".join(node["occurrence_id"] for node in leaf["path"][1:])
+        assert leaf["id"] == "~2path/" + "/".join(
+            node["occurrence_id"] for node in leaf["path"][1:]
+        )
         assert leaf["identity"] == "source"
     frames = result.frames()
     paths = {
@@ -337,7 +339,7 @@ def test_nested_ids_escape_path_separators_and_do_not_follow_deleted_siblings():
         None, Frame(), right_pose=Frame(origin=(30, 0, 0)), identifiers=identifiers
     )
     old, new = [import_cad(data, format="step") for data in (first, second)]
-    left, right = "one~1two/jaw~1~0", "one~01two/jaw~1~0"
+    left, right = "~2path/one~1two/jaw~1~0", "~2path/one~01two/jaw~1~0"
     assert {item["id"] for item in old["occurrences"]} == {left, right}
     assert {item["id"] for item in new["occurrences"]} == {right}
     assert resolve_reference(new["document"], _top(old["document"], left))["status"] == "deleted"
@@ -346,6 +348,41 @@ def test_nested_ids_escape_path_separators_and_do_not_follow_deleted_siblings():
     assert instances["removed"] == [left]
     (moved,) = instances["changed"]
     assert moved["id"] == right and moved["translation_mm"] == pytest.approx(30)
+    exported = Assembly(old["document"]).step_bytes()
+    flat = import_cad(exported, format="step")
+    assert {r["id"] for r in flat["occurrences"]} == {left, right}
+    assert resolve_reference(flat["document"], _top(old["document"], right))["status"] == "matched"
+    # A raw vendor key resembling a flattened path cannot establish that identity.
+    unmarked = import_cad(exported.replace(b"os-mech/flattened-path/1", b"other"), format="step")
+    assert all(r["identity"] == "ambiguous" for r in unmarked["occurrences"])
+    assert (
+        resolve_reference(unmarked["document"], _top(old["document"], right))["status"]
+        == "ambiguous"
+    )
+
+
+def test_literal_slashes_tildes_and_uncertain_instance_ids_survive_repeated_export():
+    names = ["arm/1", "arm~11", "arm~011", "arm~0011", "~2unresolved/jaw"]
+    original = current = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts={"jaw": box()},
+            instances=[
+                dict(id=key, part="jaw", frame=Frame(origin=(25 * i, 0, 0)).to_dict())
+                for i, key in enumerate(names)
+            ],
+        )
+    )
+    refs = {name: _top(original, name) for name in names}
+    for _ in range(2):
+        packet = import_cad(current.step_bytes(), format="step")
+        current = Assembly(packet["document"])
+        assert current.frames() == original.frames()
+        for name, ref in refs.items():
+            expected = "ambiguous" if name.startswith("~2unresolved/") else "matched"
+            assert resolve_reference(current, ref)["status"] == expected
+        assert not compare_cad(original, current)["instances"]["changed"]
 
 
 @pytest.mark.parametrize("identifier", [b"", b"b"])
