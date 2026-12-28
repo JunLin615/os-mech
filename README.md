@@ -1,13 +1,35 @@
 # OS Mech
 
-**Headless mechanical CAD for AI agents.** Generate parts, check assemblies in motion,
-search over dimensions and export the chosen geometry as STEP.
+**Headless mechanical CAD for AI agents.** Start from dimensions or a STEP file.
+Build parts, check assemblies in motion, find a small repair and replay the
+decision against an independent set of requirements.
 
 [中文技术方案](docs/plan.zh-CN.md) · [Agent protocol](docs/protocol.md) · [Contributing](CONTRIBUTING.md) · [Flight checks](docs/flight.md)
 
 OS Mech runs locally with Python and Open CASCADE. It has no graphical session, browser,
 model service, renderer or OS Optics dependency. Programs can generate their own feature
 sequences using the Python API or send JSON to the CLI.
+
+## Give an agent a starting point
+
+The installed package includes operation descriptions, executable feature examples
+and offline guides. A separate [hardware and manufacturing kit](kit/README.md) adds
+its own catalog, command and skill. See [Windows x64 portable builds](docs/portable.md)
+for a self-contained runtime.
+
+| Question | First call or example |
+| --- | --- |
+| Which inputs does a feature need? | `os-mech describe cylinder` gives a buildable document. `os-mech guide tasks` explains [JSON workflows](docs/tasks.md). |
+| What does a supplied part contain? | [Import STEP or BREP](docs/exchange.md), recognize mating features, capture a [reference](docs/references.md) and recheck it after editing. |
+| What drives this hole or placement? | [Projects](docs/project.md) share [expressions](docs/parameters.md), [solved profiles](docs/sketch.md) and named frames across parts. Use `explain` to inspect dependencies. |
+| Can I build a nonstandard component? | Use [multi-body outputs and patterns](docs/solids.md), [rational surfaces, threads, draft, offsets and bent sheet](docs/advanced.md). |
+| Which checks did I miss? | An [audit](docs/audit.md) reports coverage, static pairs, sampling, residual risk and counterexamples. Specify keep-outs, tools and allowed approaches. |
+| How does the assembly move? | Solve [closed linkages](docs/linkage.md) and check [continuous interval bounds](docs/motion.md) on prescribed joint paths. |
+| Which candidate survives variation? | [Tolerance stacks and rebuilt cases](docs/tolerances.md) cover explicit deviations and thermal expansion. [Diagnosis and repair](docs/repair.md) rank feasible changes against fixed criteria. |
+| Can two agents edit independently? | [Workspaces](docs/workspace.md) replay proposals, compare material and motion, then recheck a merged candidate or roll back. |
+| Can I reuse earlier work? | [Design sessions](docs/session.md) cache unchanged geometry. [Seven design challenges](benchmarks/agent_exam/README.md) check designs and deliberately defective controls. |
+
+The core and kit are development packages. Use matching revisions for the examples.
 
 ## Try a design change
 
@@ -18,10 +40,14 @@ The commands below use Python 3.14.
 ```sh
 uv sync --frozen --python 3.14
 uv run --no-sync os-mech capabilities
+uv run --no-sync os-mech describe cylinder
+uv run --no-sync os-mech task examples/agent-workflow.json
 uv run --no-sync os-mech run examples/plate.json --requirements examples/shaft.json --step plate.step
 ```
 
-A [plate](examples/plate.json) has four mounting holes and a central bore. The
+The [workflow](examples/agent-workflow.json) revises a sleeve while protecting a
+mandrel. It checks the accepted revision and measures a 1.5 mm wall and 0.2 mm gap.
+The [plate](examples/plate.json) has four mounting holes and a central bore. The
 [shaft](examples/shaft.json) has a radius of 10.5 mm and needs another 0.5 mm of radial
 clearance. The example checks this one requirement. The CLI writes one JSON object to
 stdout. Choose a new STEP filename for each export.
@@ -38,7 +64,7 @@ uv run --no-sync os-mech run examples/plate.json --requirements examples/shaft.j
 | 10.8 mm | 0.3 mm | 0 mm³ | `fail` · insufficient gap | 1 |
 | 11 mm (default) | 0.5 mm | 0 mm³ | `pass` | 0 |
 
-The second command intentionally exits with status 1. Checking interference alone would
+The reduced-bore command intentionally exits with status 1. Checking interference alone would
 miss the shortfall. Try a [stepped sleeve](examples/sleeve.json) built by revolving a
 profile around the same axis.
 
@@ -101,8 +127,9 @@ uv run --no-sync os-mech assembly examples/barrel.json --requirements examples/i
 | [Barrel](examples/barrel.json) and [insertion](examples/insertion.json) | A 1 mm installed gap, a blocked approach at the lip and a clear approach from the other end. |
 
 Read about [kinematics](docs/kinematics.md), [path coverage](docs/motion.md)
-and [assembly STEP](docs/assembly-step.md). Check only the pairs of interest and
-inspect unresolved intervals explicitly.
+and [assembly STEP](docs/assembly-step.md). Named checks let a caller inspect
+particular pairs. Use an [audit](docs/audit.md) to include the other occurrences
+and inspect unresolved intervals explicitly.
 
 ## Does the lid still fit after thickening the wall?
 
@@ -148,19 +175,21 @@ the [49-hole plate benchmark](docs/incremental-benchmark.md).
 | Give an external client geometry without a CAD dependency | Export a [world-space mesh](docs/observation.md) with per-triangle face mapping and the pose ID. |
 | Recheck a selected point on the solid | Use the [standalone client](docs/mesh-client.md) with `python -I -S`, then send its triangle and weights to `os-mech pick`. |
 | Reserve a volume inside a stepped barrel | The [straight-segment adapter](docs/beam-adapter.md) consumes synthetic input, checks an envelope and exports the posed barrel. |
+| Check a rear baffle against traced rays | [Double-Gauss example](examples/double_gauss/README.md) replays 33 finite ray segments with a passing bore and a narrower control. |
 
 The clients live in `examples/`. Core calculations can run without either client.
 
 ## Scope
 
-Place solids, build features and assemble parts using rigid transforms.
-Each feature produces one solid in millimetres. Check clearances, interfaces,
-wall sections and joint paths, then export STEP. Without requirements a successful build reports
-`not_run` for verification. Unresolved measurements report `unknown`.
+A successful build without requirements reports `not_run` for verification.
+`pass` applies only to the checks performed. Read `coverage`, sampled evidence
+and unresolved cases before accepting a revision. Local constraint solving can miss
+other branches. Repeated wall probes cannot prove a global minimum, and sampled
+variation cannot certify production yield. A geometric match alone cannot establish
+feature ancestry. Recheck the interface and its function.
 
-General topological naming, closed-loop constraint solving and tolerance analysis
-remain [future work](docs/plan.zh-CN.md). Run trusted local inputs. An isolated
-worker recovers from process failures and runs with the caller's permissions.
+Run trusted local inputs. An isolated worker recovers from process failures and runs
+with the caller's permissions. See the [design and validation scope](docs/plan.zh-CN.md).
 
 ## License
 

@@ -7,7 +7,15 @@ local geometry. This interface has no network, model, editor or display state.
 
 ```text
 os-mech capabilities
-os-mech run DESIGN [--requirements REQUIREMENTS] [--set NAME=NUMBER]... [--step NEW_FILE]
+os-mech describe FEATURE_OR_TASK
+os-mech guide TOPIC
+os-mech task REQUEST [--in-process] [--timeout-s T] [--max-output-bytes N] [--out NEW_FILE]
+os-mech import SOURCE [--format step|brep] [--units UNIT] [--repair] [--timeout-s T] [--out NEW_FILE]
+os-mech compile PROJECT [--set NAME=NUMBER]... [--out NEW_FILE]
+os-mech explain MODEL [--out NEW_FILE]
+os-mech solve SKETCH_OR_LINKAGE [--set NAME=NUMBER]... [--out NEW_FILE]
+os-mech audit MODEL [--requirements POLICY] [--set NAME=NUMBER]... [--position NAME=NUMBER]... [--out NEW_FILE]
+os-mech run MODEL [--requirements REQUIREMENTS] [--set NAME=NUMBER]... [--position NAME=NUMBER]... [--step NEW_FILE]
 os-mech inspect DESIGN [--set NAME=NUMBER]...
 os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
 os-mech assembly MODEL [--requirements CHECKS] [--position INSTANCE=NUMBER]... [--step NEW_FILE]
@@ -24,6 +32,16 @@ os-mech pick DESIGN PACKET --triangle I --weights A B C [--instance NAME]
 `python -m os_mech` has the same interface. Run `capabilities` for the installed schema
 names, operations and their fields, units, versions and checks. It reads package metadata
 without probing the native library. Use a real build to check the installation.
+
+`run` accepts a part, assembly or [parametric project](project.md).
+`audit` uses an independent [engineering policy](audit.md) and lists coverage.
+`import` produces an editable [STEP or BREP transfer](exchange.md).
+`compile` expands shared expressions and solved profiles. `solve` reports
+[sketch](sketch.md) or [mechanism](linkage.md) solutions and local freedoms.
+`explain` traces the inputs that can affect a result. Use [tasks](tasks.md)
+for multi-step calls, reference resolution, tolerance analysis, repair and
+collaborative design. Task output may indicate successful execution without
+checking requirements. Interpret the domain report before using its result.
 
 Supply UTF-8 files or use `-` to read one document from stdin. CLI files may
 have a UTF-8 BOM. Each override is a JSON number for a declared parameter in the candidate.
@@ -113,6 +131,29 @@ finite positive volume. Empty or disconnected results cannot serve as a feature.
 | `fuse` | `left`, `right` | Union |
 | `common` | `left`, `right` | Volumetric intersection |
 | `transform` | `source`, `frame` | Apply a rigid placement to a copy of a previous result |
+| `sphere` | `center`, `radius` | Full sphere |
+| `cone` | `origin`, `radii`, `height` | Cone or frustum along +Z |
+| `mirror` | `source`, `point`, `normal` | Reflection across a plane |
+| `scale` | `source`, `center`, `factor` | Uniform positive scaling |
+| `combine` | `source`, `mode`, `tools` | Bulk Boolean against tool solids |
+| `pattern` | `source`, `mode`, `tool`, `placements` | Multiple placed copies of a tool |
+| `fragment` | `source`, `mode`, `tools`, `point` | One connected component identified by an interior point |
+| `spline_extrude` | `curves`, `z`, `height` | Planar B-spline or NURBS boundary |
+| `spline_sweep` | `path`, `radius` | Pipe on a spatial spline |
+| `surface_thicken` | `surface`, `thickness` | Normal offset of a surface with optional trim |
+| `sew` | `patches` | Close a collection of patches into a solid |
+| `guided_loft` | `rails` | Join synchronized guide curves |
+| `helix` | `radius`, `wire_radius`, `pitch`, `turns` | Round wire following a helix |
+| `thread` | `profile`, `pitch`, `turns` | Screw motion of a meridional profile |
+| `draft` | `source`, `faces`, `neutral`, `angle_deg` | Taper selected faces about a neutral plane |
+| `offset` | `source`, `distance` | Signed solid offset |
+| `deform` | `source`, `face`, `center`, `x`, `size`, `height` | Local deformation on a planar face |
+| `sheet_metal` | `width`, `thickness`, `lengths`, `bends`, `k_factor` | Bent strip with matching flat-pattern calculation |
+| `brep` | `data`, `sha256` | Validated embedded solid from the import operation |
+
+The table lists required fields. Use `os-mech describe NAME` for optional
+fields, examples and limitations. See [multi-body designs](solids.md),
+[advanced operations](advanced.md) and [imported stock](exchange.md).
 
 The optional top-level `frames` object defines named [work planes](frames.md). Every
 other operation can also take a `frame` (name or inline definition). Build its local
@@ -127,9 +168,10 @@ identify construction results within a design. Resolve named surfaces by geometr
 at every revision. Never store a face list index as a persistent reference.
 
 Names are case-sensitive printable strings containing at least one non-space character.
-Parameter names exclude `=`. Parameters map to numeric literals. A numeric field in
-a feature can use an exact reference such as `"$thickness"`. Generate arithmetic,
-branches, arrays or searches in the caller. There is no expression evaluator. Python
+Parameter names exclude `=`. Parameters map to numeric literals or bounded
+[expressions](parameters.md). A numeric field in a feature can use an exact
+reference such as `"$thickness"`. Override only independent inputs. For cross-part
+links and constrained profiles use a [project](project.md). Python
 callers may pass plain lists or tuples for arrays. Resolving a design does not modify it.
 
 ## Requirements and evidence
@@ -223,6 +265,8 @@ acceptance decision. A successful export cannot prove a path clear.
 
 Keep a trusted copy of the requirements and candidate source. Vary only the permitted
 parameters, record both IDs and inspect the status before scoring or selecting a part.
+See [bounded design studies](repair.md), [variation](tolerances.md) and
+[reusable sessions](session.md) for interfaces that implement this pattern.
 A different shape placed far away may pass a clearance check. Add [interface checks](../examples/mount.json)
 to protect mounting geometry. A part check cannot establish swept paths, assembly sequence, optical performance,
 strength, tolerance stacks or manufacturability. Run only trusted inputs locally. A host
