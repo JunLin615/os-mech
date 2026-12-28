@@ -48,6 +48,17 @@ def test_cyclic_angle_cut_and_limit_are_differentiable_locally():
     assert result.jacobian[0] == pytest.approx([1.0])
 
 
+@pytest.mark.parametrize("start, bounds", [(0, (0, 5)), (0, (-5, 0)), (0, (0, 1e-8))])
+def test_second_order_limit_derivatives_stay_in_bounds(start, bounds):
+    def evaluate(x):
+        assert bounds[0] <= x[0] <= bounds[1]
+        return [x[0] ** 2, x[0] + 3 * x[0] ** 2]
+
+    result = solve(evaluate, [start], limits=[bounds])
+    assert result.jacobian[0] == pytest.approx([0], abs=1e-12)
+    assert result.jacobian[1] == pytest.approx([1], abs=1e-12)
+
+
 def test_repeated_rows_at_different_scales_preserve_the_same_motion():
     rows = [[0, 1, 1], [0, 1000000, 1000000], [1, 0, 0], [2, 3, 3], [0, 0, 0]]
     assert _solve.independence(rows, 3) == ([True, False, True, False, False], [1, 2])
