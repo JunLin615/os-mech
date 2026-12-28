@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .engine import Part, build
 from .errors import KernelError
-from .model import ModelError, resolve_requirements
+from .model import ModelError, normalize_numbers, resolve_requirements
 from .solids import dependencies
 
 
@@ -159,7 +159,7 @@ class Revision:
         if overrides:
             # Keep the source expressions so subsequent edits still drive those features.
             source = {**source, "parameters": {**source["parameters"], **overrides}}
-        return Revision(part, source, self._requirements, report, report, diff)
+        return Revision(part, normalize_numbers(source), self._requirements, report, report, diff)
 
 
 def revision(

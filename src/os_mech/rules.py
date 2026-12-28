@@ -36,11 +36,12 @@ def resolve_wall(value: dict, path: str) -> dict:
     length = math.dist(result["start"], result["end"])
     if length == 0 or not math.isfinite(length):
         raise model.ModelError("invalid_probe", path, "Expected a positive finite segment length")
-    count = value["interval_count"]
+    count = model._scalar(value["interval_count"], f"{path}.interval_count")
     if type(count) is not int or count < 1:
         raise model.ModelError(
             "invalid_count", f"{path}.interval_count", "Expected a positive integer"
         )
+    result["interval_count"] = count
     low = model._literal(value["minimum_mm"], f"{path}.minimum_mm")
     if low < 0:
         raise model.ModelError(

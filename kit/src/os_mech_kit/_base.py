@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from typing import NoReturn
 
 from os_mech import Frame, ModelError
+from os_mech.model import finite_number, normalize_numbers
 
 VERSION = "0.1.0.dev0"
 
@@ -23,17 +23,12 @@ def name(value, path):
 
 
 def number(value, path, *, positive=False, nonnegative=False):
-    if type(value) in (int, float):
-        try:
-            if math.isfinite(value):
-                if positive and value <= 0:
-                    invalid(path, "Expected a positive value", "invalid_number")
-                if nonnegative and value < 0:
-                    invalid(path, "Expected a nonnegative value", "invalid_number")
-                return float(value)
-        except OverflowError:
-            pass
-    invalid(path, "Expected a finite number", "invalid_number")
+    value = finite_number(value, path)
+    if positive and value <= 0:
+        invalid(path, "Expected a positive value", "invalid_number")
+    if nonnegative and value < 0:
+        invalid(path, "Expected a nonnegative value", "invalid_number")
+    return value
 
 
 def positive(value, path):
@@ -59,7 +54,9 @@ def fields(obj, path, required=(), optional=()):
 
 
 def array(value, path):
-    if type(value) not in (list, tuple) or not value:
+    if type(value) is not list and type(value) is not tuple:
+        invalid(path, "Expected a list or tuple. For numpy.ndarray use .tolist()", "invalid_type")
+    if not value:
         invalid(path, "Expected a nonempty array", "invalid_type")
     return value
 
@@ -75,7 +72,9 @@ def frame_of(value):
 def digest(obj):
     """Pin inputs separately from generated geometry, even when geometry is identical."""
     try:
-        data = json.dumps(obj, allow_nan=False, sort_keys=True, separators=(",", ":"))
+        data = json.dumps(
+            normalize_numbers(obj), allow_nan=False, sort_keys=True, separators=(",", ":")
+        )
     except (ValueError, TypeError, RecursionError) as exc:
         raise ModelError("invalid_json", "$", "Expected finite JSON data") from exc
     return "sha256:" + hashlib.sha256(data.encode("ascii")).hexdigest()
@@ -91,12 +90,12 @@ def packet(schema, **data):
         "catalog_id": CATALOG_ID,
         **data,
     }
-    # Never return infinities from calculated quantities, even to in-process callers.
+    # Some packets also preserve caller inputs (dimensions, policies, editable
+    # designs). A successful json.dumps alone would leave numpy.float64 in them.
     try:
-        json.dumps(result, allow_nan=False)
+        return normalize_numbers(result)
     except (ValueError, TypeError, RecursionError) as exc:
         raise ModelError("invalid_json", "$", "Result exceeds JSON limits") from exc
-    return result
 
 
 def status(checks):

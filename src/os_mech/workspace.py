@@ -11,7 +11,6 @@ from .assembly import Assembly
 from .audit import audit
 from .errors import KernelError
 from .impact import _coupled, change_impact
-from .isolation import _check_json
 from .project import AUDIT, instantiate
 
 SNAPSHOT = "os-mech/snapshot/1"
@@ -20,7 +19,7 @@ SNAPSHOT = "os-mech/snapshot/1"
 def _plain(obj):
     # Detach any shared Python containers exactly as on the process boundary.
     try:
-        _check_json(obj, "$")
+        obj = model.normalize_numbers(obj, "$")
         return model.loads(json.dumps(obj, allow_nan=False, sort_keys=True))
     except (TypeError, ValueError, RecursionError) as exc:
         raise model.ModelError("invalid_source", "document", "Expected finite JSON") from exc

@@ -6,6 +6,7 @@ from copy import deepcopy
 from fractions import Fraction
 
 from os_mech import Part, build
+from os_mech.model import normalize_numbers
 
 from ._base import digest, fields, invalid, name, number, packet, positive, status
 from ._data import MATERIALS, REVISIONS
@@ -22,7 +23,7 @@ def material(material_id):
             **deepcopy(MATERIALS[material_id]),
         }
     else:
-        data = deepcopy(
+        data = normalize_numbers(
             fields(
                 material_id,
                 "material_id",
@@ -35,7 +36,8 @@ def material(material_id):
                     "cte_um_m_k",
                     "interval_c",
                 ),
-            )
+            ),
+            "material_id",
         )
         for key in ("name", "revision", "source", "stock"):
             name(data[key], "material_id." + key)

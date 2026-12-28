@@ -81,6 +81,8 @@ class DesignSession:
 
 def evaluate_series(document, candidates, requirements=None, *, max_features=1024):
     """Screen independent parameter and pose candidates against one frozen policy."""
+    document = model.normalize_numbers(document)
+    requirements = model.normalize_numbers(requirements, "requirements")
     controls = []
     seen = set()
     for i, sample in enumerate(model._array(candidates, "candidates")):

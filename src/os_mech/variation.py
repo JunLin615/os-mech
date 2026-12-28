@@ -187,8 +187,19 @@ def robustness(
         ("dimensions",),
         (*COMMON, "corners", "controls", "fits", "stacks"),
     )
-    fixed = {} if overrides is None else model._object(overrides, "overrides").copy()
-    pose = {} if positions is None else model._object(positions, "positions").copy()
+    document = model.normalize_numbers(document)
+    requirements = model.normalize_numbers(requirements, "requirements")
+    doc = model.normalize_numbers(doc)
+    fixed = (
+        {}
+        if overrides is None
+        else model.normalize_numbers(model._object(overrides, "overrides"), "overrides")
+    )
+    pose = (
+        {}
+        if positions is None
+        else model.normalize_numbers(model._object(positions, "positions"), "positions")
+    )
     inputs, assembly, checks, corner_count = _inputs(document, doc, fixed)
     limits = analyze(doc, inputs, simulate=False)
 
@@ -245,7 +256,7 @@ def robustness(
         "status": status,
         "scope": "evaluated_cases_only",
         "document_id": engine._identity(document),
-        "study_id": engine._identity(study),
+        "study_id": engine._identity(doc),
         "requirements_id": engine._identity(requirements) if requirements is not None else None,
         "overrides": fixed,
         "positions": pose,
