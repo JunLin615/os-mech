@@ -25,6 +25,7 @@ from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_SOLID
 from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
 
+from . import solids as composition
 from .errors import KernelError
 
 _BOOLEAN = {"cut": BRepAlgoAPI_Cut, "fuse": BRepAlgoAPI_Fuse, "common": BRepAlgoAPI_Common}
@@ -105,6 +106,10 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op in composition.OPERATIONS:
+        from ._solids import make
+
+        return make(feature, shapes)
     if op in ("shell", "fillet", "chamfer"):
         from ._finishing import make
 

@@ -5,6 +5,7 @@ from threading import Lock
 
 from . import engine, interfaces, model
 from .revisions import _rejection
+from .solids import dependencies
 
 
 def _namespace(design: dict) -> str:
@@ -65,7 +66,7 @@ class FeatureCache:
         reused, built = [], []
         for feature in design["features"]:
             name = feature["id"]
-            refs = {k: feature[k] for k in ("source", "left", "right") if k in feature}
+            refs = dependencies(feature)
             key = engine._identity(
                 {
                     "namespace": namespace,

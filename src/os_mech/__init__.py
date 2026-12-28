@@ -12,6 +12,7 @@ from .isolation import IsolatedWorker, WorkerError
 from .model import ModelError, loads
 from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
+from .solids import array_frames, body_assembly, build_bodies
 
 if TYPE_CHECKING:
     from .observation import observe, pick
@@ -36,7 +37,10 @@ __all__ = [
     "Part",
     "Revision",
     "WorkerError",
+    "array_frames",
+    "body_assembly",
     "build",
+    "build_bodies",
     "capabilities",
     "compare",
     "evaluate_batch",

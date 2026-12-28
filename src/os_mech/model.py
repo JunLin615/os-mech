@@ -4,7 +4,9 @@ import json
 import math
 from itertools import pairwise
 
-OPERATIONS: dict[str, tuple[str, ...]] = {
+from . import solids
+
+BASE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "box": ("origin", "size"),
     "cylinder": ("origin", "radius", "height"),
     "extrude": ("profile", "z", "height"),
@@ -19,6 +21,8 @@ OPERATIONS: dict[str, tuple[str, ...]] = {
     "fillet": ("source", "edges", "radius"),
     "chamfer": ("source", "edges", "distance"),
 }
+
+OPERATIONS = {**BASE_OPERATIONS, **solids.OPERATIONS}
 
 
 class ModelError(ValueError):
@@ -190,6 +194,8 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
     node = {"id": name, "op": op}
     if "frame" in obj:
         node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
+    if op in solids.OPERATIONS:
+        return {**node, **solids.resolve_feature(obj, path, params, seen, frames)}
     if op in ("loft", "sweep"):
         from .profiles import resolve_feature
 
