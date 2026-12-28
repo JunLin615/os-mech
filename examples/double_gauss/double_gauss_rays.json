@@ -1,0 +1,728 @@
+{
+  "units": "mm",
+  "frame": "Right-handed XYZ, first lens vertex at the origin, optical axis +Z, positive field toward +X.",
+  "source": {
+    "repository": "https://github.com/JunLin615/os-optics",
+    "reference_commit": "dd23cc18c12b490b3145c5dd6d1b9decbfac3637",
+    "engine_version": "0.18.0",
+    "schema_version": "1.14.0",
+    "fixture": "tests/fixtures/prescriptions/double_gauss_6.csv",
+    "fixture_sha256_lf": "9735e88809fdc0246f09fd09c642f71666ee7800f0a62270048617a937256ca0",
+    "trace": "os_optics.local.trace_system_pupil",
+    "vacuum_wavelength_nm": 550,
+    "temperature_c": 20,
+    "pressure_pa": 101325,
+    "entrance_pupil_z_mm": 29.46539766337,
+    "entrance_pupil_radius_mm": 8.472639779025,
+    "image_z_mm": 69.41,
+    "transmitted_lineage": [
+      "prescription/L1-S1:refract",
+      "prescription/L1-S2:refract",
+      "prescription/L2-S1:refract",
+      "prescription/L2-S2:refract",
+      "prescription/L2-S3:refract",
+      "prescription/STOP-stop:aperture_stop",
+      "prescription/L3-S1:refract",
+      "prescription/L3-S2:refract",
+      "prescription/L3-S3:refract",
+      "prescription/L4-S1:refract",
+      "prescription/L4-S2:refract",
+      "observation/image:observe"
+    ],
+    "warnings": [
+      "BULK_LOSS_NOT_ESTABLISHED"
+    ]
+  },
+  "launched": 39,
+  "optical_clips": [
+    {
+      "ray_id": "minus5_05",
+      "path_id": "minus5#0.5",
+      "field_deg": -5,
+      "pupil_uv": [
+        1.0,
+        0.0
+      ],
+      "surface_id": "prescription/STOP-stop"
+    },
+    {
+      "ray_id": "minus5_06",
+      "path_id": "minus5#0.6",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "surface_id": "prescription/STOP-stop"
+    },
+    {
+      "ray_id": "minus5_12",
+      "path_id": "minus5#0.12",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "surface_id": "prescription/STOP-stop"
+    },
+    {
+      "ray_id": "plus5_08",
+      "path_id": "plus5#0.8",
+      "field_deg": 5,
+      "pupil_uv": [
+        -0.7071067811865476,
+        0.7071067811865476
+      ],
+      "surface_id": "prescription/STOP-stop"
+    },
+    {
+      "ray_id": "plus5_09",
+      "path_id": "plus5#0.9",
+      "field_deg": 5,
+      "pupil_uv": [
+        -1.0,
+        0.0
+      ],
+      "surface_id": "prescription/STOP-stop"
+    },
+    {
+      "ray_id": "plus5_10",
+      "path_id": "plus5#0.10",
+      "field_deg": 5,
+      "pupil_uv": [
+        -0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "surface_id": "prescription/STOP-stop"
+    }
+  ],
+  "segments": [
+    {
+      "ray_id": "minus5_00",
+      "path_id": "minus5#0.0",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.0,
+        0.0
+      ],
+      "start_mm": [
+        -2.219234159,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -4.431280082,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_01",
+      "path_id": "minus5#0.1",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.5,
+        0.0
+      ],
+      "start_mm": [
+        0.219139647,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -4.303129116,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_02",
+      "path_id": "minus5#0.2",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.0,
+        0.5
+      ],
+      "start_mm": [
+        -2.211305254,
+        2.409756233,
+        40
+      ],
+      "end_mm": [
+        -4.429998766,
+        0.12224799,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_03",
+      "path_id": "minus5#0.3",
+      "field_deg": -5,
+      "pupil_uv": [
+        -0.5,
+        0.0
+      ],
+      "start_mm": [
+        -4.607287786,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -4.551466114,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_04",
+      "path_id": "minus5#0.4",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.0,
+        -0.5
+      ],
+      "start_mm": [
+        -2.211305254,
+        -2.409756233,
+        40
+      ],
+      "end_mm": [
+        -4.429998766,
+        -0.12224799,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_07",
+      "path_id": "minus5#0.7",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.0,
+        1.0
+      ],
+      "start_mm": [
+        -2.184568783,
+        4.884890577,
+        40
+      ],
+      "end_mm": [
+        -4.424868002,
+        0.272282403,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_08",
+      "path_id": "minus5#0.8",
+      "field_deg": -5,
+      "pupil_uv": [
+        -0.7071067811865476,
+        0.7071067811865476
+      ],
+      "start_mm": [
+        -5.607898441,
+        3.416904127,
+        40
+      ],
+      "end_mm": [
+        -4.613328365,
+        0.184866354,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_09",
+      "path_id": "minus5#0.9",
+      "field_deg": -5,
+      "pupil_uv": [
+        -1.0,
+        0.0
+      ],
+      "start_mm": [
+        -7.004649973,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -4.687538518,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_10",
+      "path_id": "minus5#0.10",
+      "field_deg": -5,
+      "pupil_uv": [
+        -0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "start_mm": [
+        -5.607898441,
+        -3.416904127,
+        40
+      ],
+      "end_mm": [
+        -4.613328365,
+        -0.184866354,
+        68
+      ]
+    },
+    {
+      "ray_id": "minus5_11",
+      "path_id": "minus5#0.11",
+      "field_deg": -5,
+      "pupil_uv": [
+        0.0,
+        -1.0
+      ],
+      "start_mm": [
+        -2.184568783,
+        -4.884890577,
+        40
+      ],
+      "end_mm": [
+        -4.424868002,
+        -0.272282403,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_00",
+      "path_id": "axial#0.0",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.0,
+        0.0
+      ],
+      "start_mm": [
+        0.0,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        0.0,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_01",
+      "path_id": "axial#0.1",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.5,
+        0.0
+      ],
+      "start_mm": [
+        2.408757497,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        0.122515611,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_02",
+      "path_id": "axial#0.2",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.0,
+        0.5
+      ],
+      "start_mm": [
+        0.0,
+        2.408757497,
+        40
+      ],
+      "end_mm": [
+        0.0,
+        0.122515611,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_03",
+      "path_id": "axial#0.3",
+      "field_deg": 0,
+      "pupil_uv": [
+        -0.5,
+        0.0
+      ],
+      "start_mm": [
+        -2.408757497,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -0.122515611,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_04",
+      "path_id": "axial#0.4",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.0,
+        -0.5
+      ],
+      "start_mm": [
+        0.0,
+        -2.408757497,
+        40
+      ],
+      "end_mm": [
+        0.0,
+        -0.122515611,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_05",
+      "path_id": "axial#0.5",
+      "field_deg": 0,
+      "pupil_uv": [
+        1.0,
+        0.0
+      ],
+      "start_mm": [
+        4.880765218,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        0.269083485,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_06",
+      "path_id": "axial#0.6",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "start_mm": [
+        3.451222183,
+        3.451222183,
+        40
+      ],
+      "end_mm": [
+        0.190270757,
+        0.190270757,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_07",
+      "path_id": "axial#0.7",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.0,
+        1.0
+      ],
+      "start_mm": [
+        0.0,
+        4.880765218,
+        40
+      ],
+      "end_mm": [
+        0.0,
+        0.269083485,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_08",
+      "path_id": "axial#0.8",
+      "field_deg": 0,
+      "pupil_uv": [
+        -0.7071067811865476,
+        0.7071067811865476
+      ],
+      "start_mm": [
+        -3.451222183,
+        3.451222183,
+        40
+      ],
+      "end_mm": [
+        -0.190270757,
+        0.190270757,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_09",
+      "path_id": "axial#0.9",
+      "field_deg": 0,
+      "pupil_uv": [
+        -1.0,
+        0.0
+      ],
+      "start_mm": [
+        -4.880765218,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        -0.269083485,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_10",
+      "path_id": "axial#0.10",
+      "field_deg": 0,
+      "pupil_uv": [
+        -0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "start_mm": [
+        -3.451222183,
+        -3.451222183,
+        40
+      ],
+      "end_mm": [
+        -0.190270757,
+        -0.190270757,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_11",
+      "path_id": "axial#0.11",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.0,
+        -1.0
+      ],
+      "start_mm": [
+        0.0,
+        -4.880765218,
+        40
+      ],
+      "end_mm": [
+        0.0,
+        -0.269083485,
+        68
+      ]
+    },
+    {
+      "ray_id": "axial_12",
+      "path_id": "axial#0.12",
+      "field_deg": 0,
+      "pupil_uv": [
+        0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "start_mm": [
+        3.451222183,
+        -3.451222183,
+        40
+      ],
+      "end_mm": [
+        0.190270757,
+        -0.190270757,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_00",
+      "path_id": "plus5#0.0",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.0,
+        0.0
+      ],
+      "start_mm": [
+        2.219234159,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        4.431280082,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_01",
+      "path_id": "plus5#0.1",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.5,
+        0.0
+      ],
+      "start_mm": [
+        4.607287786,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        4.551466114,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_02",
+      "path_id": "plus5#0.2",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.0,
+        0.5
+      ],
+      "start_mm": [
+        2.211305254,
+        2.409756233,
+        40
+      ],
+      "end_mm": [
+        4.429998766,
+        0.12224799,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_03",
+      "path_id": "plus5#0.3",
+      "field_deg": 5,
+      "pupil_uv": [
+        -0.5,
+        0.0
+      ],
+      "start_mm": [
+        -0.219139647,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        4.303129116,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_04",
+      "path_id": "plus5#0.4",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.0,
+        -0.5
+      ],
+      "start_mm": [
+        2.211305254,
+        -2.409756233,
+        40
+      ],
+      "end_mm": [
+        4.429998766,
+        -0.12224799,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_05",
+      "path_id": "plus5#0.5",
+      "field_deg": 5,
+      "pupil_uv": [
+        1.0,
+        0.0
+      ],
+      "start_mm": [
+        7.004649973,
+        0.0,
+        40
+      ],
+      "end_mm": [
+        4.687538518,
+        0.0,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_06",
+      "path_id": "plus5#0.6",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "start_mm": [
+        5.607898441,
+        3.416904127,
+        40
+      ],
+      "end_mm": [
+        4.613328365,
+        0.184866354,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_07",
+      "path_id": "plus5#0.7",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.0,
+        1.0
+      ],
+      "start_mm": [
+        2.184568783,
+        4.884890577,
+        40
+      ],
+      "end_mm": [
+        4.424868002,
+        0.272282403,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_11",
+      "path_id": "plus5#0.11",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.0,
+        -1.0
+      ],
+      "start_mm": [
+        2.184568783,
+        -4.884890577,
+        40
+      ],
+      "end_mm": [
+        4.424868002,
+        -0.272282403,
+        68
+      ]
+    },
+    {
+      "ray_id": "plus5_12",
+      "path_id": "plus5#0.12",
+      "field_deg": 5,
+      "pupil_uv": [
+        0.7071067811865476,
+        -0.7071067811865476
+      ],
+      "start_mm": [
+        5.607898441,
+        -3.416904127,
+        40
+      ],
+      "end_mm": [
+        4.613328365,
+        -0.184866354,
+        68
+      ]
+    }
+  ]
+}
