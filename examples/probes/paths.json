@@ -1,0 +1,12 @@
+{
+  "schema": "os-mech/polyline-set/1",
+  "units": "mm",
+  "source": "barrel/centerlines/rev1",
+  "frame": {"origin": [0, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]},
+  "path_ids": ["axis", "edge"],
+  "paths": [
+    {"id": "axis", "vertices_mm": [[0, 0, -2], [0, 0, 24]]},
+    {"id": "edge", "vertices_mm": [[6.5, 0, -2], [6.5, 0, 12], [7.5, 0, 24]]}
+  ],
+  "metadata": {"sampling": "Two nominal centerlines"}
+}

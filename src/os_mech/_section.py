@@ -339,6 +339,13 @@ def _crossings(shape, line, length):
     return distances
 
 
+def inside_material(shape: TopoDS_Shape, point) -> bool:
+    """Require a strictly interior witness after clipping back to a finite probe."""
+    with _occt_errors("probe_failed"):
+        _check_resolution(*point)
+        return BRepClass3d_SolidClassifier(shape, gp_Pnt(*point), _GUARD).State() == TopAbs_IN
+
+
 def _verify_clip(shape, edge, start, crossings):
     # Check all witnesses independently against the solid/segment Boolean.
     ends = []
