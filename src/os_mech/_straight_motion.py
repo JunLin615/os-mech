@@ -94,12 +94,15 @@ def _replay(stage, travel, result, candidates):
     """Only a failed measurement of the original solids qualifies as a hit."""
     minimum = stage.controls["minimum_mm"]
     check = dict(left="moving", right="stationary", minimum_mm=minimum)
-    tested = {sample["t"] for sample in result["samples"]}
+    # On removal two distinct parameters can round to the very same
+    # coordinate in 1 - t. Spend the budget on distinct physical poses.
+    tested = {sample["positions"]["u"] for sample in result["samples"]}
     for t, face in sorted(candidates):
-        if t in tested or len(tested) >= motion.MAX_SAMPLES:
+        u = 1.0 - t if stage.removal else t
+        if u in tested or len(result["samples"]) >= motion.MAX_SAMPLES:
             continue
-        tested.add(t)
-        pose = {"u": 1.0 - t if stage.removal else t}
+        tested.add(u)
+        pose = {"u": u}
         sample = {"t": t, "positions": pose, **motion._measure(travel, check, pose)}
         result["samples"].append(sample)
         if sample["status"] == "fail":

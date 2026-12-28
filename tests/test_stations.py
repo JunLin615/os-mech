@@ -187,3 +187,27 @@ def test_fixtures_cannot_hide_malformed_assembly_fields(key, fault):
         m.run_task(task)
     assert error.value.path == "assembly." + key
     assert error.value.code == ("missing_field" if fault == "missing" else "invalid_type")
+
+
+@pytest.mark.parametrize("fault", ["null", "size", "units", "unknown_part"])
+def test_replacement_cannot_hide_invalid_base_solid_or_instance(fault):
+    doc, plan = pad_variants()
+    plan["stations"] = [plan["stations"][1]]
+    base = doc["parts"]["base"]
+    if fault == "null":
+        doc["parts"]["base"] = None
+    elif fault == "size":
+        del base["features"][0]["size"]
+    elif fault == "units":
+        base["units"] = "cm"
+    else:
+        doc["instances"].append(dict(id="new_tip", part="unknown"))
+        plan["configurations"]["loaded"]["add_parts"] = {"unknown": doc["parts"]["block"]}
+    with pytest.raises(m.ModelError) as error:
+        m.run_stations(doc, plan)
+    assert error.value.code in {
+        "invalid_type",
+        "missing_field",
+        "unsupported_units",
+        "unknown_part",
+    }
