@@ -25,6 +25,12 @@ def _unique(shape, kind):
         yield indices.FindKey(i)
 
 
+def _shortfall(value, minimum):
+    # Use the same capped round-off allowance as clearance checks. A translated
+    # 0.2 mm line can be stored as the difference between 10.2 and 10.0.
+    return minimum - value > min(1e-9, 1e-12 * minimum)
+
+
 def topology(part, minimum):
     with _occt_errors("topology_failed"):
         outer = BRepClass3d.OuterShell_s(TopoDS.Solid(part._shape))
@@ -42,11 +48,12 @@ def topology(part, minimum):
             length = curve_length(BRepAdaptor_Curve(edge))
             if not math.isfinite(length) or length <= 0:
                 raise KernelError("invalid_edge", "Unexpected edge length")
-            if shortest is None or length < shortest["length_mm"] or length < minimum:
+            violates = _shortfall(length, minimum)
+            if shortest is None or length < shortest["length_mm"] or violates:
                 item = {"length_mm": length, "bounds_mm": bounds(edge)}
                 if shortest is None or length < shortest["length_mm"]:
                     shortest = item
-                if length < minimum:
+                if violates:
                     short.append(item)
         return {"cavities": voids, "shortest_edge": shortest, "short_edges": short}
 
@@ -119,7 +126,7 @@ def walls(part, minimum, grid, budget):
             count += 1
             if best is None or span["thickness_mm"] < best["thickness_mm"]:
                 best = span
-            if minimum - span["thickness_mm"] > min(1e-9, 1e-12 * minimum):
+            if _shortfall(span["thickness_mm"], minimum):
                 violations.append(span)
     status = "fail" if violations else ("unknown" if exhausted or not count or errors else "pass")
     return {

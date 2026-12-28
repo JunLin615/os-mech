@@ -149,3 +149,16 @@ def test_quadratic_curve_below_minimum_blocks_publication():
     assert not DesignSession().evaluate(doc, policy)[1]["published"]
     with pytest.raises(ModelError, match="audit pass"):
         workspace(doc, policy)
+
+
+@pytest.mark.parametrize("x", [0, 10, -10])
+def test_edge_limit_at_equality_tolerates_only_arithmetic_roundoff(x):
+    policy = dict(
+        schema="os-mech/audit/1",
+        units="mm",
+        screen=dict(minimum_edge_mm=0.2, sample_walls=False),
+        required=["small_edges"],
+    )
+    for width, expected in [(0.2, "pass"), (0.2 - 1e-10, "fail")]:
+        block = design(op="box", origin=[x, 1, 0], size=[width, 2, 2])
+        assert audit(block, policy)["status"] == expected

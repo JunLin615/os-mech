@@ -46,6 +46,8 @@ sample, a variation study and a strength calculation have different scopes.
 The default part audit records successful solid construction and checks for sealed
 interior shells and unresolved datums. It also measures the shortest edge and the
 shortest observed wall chord (up to 64 targeted lines including a 2 × 2 grid per axis).
+Edge and wall limits allow arithmetic round-off up to the smaller of 10⁻⁹ mm
+and 10⁻¹² times the minimum. Measurements retain their unrounded numeric values.
 Without a numeric limit these measurements are informational, with acceptance status
 `not_run`. `screen.sample_walls: false` disables the exploratory probes for an expensive
 model. It cannot disable a declared wall requirement. The default
