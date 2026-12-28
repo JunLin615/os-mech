@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from io import BytesIO
 
+from OCP.BOPAlgo import BOPAlgo_PaveFiller
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Check, BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon
 from OCP.BRepCheck import BRepCheck_Analyzer
@@ -171,11 +172,30 @@ def build(design: dict) -> TopoDS_Shape:
     return shapes[design["result"]]
 
 
+def _intersection(a, b):
+    # Own the intersection data so a near-contact check can inspect the split
+    # boundaries without intersecting the same two shapes a second time.
+    filler = BOPAlgo_PaveFiller()
+    filler.SetNonDestructive(True)
+    filler.AddArgument(a)
+    filler.AddArgument(b)
+    filler.Perform()
+    if filler.HasErrors():
+        raise KernelError("boolean_failed", "Could not intersect the two solids")
+    common = BRepAlgoAPI_Common(a, b, filler)
+    if not common.IsDone():
+        raise KernelError("boolean_failed", "Could not compute common")
+    # An intersection can have many components even for two connected parts.
+    volume_mm3 = math.fsum(volume(s) for s in _solids(common.Shape()))
+    return volume_mm3, filler, len(common.SectionEdges())
+
+
 def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
     """Compute interference and closest points without applying a clearance policy."""
+    from .engine import CONTACT_GUARD_MM
+
     with _occt_errors("measurement_failed"):
-        # Intersection can have several components even for two connected parts.
-        overlap = math.fsum(volume(s) for s in _solids(_boolean("common", a, b)))
+        overlap, filler, sections = _intersection(a, b)
         if overlap > 0:
             return {"interference_mm3": overlap, "gap_mm": 0.0, "nearest_mm": None}
         distance = BRepExtrema_DistShapeShape(a, b)
@@ -187,7 +207,12 @@ def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
             raise KernelError("measurement_failed", "Invalid surface distance or closest points")
         if gap > 0:
             gap, points = refine_distance(a, b, gap, points)
-        return {"interference_mm3": 0.0, "gap_mm": gap, "nearest_mm": points}
+        result = {"interference_mm3": 0.0, "gap_mm": gap, "nearest_mm": points}
+        if gap <= CONTACT_GUARD_MM:
+            from ._contact import evidence
+
+            result["contact_evidence"] = evidence(a, b, distance, filler, sections, gap)
+        return result
 
 
 def step_bytes(shape: TopoDS_Shape) -> bytes:

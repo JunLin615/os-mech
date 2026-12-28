@@ -22,6 +22,10 @@ def _clearance(item: dict, check: dict) -> bool:
         left, right = (model._vector(p, "nearest_mm", {}, 3) for p in nearest)
         if not math.isclose(math.dist(left, right), gap, abs_tol=engine.CONTACT_GUARD_MM):
             return False
+        if gap <= engine.CONTACT_GUARD_MM:
+            if not engine._valid_contact(item):
+                return False
+            values["contact_evidence"] = item["contact_evidence"]
     return item == engine._clearance_result(base, values)
 
 
