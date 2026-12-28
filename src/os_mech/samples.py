@@ -144,6 +144,23 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "run_stations":
+        doc = _document("group-motion/assembly.json")
+        base = doc["parts"]["base"]
+        base["features"][0]["size"][2] = {"$": "height"}
+        base["datums"]["top"]["point"][2] = {"$": "height"}
+        doc["instances"][1]["joint"]["value"] = {"$": "height"}
+        return dict(
+            document=dict(
+                schema="os-mech/project/1", units="mm", parameters=dict(height=2), model=doc
+            ),
+            plan=dict(
+                schema="os-mech/stations/1",
+                units="mm",
+                always=dict(contacts=[dict(left="base", right="lid", reason="pad follows lid")]),
+                stations=[dict(id="free"), dict(id="pressed", overrides=dict(height=1.5))],
+            ),
+        )
     if op == "check_service":
         demo = _document("group-motion/request.json")
         move = {k: v for k, v in demo.items() if k not in ("fixed", "removed", "direction")}

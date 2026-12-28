@@ -35,6 +35,7 @@ from .service import check_service
 from .session import DesignSession, evaluate_series
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
+from .stations import run_stations
 from .tasks import describe_task, guide, isolated_task, run_task
 from .tolerances import tolerance_report
 from .variation import robustness
@@ -115,6 +116,7 @@ __all__ = [
     "revision",
     "robustness",
     "rollback",
+    "run_stations",
     "run_task",
     "section",
     "sensitivity",

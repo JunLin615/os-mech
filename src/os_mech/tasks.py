@@ -128,6 +128,7 @@ def _operations():
         resolve_reference,
         robustness,
         rollback,
+        run_stations,
         sensitivity,
         solve_linkage,
         solve_sketch,
@@ -146,6 +147,7 @@ def _operations():
         "contacts": [check_contacts],
         "intervals": [analyze_intervals],
         "service": [check_service],
+        "stations": [run_stations],
         "gauges": [check_gauges],
         "probes": [check_paths, probe_segments],
         "workspace": [workspace, propose, merge_designs, rollback, change_impact],
@@ -219,6 +221,8 @@ def describe_task(op):
 
 _GUIDES = (
     "flight",
+    "guided-motion",
+    "contact-proof",
     "incremental-benchmark",
     "plan.zh-CN",
     "portable",

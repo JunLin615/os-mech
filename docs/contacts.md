@@ -25,7 +25,9 @@ station = result["pairs"][0]["patches"][0]["stations"][0]
 assert station["signed_gap_mm"] > 0.049
 ```
 
-Each distinct unordered pair needs a reason. A pair with no patches tests the
+Each distinct unordered pair needs a reason. Local measurements follow the
+declared left and right order. The underlying pair `measurement` has its own
+sorted order for nearest points. A pair with no patches tests the
 smallest surface gap anywhere between the solids. The allowed opening defaults
 to zero. Even a large opening allowance cannot authorize penetration. The
 pair report separates the underlying measurement and the proximity verdict.

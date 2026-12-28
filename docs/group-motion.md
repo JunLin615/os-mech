@@ -6,6 +6,10 @@ has a lid and grip that touch. Both travel together. A rail stays in place and
 the clamp has already been removed. The [request](../examples/group-motion/request.json)
 requires the lid to reach a particular face of the base.
 
+For long insertions and local endpoint support, try `"proof": "straight"`.
+See [guided motion](guided-motion.md) for the continuous swept-face method.
+Use a [service plan](service.md) to derive the obstacles after each move.
+
 ```sh
 os-mech group-motion examples/group-motion/assembly.json examples/group-motion/request.json
 ```
