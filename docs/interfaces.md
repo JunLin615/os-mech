@@ -58,7 +58,8 @@ Keep the independent `expect` and `surface_points` criteria below unchanged.
 - `axial_range_mm` gives two strictly increasing signed distances from
   `point` along the specified unit `axis`. Reversing the axis converts
   `[lo, hi]` to `[-hi, -lo]` for the same band. The engine measures the
-  trimmed cylinder's axial limits in its native surface coordinates.
+  trimmed face in this axis frame and verifies both extremes with closest
+  points from planes beyond the face. This accounts for oblique end cuts.
   A common endpoint alone gives no overlap. More than one positive overlap
   stays `ambiguous`, including walls split around their circumference.
   A sole candidate must cover the requested interval within 10⁻⁷ mm.

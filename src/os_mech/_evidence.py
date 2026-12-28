@@ -3,6 +3,7 @@
 import math
 
 from . import engine, interfaces, model, rules
+from .frames import _unit
 
 
 def _clearance(item: dict, check: dict) -> bool:
@@ -78,6 +79,45 @@ def _interface(item: dict, check: dict, report: dict) -> bool:
     return item == interfaces._face_result(base, actual, distances)
 
 
+def _trim_box(record):
+    box = model._object(record["bounds_mm"], "bounds_mm")
+    return tuple(model._vector(box[key], key, {}, 3) for key in ("min", "max"))
+
+
+def _plausible_span(selector, record, low, high):
+    """A projected box can exclude a claim, but cannot select an axial band."""
+    start, end = model._vector(record["axial_span_mm"], "axial_span_mm", {}, 2)
+    origin, axis = selector["point"], _unit(selector["axis"])
+    tolerance = 64 * max(map(math.ulp, (1.0, *low, *high, *origin, start, end)))
+    if start >= end or tolerance > interfaces.BIND_MM:
+        return False
+    intervals = [
+        sorted(((a - p) * n, (b - p) * n))
+        for a, b, p, n in zip(low, high, origin, axis, strict=True)
+    ]
+    left, right = (math.fsum(values) for values in zip(*intervals, strict=True))
+    return start >= left - tolerance and end <= right + tolerance
+
+
+def _plausible_pick(selector, record, face):
+    """Project the requested pick onto the claimed plane and check its enclosure."""
+    pick = selector["interior_point_mm"]
+    anchor = model._vector(face["point"], "point", {}, 3)
+    normal = model._vector(face["normal"], "normal", {}, 3)
+    if abs(math.hypot(*normal) - 1) > 1e-9:
+        return False
+    direction = _unit(normal)
+    offset = math.fsum((p - a) * n for p, a, n in zip(pick, anchor, direction, strict=True))
+    low, high = _trim_box(face)
+    tolerance = min(interfaces.BIND_MM, 64 * max(map(math.ulp, (1.0, *low, *high, *pick, *anchor))))
+    if not math.isfinite(offset) or abs(abs(offset) - record["plane_distance_mm"]) > tolerance:
+        return False
+    return all(
+        a - tolerance <= p - offset * n <= b + tolerance
+        for p, n, a, b in zip(pick, direction, low, high, strict=True)
+    )
+
+
 def _trim_binding(datum):
     """Repeat the worker's trim decision without importing Open CASCADE."""
     selector = datum["selector"]
@@ -85,11 +125,13 @@ def _trim_binding(datum):
         return True
     if datum["status"] == "unknown":
         return not datum["candidates"] and "error" in datum
-    measurements = datum["trim_measurements"]
+    measurements = model._array(datum["trim_measurements"], "trim_measurements", allow_empty=True)
     for record in measurements:
+        low, high = _trim_box(record)
+        if any(a > b for a, b in zip(low, high, strict=True)):
+            return False
         if "axial_range_mm" in selector:
-            lo, hi = model._vector(record["axial_span_mm"], "axial_span_mm", {}, 2)
-            if lo >= hi:
+            if not _plausible_span(selector, record, low, high):
                 return False
         elif (
             type(record["interior"]) is not bool
@@ -98,12 +140,16 @@ def _trim_binding(datum):
             return False
     indices = interfaces._trim_indices(selector, measurements)
     expected = {0: "not_found", 1: "resolved"}.get(len(indices), "ambiguous")
-    return (
-        datum["status"] == expected
-        and [face["bounds_mm"] for face in datum["candidates"]]
-        == [measurements[i]["bounds_mm"] for i in indices]
-        and all(interfaces.matches(face, selector) for face in datum["candidates"])
-    )
+    candidates = model._array(datum["candidates"], "candidates", allow_empty=True)
+    if datum["status"] != expected or len(candidates) != len(indices):
+        return False
+    for face, i in zip(candidates, indices, strict=True):
+        record = measurements[i]
+        if _trim_box(face) != _trim_box(record) or not interfaces.matches(face, selector):
+            return False
+        if "interior_point_mm" in selector and not _plausible_pick(selector, record, face):
+            return False
+    return True
 
 
 def consistent(report: dict, design: dict, criteria: dict | None) -> bool:

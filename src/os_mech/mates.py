@@ -8,7 +8,7 @@ from copy import deepcopy
 from . import engine, model
 from .errors import KernelError
 from .frames import _cross, _dot, _triple, _unit
-from .interfaces import Query, _at_most, _error, matches
+from .interfaces import Query, _at_most, _error
 from .planning import _nonnegative
 
 
@@ -37,7 +37,7 @@ def _within(x, bounds):
     )
 
 
-def _bind(scene, frames, endpoint, path, queries):
+def _bind(scene, frames, endpoint, path, queries, *, selected=None):
     obj = model._object(endpoint, path)
     model._fields(obj, path, ("instance", "datum"))
     name = model._name(obj["instance"], path + ".instance")
@@ -49,6 +49,11 @@ def _bind(scene, frames, endpoint, path, queries):
         part = scene._parts[key]
         queries[key] = Query(part._shape, part._design.get("datums", {}))
     status, faces = queries[key]._binding(datum)
+    # A straight seat narrows a shared part's catalog for this occurrence only.
+    if status == "ambiguous" and selected:
+        choice = selected.get((name, datum))
+        if choice in faces:
+            status, faces = "resolved", [choice]
     if status != "resolved":
         return status, None
     face = faces[0]
@@ -93,8 +98,17 @@ def _coplanar(a, b):
     if normal == b["normal"] and normal.count(0) == 2:
         axis = next(i for i, component in enumerate(normal) if component)
         return a["point"][axis] == b["point"][axis]
-    # For a residual tilt the anchor matters, so compare in both directions.
-    return matches(a, b) and matches(b, a)
+    # Permit roundoff from representing the same tilted plane in two local
+    # origins. The datum search tolerance would also admit a real step.
+    if math.dist(normal, b["normal"]) > 4 * math.ulp(1.0):
+        return False
+    delta = _delta(a["point"], b["point"])
+    scale = max(1.0, *map(abs, a["point"]), *map(abs, b["point"]))
+    limit = min(1e-10, 4 * math.ulp(scale))
+    return all(
+        abs(math.fsum(d * n for d, n in zip(delta, face["normal"], strict=True))) <= limit
+        for face in (a, b)
+    )
 
 
 def _land_mate(scene, pose, frames, raw, path, queries, stations):
@@ -164,7 +178,7 @@ def _witness(end, station, cylinder):
     return anchor, max(distances)
 
 
-def check_mate(scene, pose, frames, raw, path, queries):
+def check_mate(scene, pose, frames, raw, path, queries, *, selected=None):
     """Check analytic directions plus explicit world-space engagement stations."""
     relation = model._required(raw, "relation", path)
     cylinder = relation == "axes"
@@ -201,7 +215,10 @@ def check_mate(scene, pose, frames, raw, path, queries):
     ):
         return _land_mate(scene, pose, frames, raw, path, queries, stations)
     result = {"kind": "mate", **deepcopy(raw)}
-    bound = [_bind(scene, frames, raw[k], path + "." + k, queries) for k in ("left", "right")]
+    bound = [
+        _bind(scene, frames, raw[k], path + "." + k, queries, selected=selected)
+        for k in ("left", "right")
+    ]
     pair = [raw[key]["instance"] for key in ("left", "right")]
     if pair[0] == pair[1]:
         raise model.ModelError("invalid_pair", path, "Assembly mates need distinct instances")
