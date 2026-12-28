@@ -188,6 +188,15 @@ class Inputs:
         raw = model._object(doc["dimensions"], "dimensions")
         _count(len(raw), "dimensions", 0, 128)
         self.dims = {k: _dimension(k, raw[k], parameters, materials) for k in sorted(raw)}
+        # Fractions preserve exact dimensional sums but lose the sign of zero.
+        # Keep it when a rebuilt drive with a zero nominal is unchanged.
+        self._negative_zero = {
+            k
+            for k, d in self.dims.items()
+            if not d.nominal
+            and math.copysign(1, parameters[k] if parameters is not None else raw[k]["nominal_mm"])
+            < 0
+        }
         if self.thermal and not any("material" in dim for dim in raw.values()):
             raise model.ModelError(
                 "unused_temperature", "temperature", "Assign a material to at least one dimension"
@@ -250,4 +259,7 @@ class Inputs:
 
     def realize(self, ratios):
         values, temp = self.exact(ratios)
-        return {k: float(v) for k, v in values.items()}, float(temp) if self.thermal else None
+        realized = {
+            k: -0.0 if not v and k in self._negative_zero else float(v) for k, v in values.items()
+        }
+        return realized, float(temp) if self.thermal else None

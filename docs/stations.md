@@ -34,7 +34,9 @@ The plan schema is `os-mech/stations/1` with `units` of `mm`. List up to
   [linkage](linkage.md) document with the `assembly` field omitted. This
   binds every constraint to the current geometry. An unsolved, ambiguous
   or underconstrained passive pose remains unresolved. Branch search follows
-  the linkage request. Choosing a local seed does not rule out other branches.
+  the linkage request. The station reports `branch_search`. When false, it
+  considers only the supplied starts and the outcome applies to the selected
+  pose. Choosing a local seed does not rule out other branches.
 - `always` on the plan and `checks` on an individual station contain named
   requests. Both sets are executed, even when their keys overlap. Supported
   keys are `requirements` for assembly checks, [audit](audit.md),

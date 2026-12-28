@@ -112,6 +112,9 @@ def test_linkage_uses_current_document_and_no_previous_solution():
     assert first["positions"]["ring"] == pytest.approx(8)
     assert first["status"] == "pass" and first["linkage"]["pose_id"] == first["pose_id"]
     assert out["reason"] == "unresolved_linkage" and not out["checks"]
+    assert first["branch_search"] is linkage.get("search_branches", True)
+    linkage["search_branches"] = False
+    assert m.run_stations(doc, plan)["stations"][0]["branch_search"] is False
     stations[0]["positions"] = {"ring": 2}
     with pytest.raises(m.ModelError, match="linkage"):
         m.run_stations(doc, plan)
@@ -166,3 +169,21 @@ def test_missing_checks_or_binding_is_not_implicit_success():
         m.run_stations(doc, plan)
     with pytest.raises(m.ModelError):
         m.run_stations(doc, dict(schema=plan["schema"], units="mm", stations=[dict(id="empty")]))
+
+
+@pytest.mark.parametrize("key", ["parts", "instances"])
+@pytest.mark.parametrize("fault", ["missing", "null", "wrong_type"])
+def test_fixtures_cannot_hide_malformed_assembly_fields(key, fault):
+    doc, plan = pad_variants()
+    plan["configurations"]["rest"]["add_instances"] = doc["instances"]
+    plan["stations"] = plan["stations"][:1]
+    if fault == "missing":
+        del doc[key]
+    else:
+        doc[key] = None if fault == "null" else ({} if key == "instances" else [])
+    task = m.example("run_stations")
+    task["args"].update(document=doc, plan=plan)
+    with pytest.raises(m.ModelError) as error:
+        m.run_task(task)
+    assert error.value.path == "assembly." + key
+    assert error.value.code == ("missing_field" if fault == "missing" else "invalid_type")

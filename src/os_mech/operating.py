@@ -12,6 +12,8 @@ from .variation import _counts, _status
 
 
 def _offset(value, delta, path):
+    if delta == 0:
+        return value  # Adding +0.0 to -0.0 would change an atan2 branch.
     result = model._literal(value + delta, path)
     if delta and result == value:
         raise model.ModelError("precision", path, "Offset cannot be resolved at this scale")

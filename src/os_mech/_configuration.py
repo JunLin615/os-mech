@@ -1,5 +1,6 @@
 """Resolve matching follower geometry, added fixtures and pose from one station row."""
 
+import math
 from collections import OrderedDict
 
 from . import engine, model
@@ -78,7 +79,10 @@ def _off_drive(record, params, pose):
                 raise model.ModelError(
                     "unknown_drive", "at." + group + "." + key, "Unknown configuration drive"
                 )
-            if resolved[key] != value:
+            # atan2 can put signed zero on opposite branches of a mechanism.
+            if resolved[key] != value or (
+                value == 0 and math.copysign(1, resolved[key]) != math.copysign(1, value)
+            ):
                 issues.append(dict(group=group, name=key, expected=value, actual=resolved[key]))
     return issues
 
@@ -107,6 +111,9 @@ class Builder:
         params = context.get("parameters", {})
         record = {}
         if table or "configuration" in row:
+            model._document(doc, "assembly", ASSEMBLY, ("parts", "instances"))
+            model._object(doc["parts"], "assembly.parts")
+            model._array(doc["instances"], "assembly.instances")
             key = model._name(model._required(row, "configuration", "station"), "configuration")
             if key not in table:
                 raise model.ModelError(
@@ -134,6 +141,7 @@ class Builder:
             result = solver.solve(None)
             scene = solver.assembly
             item["linkage"] = result
+            item["branch_search"] = solver.doc.get("search_branches", True)
             if not result["solved"] or result["ambiguous"] or result["dof"] != 0:
                 item.update(status="unknown", reason="unresolved_linkage")
                 return None, None, params

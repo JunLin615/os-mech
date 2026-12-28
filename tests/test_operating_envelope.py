@@ -435,3 +435,57 @@ def test_thermal_range_joint_defaults_and_unresolvable_offsets():
     assert [c["overrides"].get("width", 1) for c in report["cases"][::2]] == [1, 0.99, 1.01]
     assert report["trial_counts"] == {"pass": 3, "fail": 0, "unknown": 0, "error": 3}
     assert report["cases"][1]["drives"][0]["samples"][0]["report"]["error"]["code"] == "precision"
+
+
+def signed_width(value, divisor):
+    doc = design()
+    angle = dict(op="atan2", args=["$y", -1])
+    doc["parameters"].update(
+        y=value, width=dict(op="add", args=[2, dict(op="div", args=[angle, divisor])])
+    )
+    return doc
+
+
+def test_signed_zero_cannot_select_a_stale_follower():
+    from os_mech import run_stations
+
+    doc = signed_width(0.0, 360)
+    doc["parameters"]["origin"] = 2.1
+    plan = dict(
+        schema="os-mech/stations/1",
+        units="mm",
+        always={"requirements": policy()},
+        configurations={
+            "negative": dict(at={"parameters": {"y": -0.0}}, parts={"bar": part(1.5)}),
+            "positive": dict(at={"parameters": {"y": 0.0}}, parts={"bar": part(2.5)}),
+        },
+        stations=[
+            dict(id="first", configuration="negative", overrides={"y": -0.0}),
+            dict(id="stale", configuration="negative", overrides={"y": 0.0}),
+            dict(id="new", configuration="positive", overrides={"y": 0.0}),
+        ],
+    )
+    result = run_stations(doc, json.loads(json.dumps(plan)))
+    first, stale, current = result["stations"]
+    assert first["status"] == "pass"
+    assert stale["reason"] == "configuration_mismatch" and not stale["checks"]
+    assert current["status"] == "fail" and current["reason"] == "check_fail"
+
+
+@pytest.mark.parametrize("dimension", [True, False])
+def test_zero_variation_keeps_signed_nominal_branch(dimension):
+    doc = signed_width(-0.0, -360)
+    doc["parameters"]["origin"] = 2.9
+    if dimension:
+        inputs = study(
+            dimensions={"y": dict(minus_mm=0, plus_mm=0), "origin": dict(minus_mm=0.7, plus_mm=0.7)}
+        )
+    else:
+        inputs = study(
+            deviations=[dict(id="biased", parameters={"y": 0.0}, positions={"slide": -0.7})]
+        )
+    result = operating_envelope(doc, policy(), inputs)
+    assert result["status"] == "fail"
+    for case in result["cases"]:
+        sample = case["drives"][0]["samples"][0]
+        assert sample["report"]["project"]["parameters"]["width"] == 2.5
