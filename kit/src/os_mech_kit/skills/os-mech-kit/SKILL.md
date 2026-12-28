@@ -1,0 +1,33 @@
+---
+name: os-mech-kit
+description: Build hardware and hole features, check nominal fits and tool access, estimate material effects, and bind drawing annotations in headless OS Mech.
+---
+
+# Use OS Mech Kit
+
+1. Run `os-mech-kit capabilities` and `os-mech-kit catalog`. Save the kit version,
+   catalog ID, operation inputs, independent requirements and source URLs with the result.
+2. Work in mm. For a hole the frame origin is the entry point, +Z points outward and
+   positive depth runs down −Z. Place a screw at its under-head plane. Keep complete
+   `os-mech/design/1` or `os-mech/assembly/1` documents for later edits.
+3. Send a single request to `os-mech-kit run -` via UTF-8 stdin. For example, compare
+   lens and camera registers with the following request.
+
+```json
+{"schema":"os-mech-kit/request/1","units":"mm","op":"thread_pair",
+ "args":{"left":"C","right":"CS","spacer_mm":5}}
+```
+
+4. For new hardware supply measured dimensions and an attributable `source`. Distinguish
+   installation envelopes, tapping pilots and illustrative helical grooves. Use a genuine
+   homogeneous solid for `mass`. Check the temperature interval before using expansion.
+5. To compare candidates retain the same limits, frame and obstructions. Run
+   `fastener_joint` for a through-bolt and `machining_access` for a straight plunge.
+   Inspect individual witnesses and coverage. A tool path includes its holder.
+6. Store complete records from `os_mech.catalog(part)` for `annotate`. Preserve the
+   drawing revision and nominal limits across edits. Inspect all candidates after an
+   ambiguous or split binding.
+7. Exit 0 includes data-only calls. Exit 1 means a criterion failed, 2 means invalid
+   input, and 3 means unresolved evidence. Report untested conditions alongside results.
+   Keep the candidate design separate from acceptance evidence. Only run trusted local
+   inputs with the native kernel.

@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "thread_pair",
+  "args": {"left": "C", "right": "CS", "spacer_mm": 5}
+}
