@@ -6,16 +6,12 @@ outside the model. The following example increases shaft clearance by 0.3 mm whi
 retaining the plate's six world-coordinate bounds.
 
 ```python
-from pathlib import Path
-from os_mech import evaluate, loads
+from os_mech import evaluate, example
 from os_mech.diagnosis import diagnose, sensitivity
 from os_mech.repair import repair
 from os_mech.optimization import optimize
 
-def example(name):
-    return loads(Path(f"examples/{name}.json").read_text(encoding="utf8"))
-
-plate, fixed, task = map(example, ("plate", "shaft", "repair"))
+plate, fixed, task = map(example, ("plate.json", "shaft.json", "repair.json"))
 start = {"bore": 10.7}
 why = diagnose(plate, fixed, overrides=start)
 assert why["findings"][0]["possible_drivers"][0]["input"] == "bore"

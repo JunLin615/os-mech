@@ -7,14 +7,10 @@ signature nor an authorization mechanism. Keep the base under your own control a
 untrusted inputs in a suitably isolated process.
 
 ```python
-from pathlib import Path
-from os_mech import loads, workspace, propose, merge_designs, rollback
+from os_mech import example, workspace, propose, merge_designs, rollback
 
-def example(name):
-    return loads(Path(f"examples/{name}.json").read_text(encoding="utf8"))
-
-policy = {"schema":"os-mech/audit/1", "units":"mm", "requirements":example("mount")}
-base = workspace(example("bracket"), policy,
+policy = {"schema":"os-mech/audit/1", "units":"mm", "requirements":example("mount.json")}
+base = workspace(example("bracket.json"), policy,
                  locks=[["features", {"id":"drill"}, "origin"]])
 def try_value(key, value):
     choice = propose(base, edits=[{"op":"replace","path":["parameters",key],"value":value}])

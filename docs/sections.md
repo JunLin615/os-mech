@@ -5,12 +5,10 @@ measures every complete solid interval on a finite line segment. Both return JSO
 data with the resolved `design_id`.
 
 ```python
-from pathlib import Path
-
-from os_mech import Frame, build, loads
+from os_mech import Frame, build, example
 from os_mech.sections import material_intervals, section
 
-design = loads(Path("examples/sleeve.json").read_text(encoding="utf-8"))
+design = example("sleeve.json")
 part = build(design)
 cut = section(part, Frame(origin=(0, 0, 3)))
 assert cut["status"] == "ok"

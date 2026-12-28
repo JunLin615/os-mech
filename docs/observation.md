@@ -13,17 +13,16 @@ packet out of the text context. The summary names the file and includes
 per-instance face, vertex and triangle counts. Omit `--out` to send the
 complete packet to stdout.
 
-Run this example from the repository root. It selects a triangle on one of
+The installed example selects a triangle on one of
 the [plate](../examples/plate.json)'s cylindrical faces and queries its centre.
 The mesh point lies on the flat triangle. The returned point lies on the
 actual cylinder.
 
 ```python
-from pathlib import Path
-from os_mech import build, loads
+from os_mech import build, example
 from os_mech.observation import observe, pick
 
-design = loads(Path("examples/plate.json").read_text(encoding="utf-8"))
+design = example("plate.json")
 part = build(design)
 packet = observe(part, deflection_mm=0.05, angle_deg=15)
 item = packet["instances"][0]
@@ -39,11 +38,10 @@ joint pose at pick time. Both calls default to the assembly's declared pose.
 An explicit position belongs only to the current call.
 
 ```python
-from pathlib import Path
-from os_mech import Assembly, loads
+from os_mech import Assembly, example
 from os_mech.observation import observe, pick
 
-assembly = Assembly(loads(Path("examples/slider.json").read_text(encoding="utf-8")))
+assembly = Assembly(example("slider.json"))
 pose = {"slide": 15}
 packet = observe(assembly, positions=pose)
 hit = pick(assembly, packet, positions=pose, instance="slide", triangle=0,

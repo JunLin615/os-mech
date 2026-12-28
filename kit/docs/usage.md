@@ -230,16 +230,13 @@ world-space `obstacles`. Run `os-mech-kit capabilities` and look under
 Use a separate entry frame per joint. Different axes, thicknesses, hardware records,
 protrusion limits and driver or socket options can coexist on the same stock.
 
-From the repository root, vary the spacing of the [fixture](../examples/group.json)
+Use the installed [fixture](../examples/group.json) to vary the spacing
 without changing its tools or guard.
 
 ```python
-from pathlib import Path
+from os_mech_kit import example, run
 
-from os_mech import loads
-from os_mech_kit import run
-
-request = loads(Path("kit/examples/group.json").read_text(encoding="utf-8"))
+request = example("fastener_group")
 for spacing, expected in [(20, "pass"), (13, "fail"), (10, "fail")]:
     left, right = request["args"]["joints"]
     left["frame"]["origin"][0] = -spacing / 2

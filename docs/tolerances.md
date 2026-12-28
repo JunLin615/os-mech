@@ -8,14 +8,13 @@ to reject duplicate keys. Invalid study fields raise `ModelError`.
 
 ## A fit that passes while its assembly fails
 
-Run this from the repository root with the package installed.
+Use the installed example to reproduce the calculation.
 
 ```python
-from pathlib import Path
-from os_mech import loads
+from os_mech import example
 from os_mech.tolerances import tolerance_report
 
-spec = loads(Path("examples/tolerances.json").read_text(encoding="utf-8"))
+spec = example("tolerances.json")
 result = tolerance_report(spec)
 assert result["fits"][0]["status"] == "pass"
 radial = result["stacks"][0]
@@ -113,19 +112,15 @@ must fit a budget of 2,000,000 operations.
 ## Rebuild against fixed criteria
 
 ```python
-from pathlib import Path
-from os_mech import loads
+from os_mech import example
 from os_mech.variation import robustness
-
-def read(name):
-    return loads(Path("examples", name + ".json").read_text(encoding="utf-8"))
 
 study = {
     "schema": "os-mech/variation/1", "units": "mm",
     "dimensions": {"bore": {"minus_mm": 0.05, "plus_mm": 0.05}},
     "samples": 4, "seed": 7,
 }
-report = robustness(read("plate"), read("shaft"), study, overrides={"bore": 11})
+report = robustness(example("plate.json"), example("shaft.json"), study, overrides={"bore": 11})
 assert report["nominal"]["status"] == "pass"
 assert report["cases"][0]["status"] == "fail"
 print(report["observed"], report["sensitivity"])

@@ -7,11 +7,7 @@ All lengths are in mm and all motions use degrees. A minimal policy includes jus
 `units`. These examples use the Python API and ordinary JSON data.
 
 ```python
-from pathlib import Path
-from os_mech import audit, loads
-
-def example(name):
-    return loads(Path(f"examples/{name}.json").read_text(encoding="utf8"))
+from os_mech import audit, example
 
 policy = {
     "schema": "os-mech/audit/1", "units": "mm",
@@ -22,7 +18,7 @@ policy = {
     "screen": {"sealed": "forbid", "minimum_edge_mm": 0.1},
     "required": ["assembly_sequence", "static_pairs", "path_pairs"]
 }
-report = audit(example("barrel"), policy)
+report = audit(example("barrel.json"), policy)
 assert report["status"] == "pass"
 assert "global_walls" in report["coverage"]["unchecked"]
 order = next(r["order"] for r in report["checks"] if r["kind"] == "assembly_sequence")
@@ -76,10 +72,10 @@ Without an instance, tests cover every occurrence separately. On a single part i
 screw = {"schema":"os-mech/design/1", "units":"mm", "result":"shaft",
          "features":[{"id":"shaft", "op":"cylinder", "origin":[-21,-8,-1],
                       "radius":1.9, "height":11}]}
-check = {"schema":"os-mech/audit/1", "units":"mm", "requirements":example("mount"),
+check = {"schema":"os-mech/audit/1", "units":"mm", "requirements":example("mount.json"),
          "regions":[{"id":"fastener", "kind":"keep_empty", "region":screw, "minimum_mm":0.05}],
          "required":["interfaces","keepouts"]}
-assert audit(example("bracket"), check)["status"] == "pass"
+assert audit(example("bracket.json"), check)["status"] == "pass"
 ```
 
 ## Topology and section samples

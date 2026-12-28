@@ -243,11 +243,10 @@ at the documented rest pose. The object can produce a [static STEP](assembly-ste
 at any valid pose.
 
 ```python
-from pathlib import Path
-from os_mech import Assembly, loads
+from os_mech import Assembly, example
 
-scene = Assembly(loads(Path("examples/barrel.json").read_text(encoding="utf-8")))
-criteria = loads(Path("examples/insertion.json").read_text(encoding="utf-8"))
+scene = Assembly(example("barrel.json"))
+criteria = example("insertion.json")
 report = scene.report(criteria, positions={"ring": 8})
 print(report["dof"], report["bom"])
 for check in report["checks"]:

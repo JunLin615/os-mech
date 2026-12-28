@@ -8,10 +8,9 @@ precision settings and versions. The default capacity is 1,024 features. Zero me
 build from scratch. Cache capacity counts entries, not process memory.
 
 ```python
-from pathlib import Path
-from os_mech import DesignSession, evaluate, evaluate_series, loads
+from os_mech import DesignSession, evaluate, evaluate_series, example
 
-barrel = loads(Path("examples/barrel.json").read_text(encoding="utf8"))
+barrel = example("barrel.json")
 rules = {"schema":"os-mech/audit/1","units":"mm","minimum_mm":0.25}
 session = DesignSession(32)
 ok, first = session.evaluate(barrel, rules)
