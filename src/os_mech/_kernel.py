@@ -25,6 +25,7 @@ from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_SOLID
 from OCP.TopoDS import TopoDS_Iterator, TopoDS_Shape
 
+from . import advanced
 from . import solids as composition
 from .errors import KernelError
 
@@ -106,6 +107,10 @@ def _sweep(feature: dict) -> TopoDS_Shape:
 
 def _feature(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
     op = feature["op"]
+    if op in advanced.OPERATIONS:
+        from ._advanced import make
+
+        return make(feature, shapes)
     if op == "brep":
         from ._exchange import make_brep
 
@@ -145,9 +150,14 @@ def _evaluate(feature: dict, shapes: dict[str, TopoDS_Shape]) -> TopoDS_Shape:
         solids = list(_solids(shape))
         if len(solids) != 1:
             raise KernelError("solid_count", f"Expected one solid, got {len(solids)}")
-        if feature["op"] in ("loft", "sweep", "shell", "fillet", "chamfer") or isinstance(
-            feature.get("profile"), dict
-        ):
+        if feature["op"] in (
+            *advanced.OPERATIONS,
+            "loft",
+            "sweep",
+            "shell",
+            "fillet",
+            "chamfer",
+        ) or isinstance(feature.get("profile"), dict):
             # Topological validity alone can miss swept sections folding over the bend centre.
             if not BRepAlgoAPI_Check(solids[0], True, True).IsValid():
                 raise KernelError("invalid_geometry", "Solid failed the Boolean suitability check")

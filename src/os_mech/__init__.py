@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from .advanced import curve_point, flat_pattern, helix_point, surface_point
 from .assembly import Assembly
 from .audit import audit
 from .batch import evaluate_batch
@@ -22,6 +23,7 @@ from .revisions import Revision, compare, revision
 from .sections import material_intervals, section
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
+from .tolerances import tolerance_report
 from .workspace import merge_designs, propose, rollback, workspace
 
 if TYPE_CHECKING:
@@ -59,10 +61,13 @@ __all__ = [
     "compare",
     "compare_cad",
     "compile_project",
+    "curve_point",
     "edit_bore",
     "evaluate",
     "evaluate_batch",
     "explain",
+    "flat_pattern",
+    "helix_point",
     "import_cad",
     "instantiate",
     "loads",
@@ -80,6 +85,8 @@ __all__ = [
     "section",
     "solve_linkage",
     "solve_sketch",
+    "surface_point",
+    "tolerance_report",
     "trace_linkage",
     "workspace",
 ]

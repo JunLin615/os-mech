@@ -4,7 +4,7 @@ import json
 import math
 from itertools import pairwise
 
-from . import solids
+from . import _advanced_fields, solids
 
 BASE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "box": ("origin", "size"),
@@ -22,7 +22,12 @@ BASE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "chamfer": ("source", "edges", "distance"),
 }
 
-OPERATIONS = {**BASE_OPERATIONS, **solids.OPERATIONS, "brep": ("data", "sha256")}
+OPERATIONS = {
+    **BASE_OPERATIONS,
+    **solids.OPERATIONS,
+    **_advanced_fields.OPERATIONS,
+    "brep": ("data", "sha256"),
+}
 
 
 class ModelError(ValueError):
@@ -190,7 +195,9 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
     op = _required(obj, "op", path)
     if type(op) is not str or op not in OPERATIONS:
         raise ModelError("unsupported_op", f"{path}.op", "Unsupported feature operation")
-    _fields(obj, path, ("id", "op", *OPERATIONS[op]), ("frame",))
+    _fields(
+        obj, path, ("id", "op", *OPERATIONS[op]), ("frame", *_advanced_fields.OPTIONAL.get(op, ()))
+    )
     node = {"id": name, "op": op}
     if "frame" in obj:
         node["frame"] = _placement(obj["frame"], f"{path}.frame", params, frames)
@@ -200,6 +207,10 @@ def _feature(raw: object, path: str, params: dict, seen: set[str], frames: dict)
         return {**node, **resolve_brep(obj, path, params)}
     if op in solids.OPERATIONS:
         return {**node, **solids.resolve_feature(obj, path, params, seen, frames)}
+    if op in _advanced_fields.OPERATIONS:
+        from . import advanced
+
+        return {**node, **advanced.resolve_feature(obj, path, params, seen)}
     if op in ("loft", "sweep"):
         from .profiles import resolve_feature
 

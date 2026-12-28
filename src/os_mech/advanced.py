@@ -4,6 +4,7 @@ import math
 from itertools import pairwise
 
 from . import interfaces, model, profiles
+from ._advanced_fields import OPERATIONS, OPTIONAL
 from .advanced_sheet import flat_pattern, resolve_sheet
 from .advanced_splines import (
     curve_point,
@@ -23,28 +24,6 @@ __all__ = [
     "helix_point",
     "flat_pattern",
 ]
-
-OPERATIONS = {
-    "spline_extrude": ("curves", "z", "height"),
-    "spline_sweep": ("path", "radius"),
-    "surface_thicken": ("surface", "thickness"),
-    "sew": ("patches",),
-    "guided_loft": ("rails",),
-    "helix": ("radius", "wire_radius", "pitch", "turns"),
-    "thread": ("profile", "pitch", "turns"),
-    "draft": ("source", "faces", "neutral", "angle_deg"),
-    "offset": ("source", "distance"),
-    "deform": ("source", "face", "center", "x", "size", "height"),
-    "sheet_metal": ("width", "thickness", "lengths", "bends", "k_factor"),
-}
-
-OPTIONAL = {
-    "surface_thicken": ("trim",),
-    "helix": ("hand",),
-    "thread": ("hand",),
-    "offset": ("join",),
-    "sheet_metal": ("state", "holes"),
-}
 
 
 def _choice(value, path, choices):
