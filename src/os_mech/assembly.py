@@ -22,6 +22,26 @@ class Assembly(Mechanism):
             **evaluate(self, requirements, pose),
         }
 
+    def check_paths(self, packet, roles, *, positions=None, accelerate=True) -> dict:
+        """Check a finite path manifest against explicitly tagged obstacles at one pose."""
+        from .probes import check_paths
+
+        return check_paths(self, packet, roles, positions=positions, accelerate=accelerate)
+
+    def probe_segments(self, segments, *, instances=None, positions=None, accelerate=True) -> dict:
+        """Measure material intervals on named world-space segments."""
+        from .probes import probe_segments
+
+        return probe_segments(
+            self, segments, instances=instances, positions=positions, accelerate=accelerate
+        )
+
+    def check_group_motion(self, request, *, positions=None) -> dict:
+        """Check rigid insertion or removal of a declared set of occurrences."""
+        from .planning import check_group_motion
+
+        return check_group_motion(self, request, positions=positions)
+
     def step_bytes(self, *, positions: dict | None = None) -> bytes:
         """Export the specified static pose. Preserve the input document for joint definitions."""
         from ._assembly_step import assembly_step_bytes

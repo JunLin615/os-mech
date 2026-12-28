@@ -95,6 +95,8 @@ def _operations():
         body_assembly,
         catalog,
         change_impact,
+        check_group_motion,
+        check_paths,
         check_tool,
         compare_cad,
         compile_project,
@@ -109,6 +111,7 @@ def _operations():
         merge_designs,
         optimize,
         plan_assembly,
+        probe_segments,
         propose,
         recognize,
         repair,
@@ -129,6 +132,8 @@ def _operations():
         "session": [evaluate_series],
         "parameters": [_resolve_parameters],
         "audit": [audit, check_tool, plan_assembly],
+        "group-motion": [check_group_motion],
+        "probes": [check_paths, probe_segments],
         "workspace": [workspace, propose, merge_designs, rollback, change_impact],
         "references": [catalog, resolve_reference],
         "exchange": [recognize, edit_bore, compare_cad],
@@ -253,6 +258,11 @@ def verdict(value):
         return "ok"
     if value.get("schema") == "os-mech/cad-comparison/1" and status in ("changed", "unchanged"):
         return "ok"
+    if value.get("schema") in ("os-mech/path-report/1", "os-mech/probe-report/1"):
+        if status == "blocked":
+            return "fail"
+        if status == "clear":
+            return "pass"
     if status == "deleted":
         return "fail"
     return status if status in ("pass", "fail", "unknown", "error") else "unknown"

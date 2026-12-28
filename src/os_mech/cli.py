@@ -91,6 +91,22 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     assembly = actions.add_parser(
         "assembly", help="Place an assembly and check motion", allow_abbrev=False
     )
+    for name, help_text in (
+        ("paths", "Check finite paths against designated obstacles"),
+        ("probes", "Measure world segments on selected occurrences"),
+        ("group-motion", "Check insertion or removal of a rigid group"),
+    ):
+        query = actions.add_parser(name, help=help_text, allow_abbrev=False)
+        query.add_argument("design", help="Assembly JSON file, or - for stdin")
+        query.add_argument("request", help="Query JSON file, or - for stdin")
+        query.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
+        query.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
+        if name != "group-motion":
+            query.add_argument("--no-accelerate", action="store_true")
+        if name == "probes":
+            query.add_argument("--instance", action="append", help="Select a target by ID")
+        if name == "paths":
+            query.add_argument("--roles", action=_Once, required=True, help="Instance role map")
     batch = actions.add_parser("batch", help="Evaluate parameter candidates", allow_abbrev=False)
     batch.add_argument(
         "--out",
@@ -326,6 +342,21 @@ def _batch(args, design, requirements) -> dict:
     }
 
 
+def _assembly_query(args, design):
+    from . import check_group_motion, check_paths, probe_segments
+
+    request = _read(args.request)
+    pose = _overrides(args.position, "--position")
+    if args.action == "group-motion":
+        return check_group_motion(design, request, positions=pose)
+    options = {"positions": pose, "accelerate": not args.no_accelerate}
+    if args.action == "paths":
+        return check_paths(design, request, _read(args.roles), **options)
+    if set(request) != {"segments"}:
+        raise _UsageError("Expected a JSON object containing only 'segments'")
+    return probe_segments(design, request["segments"], instances=args.instance, **options)
+
+
 def _run(argv: list[str] | None) -> dict:
     args = _parse(argv)
     if args.action == "capabilities":
@@ -345,7 +376,16 @@ def _run(argv: list[str] | None) -> dict:
     if args.action == "import":
         return _transfer(args)
     req_path, after_path = getattr(args, "requirements", None), getattr(args, "after", None)
-    inputs = ("design", "requirements", "after", "plane", "candidates", "packet")
+    inputs = (
+        "design",
+        "requirements",
+        "after",
+        "plane",
+        "candidates",
+        "packet",
+        "request",
+        "roles",
+    )
     if sum(getattr(args, k, None) == "-" for k in inputs) > 1:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
@@ -360,6 +400,8 @@ def _run(argv: list[str] | None) -> dict:
         return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
         return _observation(args, design)
+    if args.action in ("paths", "probes", "group-motion"):
+        return _save(args, _assembly_query(args, design))
     if args.action == "assembly":
         from .assembly import Assembly
 

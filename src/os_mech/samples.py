@@ -19,11 +19,16 @@ DOCUMENTS = (
     "double_gauss/double_gauss_rays.json",
     "grasp.json",
     "gripper.json",
+    "group-motion/assembly.json",
+    "group-motion/request.json",
     "housing.json",
     "insertion.json",
     "lid.json",
     "mount.json",
     "plate.json",
+    "probes/paths.json",
+    "probes/roles.json",
+    "probes/segments.json",
     "repair.json",
     "rules/production.json",
     "rules/prototype.json",
@@ -137,6 +142,19 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "check_paths":
+        return dict(
+            assembly=_document("barrel.json"),
+            packet=_document("probes/paths.json"),
+            roles=_document("probes/roles.json"),
+        )
+    if op == "probe_segments":
+        return dict(assembly=_document("barrel.json"), **_document("probes/segments.json"))
+    if op == "check_group_motion":
+        return dict(
+            subject=_document("group-motion/assembly.json"),
+            request=_document("group-motion/request.json"),
+        )
     if op == "compile_project":
         sketch = _sketch()
         sketch["constraints"][3]["value"] = {"$": "length"}

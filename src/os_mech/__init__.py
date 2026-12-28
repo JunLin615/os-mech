@@ -18,7 +18,8 @@ from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
 from .optimization import optimize
 from .parameters import resolve_parameters
-from .planning import check_tool, plan_assembly
+from .planning import check_group_motion, check_tool, plan_assembly
+from .probes import check_paths, probe_segments
 from .project import compile_project, evaluate, explain, instantiate
 from .recipes import describe_feature
 from .references import catalog, resolve_reference
@@ -66,6 +67,8 @@ __all__ = [
     "capabilities",
     "catalog",
     "change_impact",
+    "check_group_motion",
+    "check_paths",
     "check_tool",
     "compare",
     "compare_cad",
@@ -93,6 +96,7 @@ __all__ = [
     "optimize",
     "pick",
     "plan_assembly",
+    "probe_segments",
     "propose",
     "recognize",
     "repair",
