@@ -173,6 +173,10 @@ def _operation(op):
 
 def describe_task(op):
     """Report the input contract and a request skeleton."""
+    if model._name(op, "op") in model.OPERATIONS:
+        from .recipes import describe_feature
+
+        return describe_feature(op)
     fn, topic = _operation(op)
     info = task_index()[op]
     return {

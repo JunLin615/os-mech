@@ -49,9 +49,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("capabilities", help="List operations, units and versions")
-    actions.add_parser("describe", help="Show one task and its argument template").add_argument(
-        "op"
-    )
+    actions.add_parser("describe", help="Show a task or a feature recipe").add_argument("op")
     actions.add_parser("guide", help="Read a bundled guide").add_argument("topic")
     transfer = actions.add_parser(
         "import", help="Import STEP or BREP as an editable document", allow_abbrev=False

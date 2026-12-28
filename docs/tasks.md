@@ -1,7 +1,9 @@
 # Agent tasks
 
 Start with `os-mech capabilities`. It lists feature operations, optional fields, task
-names, arguments and bundled guides. `os-mech describe evaluate` returns a template.
+names, arguments and bundled guides. `os-mech describe evaluate` returns a task template.
+`os-mech describe cylinder` returns feature fields, limits and a runnable example design.
+The `brep` operation instead gives import instructions for an actual file.
 `os-mech guide project` reads an installed guide as JSON, including worked examples.
 Guides are available offline. Begin with `protocol` for primitive parts, `project` for
 cross-part parameterization, `audit` for acceptance and `workspace` for collaboration.
