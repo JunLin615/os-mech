@@ -291,3 +291,54 @@ def test_nonfinite_motion_does_not_produce_a_usable_certificate():
     with pytest.raises(KernelError) as caught:
         mechanism.motion_bound("slide", {"slide": -1e308}, {"slide": 1e308})
     assert caught.value.code == "motion_bound_failed"
+
+
+def test_small_slide_survives_cancellation_in_the_same_or_a_later_frame():
+    from os_mech import Assembly
+
+    huge = 1.25 * 2**53
+    offset = Frame((-huge, 0, 0)).to_dict()
+    assembly = Assembly(
+        _assembly(
+            {"id": "root", "frame": Frame((huge, 0, 0)).to_dict()},
+            {"id": "a", "parent": "root", "frame": offset, "joint": _slide()},
+            {"id": "b", "parent": "root", "joint": _slide()},
+            {"id": "tip", "parent": "b", "frame": offset},
+            {"id": "stop", "frame": Frame((2.5, 0, 0)).to_dict()},
+        )
+    )
+    frames = assembly.frames({"a": 0.9, "b": 0.9})
+    assert frames["a"].origin == frames["tip"].origin == (0.9, 0, 0)
+    check = {
+        "id": "stroke",
+        "kind": "path",
+        "left": "a",
+        "right": "stop",
+        "start": {"a": 0},
+        "end": {"a": 0.9},
+        "segments": 4,
+        "minimum_mm": 0,
+    }
+    req = {"schema": "os-mech/assembly-requirements/1", "units": "mm", "checks": [check]}
+    result = assembly.report(req)["checks"][0]
+    assert result["status"] == "fail"
+    assert result["samples"][-1]["interference_mm3"] == pytest.approx(0.4 * 2 * 2)
+
+
+def test_pivot_stays_fixed_when_large_offsets_cancel():
+    huge = 1.25 * 2**53
+    scene = Mechanism(
+        _assembly(
+            {"id": "root", "frame": Frame((-huge, 0, 0)).to_dict()},
+            {
+                "id": "rotor",
+                "parent": "root",
+                "frame": Frame((huge, 0, 0)).to_dict(),
+                "joint": _hinge(pivot=[huge, 0, 0]),
+            },
+        )
+    )
+    for angle in (140, 140.5, 141):
+        assert scene.frames({"rotor": angle})["rotor"].origin == (0, 0, 0)
+    # No sub-millimetre path certificate at this coordinate resolution.
+    assert scene.motion_bound("rotor", {"rotor": 140}, {"rotor": 141}) > 1

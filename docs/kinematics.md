@@ -111,6 +111,14 @@ descendant motion before processing the next joint. Summing the contributions
 is conservative by the triangle inequality and invariance of distance under
 rigid transforms.
 
+World placement adds joint travel and frame offsets separately, carries the
+rounding residual to children and rotates pivot-relative offsets. Moving
+intervals also reserve a numerical allowance based on floating-point spacing
+at the chain's full extent and angle magnitudes. Very large cancelling
+offsets can therefore leave a path unresolved even with passing samples.
+This guard is heuristic. Keep coordinates near the mechanism and joint
+angles near the working range for reliable measurements.
+
 The bound supports [path checks](motion.md) for nominal geometry. It can
 overestimate the motion, especially when several joints move together.
 A pose summary alone makes no claim about interference or path clearance.

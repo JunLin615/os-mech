@@ -110,6 +110,34 @@ def _motion(joint: dict, value: float) -> Frame:
     return Frame(shift, turn.x, turn.z)
 
 
+def _compose(
+    parent: Frame, residual: tuple, local: Frame, joint: dict | None, value: float
+) -> tuple[Frame, tuple]:
+    """Keep joint travel separate from large cancelling placement offsets."""
+    x, z = local.x, local.z
+    offsets = [local.origin]
+    if joint and joint["type"] == "prismatic":
+        offsets.append(tuple(c * value for c in joint["axis"]))
+    elif joint:
+        pivot = joint["pivot"]
+        turn = Frame.axis_angle(joint["axis"], value)
+        delta = tuple(c - p for c, p in zip(local.origin, pivot, strict=True))
+        offsets = [pivot, turn.direction(delta)]
+        x, z = turn.direction(x), turn.direction(z)
+
+    # Carry the low part down the chain. A grandchild can cancel an offset
+    # that is still too large to show its parent's motion in one float.
+    origin, tail = [], []
+    for i, row in enumerate(zip(parent.x, parent.y, parent.z, strict=True)):
+        terms = [parent.origin[i], residual[i]]
+        for offset in offsets:
+            terms.extend(c * v for c, v in zip(row, offset, strict=True))
+        total = math.fsum(terms)
+        origin.append(total)
+        tail.append(math.fsum([*terms, -total]))
+    return Frame(tuple(origin), parent.direction(x), parent.direction(z)), tuple(tail)
+
+
 class Mechanism:
     """A fixed assembly definition. Each query starts from its declared joint values."""
 
@@ -166,13 +194,22 @@ class Mechanism:
         return result
 
     def _world(self, pose: dict) -> dict[str, Frame]:
-        world = {}
+        world, residuals = {}, {}
+        identity = Frame.identity()
         for name in self._order:
-            frame = self._local[name]
-            if name in self._joints:
-                frame = _motion(self._joints[name], pose[name]).compose(frame)
             parent = self._nodes[name].get("parent")
-            world[name] = world[parent].compose(frame) if parent is not None else frame
+            try:
+                world[name], residuals[name] = _compose(
+                    world.get(parent, identity),
+                    residuals.get(parent, identity.origin),
+                    self._local[name],
+                    self._joints.get(name),
+                    pose.get(name, 0.0),
+                )
+            except (ArithmeticError, model.ModelError) as exc:
+                raise KernelError(
+                    "placement_failed", f"Unrepresentable frame for {name!r}"
+                ) from exc
         return world
 
     def frames(self, positions: dict | None = None) -> dict[str, Frame]:
@@ -237,10 +274,25 @@ class Mechanism:
         if not travel:
             return 0.0
         try:
+            center, radius = self._ball(node["part"])
+            # Leave resolution headroom for both transformed endpoints.
+            # Include intermediate offsets even when the final origin is small.
+            extent = max(1.0, math.hypot(*center) + radius)
+            angle_noise = 0.0
+            for n in chain:
+                extent += math.hypot(*self._local[n].origin)
+                if n in self._joints:
+                    size = max(abs(a[n]), abs(b[n]))
+                    if self._joints[n]["type"] == "prismatic":
+                        extent += size
+                    else:
+                        extent += 2 * math.hypot(*self._joints[n]["pivot"])
+                        if n in travel:
+                            angle_noise += math.radians(math.ulp(size))
+            padding = 16 * (len(chain) * math.ulp(extent) + angle_noise * extent)
             if all(self._joints[n]["type"] == "prismatic" for n in travel):
                 distance = math.fsum(travel.values())
             else:
-                center, radius = self._ball(node["part"])
                 distance = 0.0
                 for name in chain:
                     center = self._local[name].point(center)
@@ -260,6 +312,7 @@ class Mechanism:
                         distance += (radial + radius) * min(arc, 2.0)
                         radius += radial * min(arc / 2, 2.0)
                     center = _motion(joint, a[name] / 2 + b[name] / 2).point(center)
+            distance += padding
         except (ArithmeticError, model.ModelError) as exc:
             raise KernelError("motion_bound_failed", "Unrepresentable motion bound") from exc
         if not math.isfinite(distance):
