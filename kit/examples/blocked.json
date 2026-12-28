@@ -1,0 +1,31 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "machining_access",
+  "args": {
+    "stock": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {"id": "blank", "op": "box", "origin": [-24, -17, -12], "size": [48, 34, 12]}
+      ],
+      "result": "blank"
+    },
+    "cutter_mm": 6,
+    "depth_mm": 8,
+    "flute_mm": 12,
+    "holder_mm": 20,
+    "holder_height_mm": 12,
+    "travel_mm": 24,
+    "fixtures": {
+      "side_clamp": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [
+          {"id": "clamp", "op": "box", "origin": [8, -2, 18], "size": [8, 4, 5]}
+        ],
+        "result": "clamp"
+      }
+    }
+  }
+}
