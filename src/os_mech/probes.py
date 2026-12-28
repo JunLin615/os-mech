@@ -13,7 +13,6 @@ from ._probe_intervals import MIN_SPAN, measure
 from .assembly import Assembly
 from .errors import KernelError
 from .frames import Frame, _dot, _triple
-from .isolation import _check_json
 
 _STATES = ("blocked", "unknown", "clear")
 
@@ -63,10 +62,7 @@ def _packet(packet) -> tuple[list[_Path], Frame]:
         ("metadata",),
     )
     model._name(doc["source"], "packet.source")
-    try:
-        _check_json(model._object(doc.get("metadata", {}), "packet.metadata"), "packet.metadata")
-    except RecursionError as exc:
-        raise model.ModelError("invalid_json", "packet.metadata", "Expected finite JSON") from exc
+    model._object(doc.get("metadata", {}), "packet.metadata")
     try:
         frame = Frame.from_dict(doc["frame"])
     except model.ModelError as exc:
@@ -253,6 +249,7 @@ def check_paths(
     accelerate: bool = True,
 ) -> dict:
     """Check a polyline-set/1 packet against all explicitly designated obstacles."""
+    packet = model.normalize_numbers(packet, "packet")
     paths, frame = _packet(packet)
     scene = _assembly(assembly, accelerate)
     roles = model._object(roles, "roles")
@@ -292,6 +289,7 @@ def probe_segments(
 ) -> dict:
     """Probe named world-space segments against all or selected occurrences."""
     frame = Frame.identity()
+    segments = model.normalize_numbers(segments, "segments")
     paths = {}
     for i, row in enumerate(model._array(segments, "segments")):
         path = f"segments[{i}]"

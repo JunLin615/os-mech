@@ -19,6 +19,7 @@ def _nonnegative(value, path):
 
 
 def _approach(raw, path):
+    raw = model._scalar(raw, path)
     if type(raw) in (list, tuple):
         raw = {"offset": raw}
     item = model._object(raw, path)
