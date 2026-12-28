@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from .advanced import curve_point, flat_pattern, helix_point, surface_point
 from .assembly import Assembly
 from .audit import audit
+from .axial import axial_profile
 from .batch import evaluate_batch
 from .cache import FeatureCache
 from .diagnosis import diagnose, sensitivity
@@ -61,6 +62,7 @@ __all__ = [
     "WorkerError",
     "array_frames",
     "audit",
+    "axial_profile",
     "body_assembly",
     "build",
     "build_bodies",

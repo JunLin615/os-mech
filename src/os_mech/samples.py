@@ -11,6 +11,7 @@ from .tasks import TASK, WORKFLOW
 
 DOCUMENTS = (
     "agent-workflow.json",
+    "axial-profile.json",
     "barrel.json",
     "beam.json",
     "bend.json",
@@ -142,6 +143,8 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "axial_profile":
+        return dict(document=_document("axial-profile.json"))
     if op == "check_paths":
         return dict(
             assembly=_document("barrel.json"),

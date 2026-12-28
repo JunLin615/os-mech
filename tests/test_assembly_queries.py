@@ -44,6 +44,14 @@ def test_replay_across_surfaces(operation, command, files, capsys):
     assert invoke(capsys, 0, command, *paths) == result
 
 
+def test_axial_measurement_task_is_replayable(capsys):
+    task = example("axial_profile")
+    profile = invoke(capsys, 0, "axial-profile", DATA / "axial-profile.json")
+    assert run_task(task) == isolated_task(task) == profile
+    assert profile["fit"]["center_thickness_mm"] == pytest.approx(20)
+    invoke(capsys, 2, "axial-profile", DATA / "axial-profile.json", "--radius-mm", -1)
+
+
 def test_world_probe_selects_only_requested_instances(capsys):
     cmd = ("probes", DATA / "barrel.json", DATA / "probes/segments.json", "--position", "ring=4")
     blocked = invoke(capsys, 1, *cmd, "--instance", "ring", "--no-accelerate")

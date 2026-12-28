@@ -54,6 +54,13 @@ def _probe(document, start, end, *, overrides=None):
     return material_intervals(_part(document, overrides), start, end)
 
 
+def _axial_profile(document, *, overrides=None, radius_mm=None):
+    """Compare a central local Z measurement with independent off-axis sphere or plane fits."""
+    from .axial import axial_profile
+
+    return axial_profile(_part(document, overrides), radius_mm=radius_mm)
+
+
 def _observe(document, *, overrides=None, positions=None, deflection_mm=0.05, angle_deg=15.0):
     """Produce a renderer-independent mesh packet for a single pose."""
     from .observation import observe
@@ -144,6 +151,7 @@ def _operations():
         "tolerances": [tolerance_report, robustness],
         "repair": [diagnose, sensitivity, repair, optimize],
         "sections": [_probe, _section],
+        "axial-profile": [_axial_profile],
         "observation": [_observe, _pick],
         "interfaces": [_inspect],
     }

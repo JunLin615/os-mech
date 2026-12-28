@@ -1,0 +1,6 @@
+{
+  "schema": "os-mech/design/1",
+  "units": "mm",
+  "features": [{"id": "glass", "op": "sphere", "center": [0, 0, 0], "radius": 10}],
+  "result": "glass"
+}

@@ -152,6 +152,11 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     plane.add_argument("--plane", action=_Once, help="Plane frame JSON file, or - for stdin")
     section.add_argument("--deflection-mm", action=_Once, type=float)
     probe = actions.add_parser("probe", help="Trace material along a line", allow_abbrev=False)
+    axial = actions.add_parser(
+        "axial-profile", help="Cross-check a local Z probe with off-axis chords", allow_abbrev=False
+    )
+    axial.add_argument("--radius-mm", type=float, action=_Once)
+    axial.add_argument("--out", type=Path, action=_Once, help="Write a new JSON file")
     for option in ("--start", "--end"):
         probe.add_argument(
             option, nargs=3, action=_Once, required=True, type=float, metavar=("X", "Y", "Z")
@@ -163,6 +168,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         assembly,
         section,
         probe,
+        axial,
         batch,
         observe,
         pick,
@@ -181,6 +187,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
         diff,
         section,
         probe,
+        axial,
         observe,
         pick,
         audit,
@@ -469,6 +476,10 @@ def _run(argv: list[str] | None) -> dict:
         from .sections import material_intervals
 
         return material_intervals(part, args.start, args.end)
+    if args.action == "axial-profile":
+        from .axial import axial_profile
+
+        return _save(args, axial_profile(part, radius_mm=args.radius_mm))
     raise _UsageError("Unknown action")
 
 

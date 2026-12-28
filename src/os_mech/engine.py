@@ -61,6 +61,7 @@ def capabilities() -> dict:
         "profiles": ["polygon", "line", "arc"],
         "section": "os-mech/section/1",
         "probe": "os-mech/material-intervals/1",
+        "axial_profile": "os-mech/axial-profile/1",
         "paths": {
             "input": "os-mech/polyline-set/1",
             "report": "os-mech/path-report/1",
@@ -76,6 +77,7 @@ def capabilities() -> dict:
             "diff",
             "section",
             "probe",
+            "axial-profile",
             "probes",
             "paths",
             "group-motion",
