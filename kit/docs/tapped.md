@@ -95,13 +95,25 @@ unresolved. Review the actual geometry before choosing another radius.
   at most 0.001 mm, to avoid tangency. The blind passage stops this far
   short of the measured floor.
 
-Window intersections and limits use exact fractions of the round-trip decimal
-values. Read `effective_mm` directly, since subtracting two rounded output
-stations can change the last digits of a short overlap. A minimum larger than
-either declared usable length always fails. The axial probe and local bounds
-cross-check the tip and flat floor. A common rigid pose cancels before measuring
-the local lands. An oblique projection too near a limit or a positive overlap
-below station resolution stays unknown.
+For an axis-aligned measurement, the check converts inspected bounds, frame
+origins and limits to exact fractions of their round-trip decimal values
+before subtracting them. For example, with a local head plane at 100 mm,
+a flat floor at 87.8 mm gives a depth of 12.2 mm. A 12 mm screw meets a
+0.2 mm clearance requirement exactly. The next larger representable minimum
+fails. The axial probe independently checks the tip and floor against the
+installed geometry.
+
+Window intersections retain that precision until the comparison is complete.
+Read `effective_mm` and `margin_mm` directly. The displayed endpoints can round
+to the same values for different margins. A minimum larger than either
+declared usable length always fails.
+
+A common rigid pose cancels before measuring the local lands. Other placements
+must preserve the axial coordinate at each step to give a direct measurement.
+Two oblique placements can yield an axis-aligned direction while their relative
+translation still requires a projection. Check `projection_error_mm` on
+`bottom` and `engagement`. A limit within the projection uncertainty or a
+positive overlap below station resolution stays unknown.
 
 ## Tool path and reference shape
 
