@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from copy import copy
 
 from . import engine, model
 from .frames import _triple
@@ -68,17 +67,16 @@ def _interior(binding, stations):
 
 
 def _select_trims(stage, seat, evidence):
-    """Narrow an ambiguous plane only for this seat, never for a later pair."""
+    """Narrow ambiguous planes independently in each occurrence's own frame."""
     from ._swept_faces import interior
 
-    queries = {}
+    selected = {}
     for role in ("moving", "fixed"):
         end = seat[role]
         status, _ = _bind(stage.scene, stage.frames, end, role, stage.queries)
         name, datum = end["instance"], end["datum"]
         key = stage.scene._nodes[name]["part"]
         original = stage.queries[key]
-        local = queries.setdefault(key, copy(original))
         if status != "ambiguous" or "interior_point_mm" in original._datums[datum]:
             continue
         _, candidates = original._binding(datum)
@@ -93,8 +91,8 @@ def _select_trims(stage, seat, evidence):
             "interior_matches": len(matches),
         }
         if len(matches) == 1:
-            local._matches = {**local._matches, datum: matches}
-    return queries
+            selected[name, datum] = matches[0]
+    return selected
 
 
 def _world_box(face, frame):
@@ -278,11 +276,9 @@ def verify_seat(stage, seat, result):
     }
     # Explicit assignments must resolve without the single-seat trim fallback.
     grouped = any("station_datums" in seat[role] for role in ("fixed", "moving"))
-    queries = (
-        _select_trims(stage, seat, evidence) if stage.straight and not grouped else stage.queries
-    )
+    selected = _select_trims(stage, seat, evidence) if stage.straight and not grouped else None
     mate = evidence["mate"] = check_mate(
-        stage.scene, stage.pose, stage.frames, rule, "seat", queries
+        stage.scene, stage.pose, stage.frames, rule, "seat", stage.queries, selected=selected
     )
     if mate["status"] != "pass":
         return finish(mate["status"], "seat_mate")
@@ -310,7 +306,9 @@ def verify_seat(stage, seat, result):
             assignments.setdefault(label, []).append(i)
         for label, indices in assignments.items():
             single = {"instance": end["instance"], "datum": label}
-            _, bound = _bind(stage.scene, stage.frames, single, role, queries)
+            _, bound = _bind(
+                stage.scene, stage.frames, single, role, stage.queries, selected=selected
+            )
             bindings[role][label] = bound
             land = row
             if "station_datums" in end:
@@ -332,7 +330,7 @@ def verify_seat(stage, seat, result):
                     return finish("unknown", "support_not_established")
                 if grouped:
                     key = stage.scene._nodes[end["instance"]]["part"]
-                    anchor = queries[key]._datums[label]["point"]
+                    anchor = stage.queries[key]._datums[label]["point"]
                     land["datum_coordinate_mm"] = stage.frames[end["instance"]].point(anchor)[axis]
                     if land["datum_coordinate_mm"] != row["support_mm"]:
                         return finish("unknown", "datum_off_plane")

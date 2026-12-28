@@ -17,6 +17,7 @@ from os_mech import (
     build,
     check_group_motion,
     interfaces,
+    isolation,
     model,
 )
 
@@ -122,6 +123,58 @@ def test_no_shoulder_or_partial_angle_tie_break():
     split["datums"]["ear"]["axial_range_mm"] = [0.25, 1.75]
     result = build(split).report()["datums"]["ear"]
     assert result["status"] == "ambiguous" and len(result["candidates"]) >= 2
+
+
+@pytest.mark.parametrize("side", ["inner", "outer"])
+@pytest.mark.parametrize("frame", [Frame.identity(), Frame.axis_angle([1, 3, 2], 41, [1, 4, -7])])
+def test_oblique_end_uses_actual_trim_extremes_in_the_requested_axis(side, frame):
+    # The clipped radius-2 cylinder ends at z = 5 - x, with maximum z = 7.
+    rod = dict(
+        id="rod", op="cylinder", radius=2, origin=[0, 0, 0], height=11, frame=frame.to_dict()
+    )
+    features = [rod]
+    if side == "inner":
+        features += [
+            {**rod, "id": "stock", "radius": 3, "origin": [0, 0, 0.1], "height": 10},
+            dict(id="ring", op="cut", left="stock", right="rod"),
+        ]
+    cutter = box("cutter", [-12, -12, 0], [24, 24, 24])
+    cutter["frame"] = frame.compose(Frame.axis_angle([0, 1, 0], 45, [0, 0, 5])).to_dict()
+    cut = dict(id="end", op="cut", left=features[-1]["id"], right="cutter")
+    selector = dict(type="cylinder", point=frame.origin, axis=frame.z, radius=2, side=side)
+    design = part(
+        *features,
+        cutter,
+        cut,
+        beyond={**selector, "axial_range_mm": [7.05, 7.1]},
+        reverse={**selector, "axis": [-c for c in frame.z], "axial_range_mm": [-7.1, -7.05]},
+        valid={**selector, "axial_range_mm": [6.7, 6.9]},
+    )
+    report = build(design).report(requirement("beyond", selector))
+    datums = report["datums"]
+    assert datums["valid"]["status"] == "resolved"
+    assert datums["beyond"]["status"] == datums["reverse"]["status"] == "not_found"
+    assert datums["beyond"]["trim_measurements"][0]["axial_span_mm"][1] == pytest.approx(7)
+    assert datums["reverse"]["trim_measurements"][0]["axial_span_mm"][0] == pytest.approx(-7)
+    assert report["status"] == "fail"
+    assert _evidence.consistent(
+        report, model.resolve(design), model.resolve_requirements(requirement("beyond", selector))
+    )
+
+
+def test_unconfirmed_axial_extremes_remain_unknown(monkeypatch):
+    from os_mech import _surfaces
+
+    class NoDistance:
+        def IsDone(self):
+            return False
+
+    doc = bracket(Frame.identity())
+    doc["datums"]["ear"]["axial_range_mm"] = [0.2, 1.8]
+    solid = build(doc)
+    monkeypatch.setattr(_surfaces, "BRepExtrema_DistShapeShape", lambda *_: NoDistance())
+    datum = solid.report()["datums"]["ear"]
+    assert datum["status"] == "unknown" and datum["error"]["code"] == "datum_trim_failed"
 
 
 def plane(x=None):
@@ -255,6 +308,63 @@ def test_isolated_worker_and_replayed_trim_decision():
         assert not _evidence.consistent(changed, model.resolve(design), criteria)
 
 
+@pytest.mark.parametrize("surface", ["plane", "cylinder"])
+def test_worker_rejects_stale_trim_evidence_even_with_the_new_selector_and_ids(surface):
+    if surface == "plane":
+        doc, label = rails(), "east"
+        req = requirement(label, plane(), surface_points=[[-3, 0, 2]])
+        doc["datums"][label] = plane(-3)
+        new = plane(3)
+    else:
+        doc, label = bracket(Frame.identity()), "ear"
+        selector = doc["datums"][label]
+        req = requirement(label, selector.copy(), surface_points=[[2, 0, 1]])
+        selector["axial_range_mm"] = [0.25, 1.75]
+        new = {**selector, "point": [0, 0, 8]}
+    cache = FeatureCache()
+    old, _ = cache.evaluate(doc, requirements=req)
+    doc["datums"][label] = new
+    current, stats = cache.evaluate(doc, requirements=req)
+    assert old["status"] == "pass" and current["status"] == "fail"
+    if surface == "cylinder":
+        assert current["checks"][0]["surface_distances_mm"] == pytest.approx([7])
+    request = dict(id=1, design=doc, overrides=None, requirements=req)
+
+    def decode():
+        reply = dict(id=1, report=current, stats=stats)
+        return isolation._decode(json.dumps(reply).encode(), request, 256)
+
+    assert decode()[0]["status"] == "fail"
+    for key in ("checks", "status"):
+        current[key] = old[key]
+    for key in ("candidates", "trim_measurements"):
+        current["datums"][label][key] = old["datums"][label][key]
+    with pytest.raises(isolation.WorkerError, match="Malformed worker result"):
+        decode()
+
+
+@pytest.mark.parametrize("change", ["reversed", "short", "boolean", "distance"])
+def test_worker_checks_each_trim_box_and_plane_distance(change):
+    doc = rails()
+    # A small normal offset is valid when the true projection lies inside.
+    doc["datums"]["east"]["interior_point_mm"][2] += 5e-8
+    report, stats = FeatureCache().evaluate(doc)
+    request = dict(id=1, design=doc, overrides=None, requirements=None)
+    assert isolation._matches_input(report, stats, request)
+    datum = report["datums"]["east"]
+    selected = next(r for r in datum["trim_measurements"] if r["interior"])
+    if change == "distance":
+        selected["plane_distance_mm"] = 0
+    else:
+        for row in (selected, datum["candidates"][0]):
+            row["bounds_mm"]["min"] = {
+                "reversed": [6, -4, 2],
+                "short": [1, -4],
+                "boolean": [True, -4, 2],
+            }[change]
+    assert not isolation._matches_input(report, stats, request)
+
+
 def bridge():
     bar = part(box("bar", [-4, -2, 2], [8, 4, 1]), sole={**plane(), "normal": [0, 0, -1]})
     doc = {
@@ -340,6 +450,104 @@ def test_repeated_stations_on_two_sides_of_one_shared_definition():
     support = result["pairs"][0]["seat"]["support"]
     assert support["moving"]["lands"]["east"]["station_indices"] == [1, 2]
     assert support["fixed"]["lands"]["east"]["interior"] == [True, True]
+
+
+def opposed(shift=0, x_sign=-1):
+    doc, request = bridge()
+    doc["instances"][0].update(
+        part="tray", frame=dict(origin=[shift, 0, 4], x=[x_sign, 0, 0], z=[0, 0, -1])
+    )
+    del doc["parts"]["bar"]
+    doc["parts"]["tray"]["datums"]["rail"] = plane()
+    request["proof"] = "straight"
+    request["seats"][0].update(
+        moving=dict(instance="bar", datum="rail"),
+        fixed=dict(instance="tray", datum="rail"),
+        stations_mm=[[2, 1, 2]],
+    )
+    return doc, request
+
+
+@pytest.mark.parametrize("direction", ["assembly", "removal"])
+def test_straight_seat_selects_the_same_datum_in_each_occurrence_frame(direction):
+    doc, request = opposed()
+    request["direction"] = direction
+    scene = Assembly(doc)
+    report = scene.check_group_motion(request)
+    assert report["status"] == "pass"
+    result = report["pairs"][0]["seat"]
+    for side in ("fixed", "moving"):
+        assert result["trim_selection"][side] == dict(candidate_count=2, interior_matches=1)
+    assert result["mate"]["measurements"][0]["trim_distances_mm"] == [0, 0]
+    assert result["support"]["fixed"]["face"] != result["support"]["moving"]["face"]
+    # The same world station lies on opposite rails in part coordinates.
+    seat = request["seats"][0]
+    seat["moving"]["datum"] = "west"
+    seat["fixed"]["datum"] = "east"
+    explicit = scene.check_group_motion(request)
+    assert explicit["status"] == "pass"
+    assert explicit["pairs"][0]["seat"]["mate"]["measurements"] == result["mate"]["measurements"]
+
+
+@pytest.mark.parametrize(
+    "shift,xs,bindings",
+    [
+        (2, [2], ["resolved", "ambiguous"]),  # moving slot
+        (-2, [0], ["ambiguous", "resolved"]),  # fixed slot
+        (-1, [1], ["ambiguous", "resolved"]),  # only the fixed edge
+        (0, [2, -2], ["ambiguous", "ambiguous"]),  # spans both rails
+    ],
+)
+def test_straight_seat_cannot_borrow_the_other_occurrences_choice(shift, xs, bindings):
+    doc, request = opposed(shift)
+    request["seats"][0]["stations_mm"] = [[x, 1, 2] for x in xs]
+    report = check_group_motion(doc, request)
+    assert report["status"] == "unknown" and report["reason"] == "seat_mate"
+    assert report["pairs"][0]["seat"]["mate"]["binding"] == bindings
+
+
+def test_multiple_interior_matches_on_one_side_prevent_a_pass(monkeypatch):
+    from os_mech import _swept_faces
+
+    doc, request = opposed(x_sign=1)
+    inside = _swept_faces.interior
+
+    def ambiguous_moving(face, inverse, stations):
+        # Inject an inconclusive trim query only on the upside-down occurrence.
+        if inverse.point(stations[0])[1] < 0:
+            return [True] * len(stations)
+        return inside(face, inverse, stations)
+
+    monkeypatch.setattr(_swept_faces, "interior", ambiguous_moving)
+    report = check_group_motion(doc, request)
+    assert report["status"] == "unknown"
+    result = report["pairs"][0]["seat"]
+    assert result["trim_selection"]["moving"]["interior_matches"] == 2
+    assert result["mate"]["binding"] == ["resolved", "ambiguous"]
+
+
+def test_two_simultaneous_seats_can_select_different_rails_on_one_occurrence():
+    doc, request = opposed(x_sign=1)
+    doc["instances"].pop()
+    request.update(fixed=[], seats=[])
+    for name, x in (("left", -6), ("right", 6)):
+        frame = dict(origin=[x, 0, 0], x=[1, 0, 0], z=[0, 0, 1])
+        doc["instances"].append(dict(id=name, part="tray", frame=frame))
+        request["fixed"].append(name)
+        request["seats"].append(
+            dict(
+                id=name,
+                moving=dict(instance="bar", datum="rail"),
+                fixed=dict(instance=name, datum="rail"),
+                stations_mm=[[x / 2, 1, 2]],
+            )
+        )
+    report = check_group_motion(doc, request)
+    assert report["status"] == "pass"
+    left, right = (pair["seat"]["support"] for pair in report["pairs"])
+    assert left["moving"]["face"] != right["moving"]["face"]
+    assert left["moving"]["face"] == right["fixed"]["face"]
+    assert right["moving"]["face"] == left["fixed"]["face"]
 
 
 def test_legacy_straight_single_face_selection_never_overrides_an_explicit_pick():
@@ -429,6 +637,35 @@ def test_one_contact_cannot_mask_a_sub_witness_step_or_misplaced_anchor(defect):
             assert 0 < row["measurements"][0]["signed_gap_mm"] < 1e-10
         else:
             assert result["status"] == "unknown" and result["reason"] == "datum_off_plane"
+
+
+@pytest.mark.parametrize("angle", [30, 45])
+@pytest.mark.parametrize("step", [0, 1e-12, 9e-8])
+def test_coplanarity_is_preserved_in_oblique_part_coordinates(angle, step):
+    doc, request = bridge()
+    frame = Frame.axis_angle([0, 1, 0], angle)
+    tray = doc["parts"]["tray"]
+    tray["features"] = [
+        box("base", [-5, -4, 0], [10, 8, 1]),
+        box("left", [-5, -4, 0.5], [4, 8, 1.5]),
+        box("right", [1, -4, 0.5], [4, 8, 1.5 - step]),
+        dict(id="tray", op="combine", mode="fuse", source="base", tools=["left", "right"]),
+    ]
+    for feature in tray["features"][:3]:
+        feature["frame"] = frame.to_dict()
+    for name, datum in tray["datums"].items():
+        datum["normal"] = frame.z
+        for field in ("point", "interior_point_mm"):
+            if name == "east":
+                datum[field][2] -= step
+            datum[field] = frame.point(datum[field])
+    doc["instances"][1]["frame"] = frame.inverse().to_dict()
+    audit_result = mate(doc, request)
+    if step:
+        assert audit_result["status"] == "fail"
+        assert audit_result["land_checks"][1]["reason"] == "noncoplanar_lands"
+    else:
+        assert audit_result["status"] == "pass"
 
 
 def test_unclassified_pick_cannot_hide_an_independently_observed_miss():

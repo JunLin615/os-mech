@@ -7,20 +7,20 @@ from functools import cached_property
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeVertex
 from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.ElSLib import ElSLib
 from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Plane
-from OCP.gp import gp_Pnt, gp_Pnt2d
+from OCP.gp import gp_Ax3, gp_Dir, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf
 from OCP.TopAbs import TopAbs_FACE, TopAbs_FORWARD, TopAbs_IN, TopAbs_OUT, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
+from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS, TopoDS_Face, TopoDS_Shape
 
 from ._kernel import _occt_errors
 from ._quadrature import face_properties
 from .errors import KernelError
-from .frames import _dot, _unit
 from .interfaces import BIND_MM, matches
 
 
@@ -71,6 +71,41 @@ def _support(face: TopoDS_Face) -> dict:
     }
 
 
+def _axial_span(native, selector, world_box):
+    """Bound the actual trim along the requested axis and witness both extremes."""
+    # A cylinder's UV rectangle can substantially overrun an oblique end cut.
+    # Move the native trim into the selector frame before taking tight bounds.
+    origin = selector["point"]
+    transform = gp_Trsf()
+    transform.SetTransformation(gp_Ax3(gp_Pnt(*origin), gp_Dir(*selector["axis"])))
+    face = native.Moved(TopLoc_Location(transform))
+    box = bounds(face)
+    low, high = box["min"], box["max"]
+    scale = (*origin, *world_box["min"], *world_box["max"], *low, *high)
+    if 64 * max(map(math.ulp, scale)) > BIND_MM:
+        raise KernelError("datum_precision", "Cannot distinguish axial trim limits")
+
+    # A box only encloses the trim. Confirm each end with a closest point
+    # on the face from a parallel probe plane one millimetre beyond the box.
+    span = []
+    for limit, sign in ((low[2], -1), (high[2], 1)):
+        axes = gp_Ax3(gp_Pnt(0, 0, limit + sign), gp_Dir(0, 0, 1), gp_Dir(1, 0, 0))
+        probe = BRepBuilderAPI_MakeFace(
+            gp_Pln(axes), low[0] - 1, high[0] + 1, low[1] - 1, high[1] + 1
+        )
+        query = BRepExtrema_DistShapeShape(face, probe.Face())
+        if not query.IsDone() or not query.NbSolution() or query.InnerSolution():
+            raise KernelError("datum_trim_failed", "Cannot witness axial trim limit")
+        end = query.PointOnShape1(1).Z()
+        _finite(end, query.Value())
+        if abs(end - limit) > BIND_MM or abs(query.Value() - 1) > BIND_MM:
+            raise KernelError("datum_precision", "Axial trim limit is unconfirmed")
+        span.append(end)
+    if span[0] >= span[1]:
+        raise KernelError("datum_precision", "Cannot determine axial trim limits")
+    return span
+
+
 class _Face:
     """Keep the native face for trimmed measurements throughout a single query."""
 
@@ -112,10 +147,9 @@ class _Face:
     def measure_trim(self, selector: dict) -> dict:
         """Measure a requested qualifier on the actual trim in part coordinates."""
         with _occt_errors("datum_trim_failed"):
-            surface = BRepAdaptor_Surface(self.native)
             row = {"bounds_mm": self.info["bounds_mm"]}
             if "interior_point_mm" in selector:
-                plane = surface.Plane()
+                plane = BRepAdaptor_Surface(self.native).Plane()
                 point = gp_Pnt(*selector["interior_point_mm"])
                 distance = plane.Distance(point)
                 _finite(distance)
@@ -125,18 +159,7 @@ class _Face:
                     raise KernelError("datum_boundary", "Cannot establish strict trim interior")
                 return {**row, "plane_distance_mm": distance, "interior": state == TopAbs_IN}
 
-            # Cylinder V is length along the native axis. Project both ends
-            # onto the directed selector, independent of seam and axis sense.
-            axis = _unit(selector["axis"])
-            a, b = self.support["point"], selector["point"]
-            origin = _dot([x - y for x, y in zip(a, b, strict=True)], axis)
-            scale = _dot(self.support["axis"], axis)
-            ends = (surface.FirstVParameter(), surface.LastVParameter())
-            span = sorted(origin + v * scale for v in ends)
-            _finite(*span)
-            if span[0] >= span[1] or 64 * max(map(math.ulp, (*a, *b, *ends, *span))) > BIND_MM:
-                raise KernelError("datum_precision", "Cannot determine axial trim limits")
-            return {**row, "axial_span_mm": span}
+            return {**row, "axial_span_mm": _axial_span(self.native, selector, row["bounds_mm"])}
 
 
 class Catalog:
