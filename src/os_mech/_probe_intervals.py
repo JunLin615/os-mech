@@ -32,7 +32,7 @@ def _resolved(start, end, entry, exit_, noise, *scales):
     return min(end - start, math.dist(entry, exit_)) > MIN_SPAN + 16 * math.ulp(scale) + noise
 
 
-def _clipped(stock: Stock, frame: Frame, a, b, noise) -> dict:
+def _clipped(stock: Stock, frame: Frame, a, b, noise, omitted) -> dict:
     from ._section import inside_material
 
     length = math.dist(a, b)
@@ -61,6 +61,17 @@ def _clipped(stock: Stock, frame: Frame, a, b, noise) -> dict:
         entry = list(a) if start == 0 else span["entry_mm"]
         exit_ = list(b) if end == length else span["exit_mm"]
         if not _resolved(start, end, entry, exit_, noise, offset, extended["length_mm"], *a, *b):
+            # One confirmed wall proves blockage, but cannot certify an exact
+            # span count if the same line ends just inside a second wall.
+            # Exclude material lying wholly beyond the finite line.
+            if omitted is not None and start <= end + engine.CONTACT_GUARD_MM + noise:
+                omitted.append(
+                    {
+                        "reason": "ambiguous_probe",
+                        "start_mm": min(start, length),
+                        "end_mm": max(end, 0.0),
+                    }
+                )
             continue
         # A shallow ray can have a long nominal overlap while remaining in
         # the boundary guard. Require strict interior on the original segment.
@@ -68,31 +79,37 @@ def _clipped(stock: Stock, frame: Frame, a, b, noise) -> dict:
             midpoint = [u / 2 + v / 2 for u, v in zip(entry, exit_, strict=True)]
             if not inside_material(stock.part._shape, midpoint):
                 result["recheck_reason"] = "ambiguous_probe"
+            else:
+                hits.append(_interval(frame, start, end, entry, exit_))
                 continue
         except KernelError as exc:
             result["recheck_reason"] = exc.code
-            continue
-        hits.append(_interval(frame, start, end, entry, exit_))
+        if omitted is not None:
+            omitted.append({"reason": result["recheck_reason"], "start_mm": start, "end_mm": end})
     if hits:
         result["status"] = "blocked"
         result["rechecked"] = result.pop("reason")
     return result
 
 
-def measure(stock: Stock, frame: Frame, a, b, noise) -> dict | None:
+def measure(stock: Stock, frame: Frame, a, b, noise, *, omitted=None) -> dict | None:
     """Return non-clear evidence only. Never use a line extension to certify empty."""
     first = sections.material_intervals(stock.part, a, b)
     if first["status"] == "empty":
         return None
     if first["status"] == "unknown":
         if first["reason"] == "endpoint_not_outside":
-            return _clipped(stock, frame, a, b, noise)
+            return _clipped(stock, frame, a, b, noise, omitted)
         return {"status": "unknown", "reason": first["reason"], "intervals": []}
     hits = []
     for span in first["intervals"]:
         values = span["start_mm"], span["end_mm"], span["entry_mm"], span["exit_mm"]
         if _resolved(*values, noise, first["length_mm"], *a, *b):
             hits.append(_interval(frame, *values))
+        elif omitted is not None:
+            omitted.append(
+                {"reason": "ambiguous_probe", "start_mm": values[0], "end_mm": values[1]}
+            )
     if not hits:
         return {"status": "unknown", "reason": "ambiguous_probe", "intervals": []}
     return {"status": "blocked", "intervals": hits}

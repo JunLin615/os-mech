@@ -111,7 +111,7 @@ def _coordinates(point):
     return list(point) if all(map(math.isfinite, point)) else None
 
 
-def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge):
+def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge, omissions):
     part = scene._nodes[name]["part"]
     reason = None
     pose_noise = 0
@@ -147,10 +147,13 @@ def _scan(scene, pose, name, frame, paths, findings, accelerate, use_gauge):
                         counts["clear"] += 1
                         continue
                 counts["probed"] += 1
-                event = measure(stock, frame, a, b, noise)
+                omitted = [] if omissions is not None else None
+                event = measure(stock, frame, a, b, noise, omitted=omitted)
                 if event is None:
                     counts["clear"] += 1
                     continue
+                if omitted:
+                    omissions[(path.name, i, name)] = omitted
                 if event.get("rechecked", event.get("reason")) == "endpoint_not_outside":
                     counts["rechecks"] += 1
             counts[event["status"]] += 1
@@ -178,7 +181,9 @@ def _event_order(event):
     return event["segment"], spans[0]["start_mm"] if spans else -1, event["instance"]
 
 
-def _report(scene, paths, instances, positions, accelerate, schema, input_id, **context):
+def _report(
+    scene, paths, instances, positions, accelerate, schema, input_id, *, omissions=None, **context
+):
     pose = scene.positions(positions)
     frames = scene.frames(pose)
     pose_id = engine._identity({"assembly_id": scene._assembly_id, "positions": pose})
@@ -200,7 +205,9 @@ def _report(scene, paths, instances, positions, accelerate, schema, input_id, **
     use_gauge = accelerate and segments >= 8
     counts, by_instance, bores = Counter(), {}, {}
     for name in instances:
-        pairs, bore = _scan(scene, pose, name, frames[name], paths, findings, accelerate, use_gauge)
+        pairs, bore = _scan(
+            scene, pose, name, frames[name], paths, findings, accelerate, use_gauge, omissions
+        )
         counts.update(pairs)
         part = scene._nodes[name]["part"]
         by_instance[name] = {
@@ -285,6 +292,31 @@ def check_paths(
     )
 
 
+def _segment_paths(segments, prefix="segments"):
+    frame = Frame.identity()
+    paths = {}
+    for i, row in enumerate(model._array(segments, prefix)):
+        path = f"{prefix}[{i}]"
+        model._fields(model._object(row, path), path, ("id", "start_mm", "end_mm"))
+        name = model._new_id(row, path, paths.keys())
+        vertices = [_triple(row[k], f"{path}.{k}") for k in ("start_mm", "end_mm")]
+        paths[name] = _path(name, vertices, frame, path)
+    return paths
+
+
+def _segment_report(scene, segments, paths, selected, positions, accelerate, *, omissions=None):
+    return _report(
+        scene,
+        list(paths.values()),
+        sorted(selected),
+        positions,
+        accelerate,
+        "os-mech/probe-report/1",
+        engine._identity(segments),
+        omissions=omissions,
+    )
+
+
 def probe_segments(
     assembly: Assembly | dict,
     segments: list,
@@ -294,15 +326,8 @@ def probe_segments(
     accelerate: bool = True,
 ) -> dict:
     """Probe named world-space segments against all or selected occurrences."""
-    frame = Frame.identity()
     segments = model.normalize_numbers(segments, "segments")
-    paths = {}
-    for i, row in enumerate(model._array(segments, "segments")):
-        path = f"segments[{i}]"
-        model._fields(model._object(row, path), path, ("id", "start_mm", "end_mm"))
-        name = model._new_id(row, path, paths.keys())
-        vertices = [_triple(row[k], f"{path}.{k}") for k in ("start_mm", "end_mm")]
-        paths[name] = _path(name, vertices, frame, path)
+    paths = _segment_paths(segments)
     scene = _assembly(assembly, accelerate)
     selected = list(scene._nodes) if instances is None else _names(instances, "instances")
     for i, name in enumerate(selected):
@@ -310,12 +335,4 @@ def probe_segments(
             raise model.ModelError(
                 "unknown_instance", f"instances[{i}]", f"No instance named {name!r}"
             )
-    return _report(
-        scene,
-        list(paths.values()),
-        sorted(selected),
-        positions,
-        accelerate,
-        "os-mech/probe-report/1",
-        engine._identity(segments),
-    )
+    return _segment_report(scene, segments, paths, selected, positions, accelerate)

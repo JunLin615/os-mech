@@ -1,0 +1,535 @@
+"""Directed finite interval algebra, explicit acceptance and incomplete evidence."""
+
+import json
+import math
+from copy import deepcopy
+from random import Random
+
+import pytest
+
+from os_mech import Assembly, Frame, ModelError, example, probe_segments
+from os_mech._interval_reduce import _common, _union, reduce_report
+from os_mech.intervals import LIMITS, analyze_intervals
+
+
+def _segment(name, x0=-20, x1=20, y=0, z=9):
+    return {"id": name, "start_mm": [x0, y, z], "end_mm": [x1, y, z]}
+
+
+def _request(*segments, **fields):
+    return {
+        "schema": "os-mech/interval-analysis/1",
+        "units": "mm",
+        "segments": list(segments) or [_segment("cross")],
+        **fields,
+    }
+
+
+def _check(name, metric, *targets, **fields):
+    return {"id": name, "metric": metric, "targets": list(targets), **fields}
+
+
+def _part(**feature):
+    return {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [{"id": "stock", **feature}],
+        "result": "stock",
+    }
+
+
+def _box(x0, x1, y0=-2, y1=2):
+    return _part(op="box", origin=[x0, y0, 8], size=[x1 - x0, y1 - y0, 2])
+
+
+def _scene(**parts):
+    return Assembly(
+        {
+            "schema": "os-mech/assembly/1",
+            "units": "mm",
+            "parts": parts,
+            "instances": [{"id": name, "part": name} for name in parts],
+        }
+    )
+
+
+def _checks(report):
+    assert json.loads(json.dumps(report, allow_nan=False)) == report
+    return {check["id"]: check for check in report["checks"]}
+
+
+def _values(check):
+    return [sample["value"] for sample in check["samples"]]
+
+
+def _pairs(spans):
+    return [(span["start_mm"], span["end_mm"]) for span in spans]
+
+
+def test_example_preserves_raw_probe_and_binds_assembly_pose_scope_and_criteria():
+    scene = Assembly(example("barrel.json"))
+    request = _request(
+        _segment("ring-wall"),
+        source="rev3",
+        instances=["ring"],
+        checks=[_check("two-walls", "span_count", "ring", minimum=2, maximum=2)],
+    )
+    before = deepcopy(request)
+    report = analyze_intervals(scene, request)
+    assert report["schema"] == "os-mech/interval-report/1"
+    assert report["complete"] and report["status"] == "pass" and before == request
+    probe = probe_segments(scene, request["segments"], instances=["ring"])
+    assert probe == report["probe"] and probe["status"] == "blocked"
+    assert report == reduce_report(probe, request, omissions={})
+    assert report["assembly_id"] == scene.report()["assembly_id"]
+    assert report["pose_id"] == scene.report()["pose_id"]
+    assert report["probe_id"] == probe["query_id"]
+    moved = analyze_intervals(scene, request, positions={"ring": 20})
+    assert moved["status"] == "fail" and _values(moved["checks"][0]) == [0]
+    assert moved["pose_id"] != report["pose_id"] and moved["query_id"] != report["query_id"]
+    assert moved["assembly_id"] == report["assembly_id"]
+    assert moved["request_id"] == report["request_id"]
+    assert analyze_intervals(scene, request) == report
+    request["source"] = "rev4"
+    changed = analyze_intervals(scene, request)
+    assert changed["request_id"] != report["request_id"] and report["source"] == "rev3"
+    request["checks"][0]["minimum"] = 1
+    relaxed = analyze_intervals(scene, request)
+    assert relaxed["query_id"] != changed["query_id"] and changed["checks"][0]["minimum"] == 2
+    assert relaxed["probe"] == changed["probe"] == probe
+
+
+def test_two_walls_and_three_way_common_length_are_not_envelopes_or_sums_of_engagement():
+    ring = example("barrel.json")["parts"]["retainer"]
+    # The free retainer's Z range is 0..2. Shift its profile to match both boxes.
+    for point in ring["features"][0]["profile"]:
+        point[1] += 8
+    scene = _scene(ring=ring, core=_box(-8, 8), pad=_box(-7.75, 7.5))
+    report = analyze_intervals(
+        scene,
+        _request(
+            _segment("forward"),
+            _segment("reverse", 20, -20),
+            groups={"fill": ["core", "pad"]},
+            checks=[
+                _check("through", "total_mm", "ring", minimum=4),
+                _check("one", "continuous_mm", "ring", minimum=3),
+                _check("gap", "gap_mm", {"id": "ring", "span": 0}, {"id": "ring", "span": 1}),
+                _check("sum", "common_mm", "ring", "fill", minimum=2),
+                _check("connected", "common_continuous_mm", "ring", "fill", minimum=1.5),
+                _check("all", "common_mm", "ring", "core", "pad"),
+                _check("joined", "union_mm", "ring", "core", "pad"),
+                _check("joint", "union_continuous_mm", "fill", "ring"),
+            ],
+        ),
+    )
+    assert report["status"] == "fail" and report["complete"]
+    checks = _checks(report)
+    assert {k: _values(v) for k, v in checks.items()} == {
+        "through": [4, 4],
+        "one": [2, 2],
+        "gap": [14, 14],
+        "sum": [2, 2],
+        "connected": [1, 1],
+        "all": [1.25, 1.25],
+        "joined": [18, 18],
+        "joint": [18, 18],
+    }
+    assert checks["sum"]["status"] == "pass"
+    assert checks["connected"]["worst"]["margin"] == -0.5
+    forward, reverse = report["segments"]
+    assert _pairs(forward["common"]["spans"]) == [(12.25, 13), (27, 27.5)]
+    assert _pairs(reverse["common"]["spans"]) == [(12.5, 13), (27, 27.75)]
+    assert forward["common"]["shortest_mm"] == reverse["common"]["shortest_mm"] == 0.5
+    assert _pairs(forward["union"]["spans"]) == [(11, 29)]
+    assert forward["layers"]["fill"]["total_mm"] == 16
+    assert forward["layers"]["ring"]["gaps_mm"] == [14]
+    assert [s["instance"] for s in forward["sequence"]] == ["ring", "core", "pad", "ring"]
+    assert forward["sequence"][-1]["span_index"] == 1
+    assert forward["sequence"][-1]["event_index"] == forward["sequence"][0]["event_index"]
+    assert forward["common"]["spans"][0]["entry_mm"] == reverse["common"]["spans"][-1]["exit_mm"]
+
+
+def test_directed_order_and_gap_check_every_layer_including_missing_extra_and_reversed():
+    scene = _scene(
+        front=_box(0, 2), mid=_box(2, 4, -0.5, 2), back=_box(6, 8), shim=_box(4.5, 5.5, 0.5, 2)
+    )
+    request = _request(
+        _segment("normal"),
+        _segment("reverse", 20, -20),
+        _segment("missing", y=-1),
+        _segment("extra", y=1),
+        groups={"pair": ["front", "mid"]},
+        checks=[
+            _check("stack", "ordered", "front", "mid", "back"),
+            _check("backwards", "ordered", "back", "pair", segments=["reverse"]),
+            _check("gap", "gap_mm", "mid", "back", minimum=0),
+            _check("swap", "gap_mm", "back", "mid", minimum=2, maximum=2, segments=["reverse"]),
+            _check("additional", "span_count", "shim", maximum=0),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    checks = _checks(report)
+    normal, reverse, missing, extra = checks["stack"]["samples"]
+    assert normal["status"] == "pass" and normal["gaps_mm"] == [0, 2]
+    assert reverse["reason"] == "wrong_order"
+    assert missing["reason"] == "missing_layer" and missing["missing"] == ["mid"]
+    assert extra["reason"] == "extra_layer" and extra["extra"] == ["shim"]
+    assert checks["backwards"]["status"] == checks["swap"]["status"] == "pass"
+    assert _values(checks["gap"]) == [2, -6, None, 2]
+    assert checks["gap"]["samples"][2]["reason"] == "missing_layer"
+    assert checks["gap"]["worst"]["segment"] == "reverse"
+    assert not checks["gap"]["extrema"]["complete"]
+    assert checks["additional"]["worst"]["segment"] == "extra"
+    assert report["segments"][0]["layers"]["pair"]["continuous_mm"] == 4
+    assert report["segments"][0]["gaps_mm"] == [0, 2]
+    assert report["segments"][0]["common"]["span_count"] == 0
+
+
+@pytest.mark.parametrize("delta", (-1e-7, 0, 1e-7))
+def test_no_tolerance_bridges_a_real_gap_or_erases_a_measured_overlap(delta):
+    scene = _scene(a=_box(0, 2), b=_box(2 + delta, 4))
+    report = analyze_intervals(
+        scene,
+        _request(
+            checks=[
+                _check("order", "ordered", "a", "b"),
+                _check("distance", "gap_mm", "a", "b", minimum=0),
+            ]
+        ),
+    )
+    row = report["segments"][0]
+    assert row["union"]["span_count"] == (2 if delta > 0 else 1)
+    assert row["common"]["total_mm"] == pytest.approx(max(0, -delta), abs=1e-12)
+    assert row["gaps_mm"] == pytest.approx([delta], abs=1e-12)
+    assert report["status"] == ("fail" if delta < 0 else "pass")
+    if delta < 0:
+        assert report["checks"][0]["worst"]["reason"] == "overlapping_layers"
+
+
+def test_endpoint_limits_clip_both_walls_and_never_count_extension_as_material():
+    report = analyze_intervals(
+        example("barrel.json"),
+        _request(
+            _segment("one", 8, 20),
+            _segment("reversed", 20, 8),
+            _segment("two", -8, 8),
+            _segment("interior", 7.5, 8.5),
+            _segment("touch", -20, -9),
+            instances=["ring"],
+            checks=[
+                _check("two", "ordered", "ring", "ring", segments=["two"]),
+                _check(
+                    "valid", "shortest_mm", "ring", minimum=1, segments=["one", "two", "interior"]
+                ),
+                _check("first", "start_mm", "ring", segments=["reversed"]),
+                _check("last", "end_mm", {"id": "ring", "span": 1}, segments=["two"]),
+                _check(
+                    "absent", "start_mm", {"id": "ring", "span": 1}, maximum=120, segments=["one"]
+                ),
+            ],
+        ),
+    )
+    one, reverse, two, interior, touch = report["segments"]
+    assert one["sequence"][0]["at_start"] and reverse["sequence"][0]["at_end"]
+    assert _pairs(two["layers"]["ring"]["spans"]) == [(0, 1), (15, 16)]
+    assert interior["sequence"][0]["at_start"] and interior["sequence"][0]["at_end"]
+    assert interior["union"]["total_mm"] == 1
+    assert touch["status"] == "unknown" and touch["issues"][0]["reason"] == "endpoint_not_outside"
+    checks = _checks(report)
+    assert checks["valid"]["status"] == checks["two"]["status"] == "pass"
+    assert _values(checks["first"]) == [11] and _values(checks["last"]) == [16]
+    assert checks["absent"]["worst"]["reason"] == "missing_span"
+    assert report["status"] == "fail" and not report["complete"]
+
+
+@pytest.mark.parametrize("end", [7.0, 7.000001, 7.000002])
+def test_confirmed_wall_does_not_hide_an_unresolved_clip_on_same_occurrence(end):
+    doc = example("barrel.json")
+    request = _request(
+        _segment("forward", -20, end),
+        _segment("reverse", end, -20),
+        instances=["ring"],
+        checks=[_check("count", "span_count", "ring", maximum=1)],
+    )
+    raw = probe_segments(doc, request["segments"], instances=["ring"])
+    assert raw["status"] == "blocked" and raw["coverage"]["unresolved_pairs"] == 0
+    report = analyze_intervals(doc, request)
+    assert report["probe"] == raw
+    assert report["coverage"]["unresolved_pairs"] == 2
+    assert report["status"] == "unknown" and not report["complete"]
+    assert _values(report["checks"][0]) == [None, None]
+    for row in report["segments"]:
+        assert len(row["sequence"]) == 1 and row["layers"]["ring"]["total_mm"] is None
+        (issue,) = row["issues"]
+        assert issue["reason"] == "incomplete_intervals" and issue["event_index"] == 0
+        (miss,) = issue["omitted"]
+        assert miss["end_mm"] - miss["start_mm"] == pytest.approx(end - 7, abs=1e-12)
+
+
+def test_placement_uncertainty_can_hide_a_thin_complete_wall_from_the_raw_blockage_report():
+    part = _box(-10, 10)
+    part["features"].extend(
+        [
+            {"id": "tool", "op": "box", "origin": [-8, -1, 7], "size": [18 - 2.001e-6, 2, 4]},
+            {"id": "cut", "op": "cut", "left": "stock", "right": "tool"},
+        ]
+    )
+    part["result"] = "cut"
+    doc = {
+        "schema": "os-mech/assembly/1",
+        "units": "mm",
+        "parts": {"bracket": part},
+        "instances": [{"id": "ears", "part": "bracket"}],
+    }
+    near = analyze_intervals(doc, _request())
+    assert near["segments"][0]["layers"]["ears"]["span_count"] == 2
+    doc["instances"][0]["frame"] = Frame((1e6, 0, 0)).to_dict()
+    far = analyze_intervals(
+        doc,
+        _request(
+            _segment("there", 1e6 - 20, 1e6 + 20),
+            _segment("back", 1e6 + 20, 1e6 - 20),
+            checks=[_check("one", "span_count", "ears", maximum=1)],
+        ),
+    )
+    assert far["probe"]["pairs"]["blocked"] == 2 and far["status"] == "unknown"
+    for row in far["segments"]:
+        assert row["issues"][0]["reason"] == "incomplete_intervals"
+        assert row["layers"]["ears"]["span_count"] is None
+        assert len(row["sequence"]) == 1
+
+
+def test_tangent_pair_is_unresolved_even_when_another_solid_blocks_that_segment():
+    scene = _scene(
+        stock=_box(-6, -4), pin=_part(op="cylinder", origin=[0, 0, 8], radius=1, height=2)
+    )
+    request = _request(
+        _segment("inside", y=0.9),
+        _segment("tangent", y=1),
+        _segment("beside", y=1.1),
+        groups={"both": ["pin", "stock"]},
+        accelerate=False,
+        checks=[
+            _check("stock", "total_mm", "stock", minimum=2),
+            _check("pin", "continuous_mm", "pin", maximum=2),
+            _check("full", "total_mm", "both"),
+            _check("order", "ordered", "stock", segments=["tangent"]),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown" and not report["complete"]
+    assert report["probe"]["paths"][1]["status"] == "blocked"
+    row = report["segments"][1]
+    assert report["coverage"]["unresolved_pairs"] == 1
+    assert row["issues"] == [{"instance": "pin", "event_index": 0, "reason": "tangent_probe"}]
+    assert row["sequence"][0]["event_index"] == 1
+    assert row["gaps_mm"] is None and row["common"]["total_mm"] is None
+    assert row["layers"]["both"]["spans"] is None and row["union"]["span_count"] is None
+    checks = _checks(report)
+    assert checks["stock"]["status"] == "pass"
+    assert checks["order"]["status"] == checks["full"]["status"] == "unknown"
+    assert checks["pin"]["worst"]["issues"] == row["issues"]
+    assert checks["pin"]["extrema"]["minimum"]["segment"] == "beside"
+    assert not checks["pin"]["extrema"]["complete"]
+    request["checks"][1]["minimum"] = 0.1
+    failed = analyze_intervals(scene, request)
+    assert failed["status"] == "fail" and not failed["complete"]
+    assert failed["checks"][1]["worst"]["segment"] == "beside"
+
+
+def test_extrema_and_worst_margin_retain_segment_and_world_witness():
+    scene = _scene(pin=_part(op="cylinder", origin=[0, 0, 8], radius=5, height=2))
+    request = _request(
+        _segment("eight", y=3),
+        _segment("ten"),
+        _segment("six", y=4),
+        checks=[
+            _check("pass", "total_mm", "pin", minimum=5, maximum=10.25),
+            _check("fail", "continuous_mm", "pin", minimum=7, maximum=9.5),
+        ],
+    )
+    checks = _checks(analyze_intervals(scene, request))
+    assert _values(checks["pass"]) == pytest.approx([8, 10, 6])
+    assert checks["pass"]["worst"]["segment"] == "ten"
+    assert checks["pass"]["worst"]["limiting"] == "maximum"
+    assert checks["pass"]["worst"]["margin"] == pytest.approx(0.25)
+    assert checks["fail"]["extrema"]["minimum"]["segment"] == "six"
+    assert checks["fail"]["extrema"]["maximum"]["segment"] == "ten"
+    assert checks["fail"]["worst"]["margin"] == pytest.approx(-1)
+    assert checks["fail"]["worst"]["spans"][0]["entry_mm"] == pytest.approx([-3, 4, 9])
+
+
+def test_common_and_union_match_discrete_reference_on_disconnected_integer_spans():
+    rng = Random(121)
+    for _ in range(120):
+        cells = [{i for i in range(40) if rng.choice([False, True])} for _ in range(4)]
+        layers = [
+            _union(
+                [
+                    [
+                        dict(start_mm=i, end_mm=i + 1, entry_mm=[i, 0, 0], exit_mm=[i + 1, 0, 0])
+                        for i in member
+                    ]
+                ]
+            )
+            for member in cells
+        ]
+        for operation, oracle in ((_common, set.intersection), (_union, set.union)):
+            actual = operation(layers)
+            assert {i for a, b in _pairs(actual) for i in range(a, b)} == oracle(*cells)
+            assert all(
+                a["end_mm"] < b["start_mm"] for a, b in zip(actual, actual[1:], strict=False)
+            )
+
+
+def test_parent_transform_repeated_part_and_clipped_world_witnesses_follow_the_pose():
+    frame = Frame.axis_angle((2, 1, 3), 53, origin=(23, -41, 16))
+    scene = Assembly(
+        {
+            "schema": "os-mech/assembly/1",
+            "units": "mm",
+            "parts": {"pad": _box(0, 2)},
+            "instances": [
+                {"id": "fixed", "part": "pad", "frame": frame.to_dict()},
+                {
+                    "id": "moving",
+                    "part": "pad",
+                    "parent": "fixed",
+                    "joint": {
+                        "type": "prismatic",
+                        "axis": [1, 0, 0],
+                        "limits": [0, 10],
+                        "value": 4,
+                    },
+                },
+            ],
+        }
+    )
+    a, b = frame.point((1, 0, 9)), frame.point((5, 0, 9))
+    request = _request(
+        {"id": "go", "start_mm": a, "end_mm": b},
+        {"id": "back", "start_mm": b, "end_mm": a},
+        groups={"pads": ["fixed", "moving"]},
+        checks=[
+            _check("gap", "gap_mm", "fixed", "moving", segments=["go"]),
+            _check("reverse", "gap_mm", "moving", "fixed", segments=["back"]),
+        ],
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "ok" and "worst" not in report["checks"][0]
+    for row, check in zip(report["segments"], report["checks"], strict=True):
+        assert row["layers"]["pads"]["total_mm"] == pytest.approx(2)
+        assert row["sequence"][0]["at_start"] and row["sequence"][1]["at_end"]
+        assert row["sequence"][1]["end_mm"] == row["length_mm"]
+        assert row["sequence"][1]["exit_mm"] == pytest.approx(row["end_mm"])
+        assert _values(check) == pytest.approx([2])
+    moved = analyze_intervals(scene, request, positions={"moving": 8})
+    assert moved["status"] == "unknown" and moved["coverage"]["unresolved_pairs"] == 0
+    assert moved["checks"][0]["worst"]["reason"] == "missing_layer"
+    with pytest.raises(ModelError, match="outside limits"):
+        analyze_intervals(scene, request, positions={"moving": 11})
+
+
+def test_unresolved_precision_and_kernel_reasons_cannot_be_counted_as_zero_thickness(monkeypatch):
+    from os_mech import KernelError, probes
+
+    scene = _scene(pad=_box(0, 2))
+    request = _request(
+        _segment("remote", y=1e80), checks=[_check("empty", "span_count", "pad", maximum=0)]
+    )
+    report = analyze_intervals(scene, request)
+    assert report["status"] == "unknown"
+    assert report["checks"][0]["worst"]["issues"][0]["reason"] == "insufficient_precision"
+    assert report["checks"][0]["extrema"]["minimum"] is None
+
+    def unavailable(*args):
+        raise KernelError("stock_failed", "Missing bounds")
+
+    monkeypatch.setattr(probes, "stock_for", unavailable)
+    report = analyze_intervals(scene, _request())
+    assert report["status"] == "unknown"
+    assert report["segments"][0]["issues"][0]["reason"] == "stock_failed"
+
+
+@pytest.mark.parametrize(
+    ("changes", "code"),
+    [
+        ({"schema": "os-mech/interval-analysis/0"}, "unsupported_schema"),
+        ({"units": "in"}, "unsupported_units"),
+        ({"source": ""}, "invalid_id"),
+        ({"positions": {}}, "unknown_field"),
+        ({"accelerate": 1}, "invalid_type"),
+        ({"segments": []}, "invalid_type"),
+        ({"segments": [_segment("s"), _segment("s")]}, "duplicate_id"),
+        ({"segments": [_segment("s", 0, 2e-6)]}, "invalid_probe"),
+        ({"segments": [_segment("s", -1e308, 1e308)]}, "invalid_probe"),
+        ({"segments": [_segment("s", math.inf)]}, "invalid_number"),
+        ({"segments": [_segment("s", False)]}, "invalid_number"),
+        ({"segments": [_segment("s", 2**53 + 1)]}, "invalid_number"),
+        ({"segments": [{**_segment("s"), "unused": None}]}, "unknown_field"),
+        ({"instances": []}, "invalid_type"),
+        ({"instances": ["ring", "ring"]}, "duplicate_id"),
+        ({"instances": ["missing"]}, "unknown_instance"),
+        ({"groups": {"ring": ["housing"]}}, "duplicate_id"),
+        ({"groups": {"bad": ["ring", "ring"]}}, "duplicate_id"),
+        ({"groups": {"bad": []}}, "invalid_type"),
+        ({"groups": {"bad": ["housing"]}, "instances": ["ring"]}, "unknown_instance"),
+        ({"checks": [_check("a", "total_mm", "ring")] * 2}, "duplicate_id"),
+        ({"checks": [_check("a", "bogus", "ring")]}, "invalid_metric"),
+        ({"checks": [_check("a", "gap_mm", "ring")]}, "invalid_targets"),
+        ({"checks": [_check("a", "common_mm", "ring", "ring")]}, "duplicate_id"),
+        ({"checks": [_check("a", "total_mm", "housing", "ring")]}, "invalid_targets"),
+        ({"checks": [_check("a", "ordered", "ring", minimum=1)]}, "unknown_field"),
+        ({"checks": [_check("a", "total_mm", "missing")]}, "unknown_layer"),
+        ({"checks": [_check("a", "total_mm", "ring", minimum=True)]}, "invalid_number"),
+        ({"checks": [_check("a", "total_mm", "ring", minimum=-1)]}, "invalid_limits"),
+        ({"checks": [_check("a", "span_count", "ring", minimum=1.0)]}, "invalid_limits"),
+        (
+            {"checks": [_check("a", "gap_mm", "housing", "ring", maximum=-1, minimum=0)]},
+            "invalid_limits",
+        ),
+        ({"checks": [_check("a", "total_mm", "ring", segments=["other"])]}, "unknown_segment"),
+        (
+            {"checks": [_check("a", "total_mm", "ring", segments=["cross", "cross"])]},
+            "duplicate_id",
+        ),
+        ({"checks": [_check("a", "total_mm", {"id": "ring", "span": False})]}, "invalid_index"),
+        (
+            {"checks": [_check("a", "gap_mm", "ring", {"id": "ring", "span": 1})]},
+            "overlapping_targets",
+        ),
+        (
+            {
+                "groups": {"both": ["ring", "housing"]},
+                "checks": [_check("a", "ordered", "ring", "both")],
+            },
+            "overlapping_targets",
+        ),
+    ],
+)
+def test_bad_documents_are_rejected_before_any_probe(changes, code, monkeypatch):
+    from os_mech import probes
+
+    monkeypatch.setattr(probes, "_segment_report", lambda *a, **kw: pytest.fail("Unexpected probe"))
+    with pytest.raises(ModelError) as exc:
+        analyze_intervals(example("barrel.json"), {**_request(), **changes})
+    assert exc.value.code == code and exc.value.path.startswith("request.")
+
+
+def test_limits_bound_segments_checks_and_the_expanded_work_before_probing(monkeypatch):
+    from os_mech import probes
+
+    monkeypatch.setattr(probes, "_segment_report", lambda *a, **kw: pytest.fail("Unexpected probe"))
+    lines = [_segment(f"line-{i}") for i in range(LIMITS["segments"] + 1)]
+    checks = [_check(f"check-{i}", "span_count", "ring") for i in range(LIMITS["checks"] + 1)]
+    groups = {f"group-{i}": ["ring", "housing"] for i in range(LIMITS["groups"] + 1)}
+    for request in (
+        _request(*lines),
+        _request(checks=checks),
+        _request(groups=groups),
+        _request(*lines[:-1], checks=checks[:-1]),
+    ):
+        with pytest.raises(ModelError) as exc:
+            analyze_intervals(example("barrel.json"), request)
+        assert exc.value.code == "interval_limit"
