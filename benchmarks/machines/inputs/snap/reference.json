@@ -1,0 +1,64 @@
+{
+  "schema": "os-mech/machine-reference/1",
+  "units": "mm",
+  "bom": {
+    "key": {
+      "part": "key",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 931.8115691699414,
+      "local_bounds_mm": [-18.95, -6.95, 16.0, -5.05, 6.95, 26.6],
+      "design_id": "sha256:bfb28714c43dabccf7cf2f57a533177094b493e7e3c84e4875030c69202e3994"
+    },
+    "lcd": {
+      "part": "lcd",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 4438.4,
+      "local_bounds_mm": [1.0, -8.0, 6.2, 20.0, 8.0, 20.8],
+      "design_id": "sha256:a13deea63599b4223c2f78a0225360c7108545b36a97f852e8c0d2dab4da6cb7"
+    },
+    "lid": {
+      "part": "lid",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 9979.175811806645,
+      "local_bounds_mm": [-33.0000001, -19.0000001, 5.5, 33.0000001, 19.0000001, 24.0],
+      "design_id": "sha256:688ea079565e5a00119244af19a7cf314c1e93541c4cf4db118d33da056fe062"
+    },
+    "pcb": {
+      "part": "pcb",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 2118.318229715029,
+      "local_bounds_mm": [-27.0, -12.4, 4.6, 27.0, 12.4, 6.2],
+      "design_id": "sha256:fe8cd7998b9d7fdc38d50a36e7793e86bad5f99a436bc262f383d86a485716c1"
+    },
+    "plunger": {
+      "part": "plunger",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 141.37166941154067,
+      "local_bounds_mm": [-15.0, -3.0, 11.0, -9.0, 3.0, 16.0],
+      "design_id": "sha256:0a1fff0c432ad7fbcd09b06abd787f50599805a17242f924c1a7dde333f37dfc"
+    },
+    "switch": {
+      "part": "switch",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 826.8216333313567,
+      "local_bounds_mm": [-18.35, -6.35, 6.2, -5.65, 6.35, 14.55],
+      "design_id": "sha256:a61a8061a385e1b5b61bbc67a9107a2108c6271bf43dbb8b192dfe6c5bead81c"
+    },
+    "tray": {
+      "part": "tray",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 7137.275626040593,
+      "local_bounds_mm": [-33.0000001, -19.0000001, -2.220446049250313e-16, 33.0000001, 19.0000001, 10.000000100000076],
+      "design_id": "sha256:6e68c5b32ca92b825567e7f350384fbc12d5e87b5830126314f1416905bed799"
+    }
+  },
+  "contacts": [["key", "lid"], ["key", "plunger"], ["lcd", "pcb"], ["lid", "tray"], ["pcb", "switch"], ["pcb", "tray"]],
+  "clearances": []
+}

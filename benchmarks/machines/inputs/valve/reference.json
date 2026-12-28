@@ -1,0 +1,154 @@
+{
+  "schema": "os-mech/machine-reference/1",
+  "units": "mm",
+  "bom": {
+    "center_plate": {
+      "part": "center_plate",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 645.2045912310039,
+      "local_bounds_mm": [-10.5, -10.5, 28.7, 10.5, 10.5, 30.7],
+      "design_id": "sha256:88e2da6596a2dd4006956c3b430c3dca78d79d5cd7b6358cf4cce872c1580b21"
+    },
+    "clamp_1": {
+      "part": "screw_M6",
+      "quantity": 1,
+      "frame": {"origin": [-35.0, -35.0, 18.7], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 960.9483528534954,
+      "local_bounds_mm": [-5.0, -5.0, -20.0, 5.0, 5.0, 6.0],
+      "design_id": "sha256:1b5e01541d612550d81bcaadaee31754e513fc92e043f44d8ace5e46e14c8d0b"
+    },
+    "clamp_2": {
+      "part": "screw_M6",
+      "quantity": 1,
+      "frame": {"origin": [-35.0, 35.0, 18.7], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 960.9483528534953,
+      "local_bounds_mm": [-5.0, -5.0, -20.0, 5.0, 5.0, 6.0],
+      "design_id": "sha256:1b5e01541d612550d81bcaadaee31754e513fc92e043f44d8ace5e46e14c8d0b"
+    },
+    "clamp_3": {
+      "part": "screw_M6",
+      "quantity": 1,
+      "frame": {"origin": [35.0, 35.0, 18.7], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 960.9483528534953,
+      "local_bounds_mm": [-5.0, -5.0, -20.0, 5.0, 5.0, 6.0],
+      "design_id": "sha256:1b5e01541d612550d81bcaadaee31754e513fc92e043f44d8ace5e46e14c8d0b"
+    },
+    "clamp_4": {
+      "part": "screw_M6",
+      "quantity": 1,
+      "frame": {"origin": [35.0, -35.0, 18.7], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 960.9483528534953,
+      "local_bounds_mm": [-5.0, -5.0, -20.0, 5.0, 5.0, 6.0],
+      "design_id": "sha256:1b5e01541d612550d81bcaadaee31754e513fc92e043f44d8ace5e46e14c8d0b"
+    },
+    "cover": {
+      "part": "cover",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 60323.97435984587,
+      "local_bounds_mm": [-45.0, -45.0, 10.7, 45.0, 45.0, 18.7],
+      "design_id": "sha256:8dd48902b3b22c9aee82c557c4a029c6821749cf0cf692df623f0f53d55635bf"
+    },
+    "datum_left": {
+      "part": "dowel",
+      "quantity": 1,
+      "frame": {"origin": [-32.0, -12.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 138.2300767579508,
+      "local_bounds_mm": [-2.0, -2.0, 4.7, 2.0, 2.0, 15.7],
+      "design_id": "sha256:0dcfc74fbb37c11f693a98d10c0826acd246c844972973cdcc72228b2a22ea6a"
+    },
+    "datum_right": {
+      "part": "dowel",
+      "quantity": 1,
+      "frame": {"origin": [32.0, 16.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 138.23007675795088,
+      "local_bounds_mm": [-2.0, -2.0, 4.7, 2.0, 2.0, 15.7],
+      "design_id": "sha256:0dcfc74fbb37c11f693a98d10c0826acd246c844972973cdcc72228b2a22ea6a"
+    },
+    "handle": {
+      "part": "handle",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 6537.072850162366,
+      "local_bounds_mm": [-11.5, -11.5, 20.7, 35.5, 11.5, 28.7],
+      "design_id": "sha256:c065fccd774940d261f62f554733853c53eb4eb9fe8a2d9e276c003c6c9016bf"
+    },
+    "housing": {
+      "part": "housing",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 136515.94343301616,
+      "local_bounds_mm": [-45.0, -45.0, -24.0, 45.0, 45.0, 10.7],
+      "design_id": "sha256:28d1a790086c19f319ff5015990060f0528cad1c5f417b23db56b73b2da720c5"
+    },
+    "index_pin": {
+      "part": "index_pin",
+      "quantity": 1,
+      "frame": {"origin": [24.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 916.1094926375188,
+      "local_bounds_mm": [-5.5, -5.5, 14.7, 5.5000000000004565, 5.5, 38.7],
+      "design_id": "sha256:c198a044249315736ea70f50cdcf15e370af6a326f841817b8d87d0d5f9222f9"
+    },
+    "retainer": {
+      "part": "screw_M5",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 30.7], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 519.816505626889,
+      "local_bounds_mm": [-4.25, -4.25, -14.0, 4.25, 4.25, 5.0],
+      "design_id": "sha256:d6d1fe610e8229abb56df08160c6cdadc297be315d5d9009d724da1770acbd71"
+    },
+    "seat": {
+      "part": "seat",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3884.9374577262884,
+      "local_bounds_mm": [-27.5, -27.5, 0.0, 27.5, 27.5, 1.7],
+      "design_id": "sha256:20a94e1951e699e8bfb5f1088a765c87e7eb4cdd1c50ead13c7d64ed0416cb01"
+    },
+    "spindle": {
+      "part": "spindle",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 22983.009603148515,
+      "local_bounds_mm": [-28.5, -28.5, 1.7, 28.5, 28.5, 28.3],
+      "design_id": "sha256:853ab704c0993bc90769d88160dab41d2956ea892d29c4f08484eecedd8f078c"
+    },
+    "thrust": {
+      "part": "thrust",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 1520.028189512885,
+      "local_bounds_mm": [-24.0, -24.0, 9.7, 24.0, 24.0, 10.7],
+      "design_id": "sha256:feb79c278c9aff6dfb295e3b5e4d325f44eba0cf4484c1a9c035d640c107ff2e"
+    }
+  },
+  "contacts": [
+    ["center_plate", "handle"],
+    ["center_plate", "retainer"],
+    ["clamp_1", "cover"],
+    ["clamp_1", "housing"],
+    ["clamp_2", "cover"],
+    ["clamp_2", "housing"],
+    ["clamp_3", "cover"],
+    ["clamp_3", "housing"],
+    ["clamp_4", "cover"],
+    ["clamp_4", "housing"],
+    ["cover", "housing"],
+    ["cover", "thrust"],
+    ["datum_left", "housing"],
+    ["datum_right", "housing"],
+    ["handle", "index_pin"],
+    ["handle", "spindle"],
+    ["housing", "seat"],
+    ["retainer", "spindle"],
+    ["seat", "spindle"],
+    ["spindle", "thrust"]
+  ],
+  "clearances": [
+    {"pair": ["cover", "datum_left"], "gap_mm": 0.039999999999995615},
+    {"pair": ["cover", "datum_right"], "gap_mm": 0.039999999999996275},
+    {"pair": ["cover", "index_pin"], "gap_mm": 0.09999999999999871},
+    {"pair": ["cover", "spindle"], "gap_mm": 0.059999999999999144}
+  ]
+}

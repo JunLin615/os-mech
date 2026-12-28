@@ -1,0 +1,44 @@
+{
+  "schema": "os-mech/operating-envelope/1",
+  "units": "mm",
+  "dimensions": {
+    "ac": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": false},
+    "cd": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": false},
+    "bd": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": false},
+    "ax": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": false},
+    "az": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": false},
+    "bz": {"minus_mm": 0.02, "plus_mm": 0.02, "source": "adverse", "reverse": true},
+    "stop_height": {"minus_mm": 0.08, "plus_mm": 0.08, "source": "adverse", "reverse": false},
+    "adjust": {"minus_mm": 0.05, "plus_mm": 0.05, "source": "adverse", "reverse": true}
+  },
+  "deviations": [
+    {
+      "id": "decrease",
+      "parameters": {
+        "unit_ax": -0.6578342450440017,
+        "unit_az": -0.7531627354346393,
+        "unit_bx": 0.2519041432499546,
+        "unit_bz": 0.9677521907045761,
+        "unit_cx": -0.5469430474130601,
+        "unit_cz": -0.8371698172333467,
+        "unit_dx": 0.5469430474130601,
+        "unit_dz": 0.8371698172333467
+      }
+    },
+    {
+      "id": "increase",
+      "parameters": {
+        "unit_ax": 0.6578342450440017,
+        "unit_az": 0.7531627354346393,
+        "unit_bx": -0.2519041432499546,
+        "unit_bz": -0.9677521907045761,
+        "unit_cx": 0.5469430474130601,
+        "unit_cz": 0.8371698172333467,
+        "unit_dx": -0.5469430474130601,
+        "unit_dz": -0.8371698172333467
+      }
+    }
+  ],
+  "drive": {"parameter": "diametral", "values": [0.06, 0.065]},
+  "response": {"parameter": "sheet", "values": [3.0]}
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "os-mech/assembly-requirements/1",
+  "units": "mm",
+  "checks": [
+    {"id": "retention", "kind": "clearance", "left": "cap", "right": "sleeve", "minimum_mm": 0.2},
+    {"id": "spring_space", "kind": "clearance", "left": "flange", "right": "sleeve", "minimum_mm": 11.0}
+  ]
+}

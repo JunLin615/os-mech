@@ -1,0 +1,155 @@
+{
+  "schema": "os-mech/machine-reference/1",
+  "units": "mm",
+  "bom": {
+    "bolt1": {
+      "part": "cap3",
+      "quantity": 1,
+      "frame": {"origin": [9.959292143521, 5.75, 32.0], "x": [0.866025403784329, 0.50000000000019, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 132.21793224151477,
+      "local_bounds_mm": [-2.75, -2.75, -10.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:a503e8395b786011ac912a62cde6c42122651ea2f348f4d878eb8ed8b3ab6f4d"
+    },
+    "bolt2": {
+      "part": "cap3",
+      "quantity": 1,
+      "frame": {"origin": [-9.959292143521, 5.75, 32.0], "x": [0.866025403784329, 0.50000000000019, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 132.21793224151477,
+      "local_bounds_mm": [-2.75, -2.75, -10.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:a503e8395b786011ac912a62cde6c42122651ea2f348f4d878eb8ed8b3ab6f4d"
+    },
+    "bolt3": {
+      "part": "cap3",
+      "quantity": 1,
+      "frame": {"origin": [-7.105427357601e-15, -11.5, 32.0], "x": [0.866025403784329, 0.50000000000019, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 132.21793224151477,
+      "local_bounds_mm": [-2.75, -2.75, -10.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:a503e8395b786011ac912a62cde6c42122651ea2f348f4d878eb8ed8b3ab6f4d"
+    },
+    "drive": {
+      "part": "carrier",
+      "quantity": 1,
+      "frame": {"origin": [-60.0, 0.0, 0.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 35874.51854640352,
+      "local_bounds_mm": [-34.0, -34.0, 10.0, 34.0, 34.0, 50.95],
+      "design_id": "sha256:dc2e98109eddaa6f566435309bcf7c193f597b57d8243cabc7b7ad778f25dc8d"
+    },
+    "in_cap": {
+      "part": "cap4",
+      "quantity": 1,
+      "frame": {"origin": [-60.0, 0.0, 52.65], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 236.5422790824357,
+      "local_bounds_mm": [-3.5, -3.5, -8.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:4e22cd9d8d0e1180a6f18b660a7d412a4946273f09c8bfe989b1522b71ddba38"
+    },
+    "in_keeper": {
+      "part": "retainer",
+      "quantity": 1,
+      "frame": {"origin": [-60.0, 0.0, 51.15], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 278.7849320795582,
+      "local_bounds_mm": [-8.0, -8.0, 0.0, 8.0, 8.0, 1.5],
+      "design_id": "sha256:81eea8ae0c45b99b316c8eafed3b4545a3efa6648771f1a67862f5c8a8d4216f"
+    },
+    "in_thrust": {
+      "part": "thrust",
+      "quantity": 1,
+      "frame": {"origin": [-60.0, 0.0, 9.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 123.90441425758145,
+      "local_bounds_mm": [-7.5, -7.5, 0.0, 7.5, 7.5, 1.0],
+      "design_id": "sha256:8ec8d82462b81626e7bf4ed29d349fdd3990e92c7ea8e7f27ba0ccdb07d7da9b"
+    },
+    "knob": {
+      "part": "grip",
+      "quantity": 1,
+      "frame": {"origin": [-60.0, 0.0, 36.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 7163.283781520007,
+      "local_bounds_mm": [-15.485714285714126, -15.485714285714126, 0.0, 15.48571428571438, 15.48571428571438, 15.0],
+      "design_id": "sha256:1295ce5b03db6e9c6d1ff2692bcc306a284d8ee00fd34f55840ccd870bcd287f"
+    },
+    "out_cap": {
+      "part": "cap4",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 33.65], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 236.54227908243575,
+      "local_bounds_mm": [-3.5, -3.5, -8.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:4e22cd9d8d0e1180a6f18b660a7d412a4946273f09c8bfe989b1522b71ddba38"
+    },
+    "out_keeper": {
+      "part": "retainer",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 32.15], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 278.78493207955825,
+      "local_bounds_mm": [-8.0, -8.0, 0.0, 8.0, 8.0, 1.5],
+      "design_id": "sha256:81eea8ae0c45b99b316c8eafed3b4545a3efa6648771f1a67862f5c8a8d4216f"
+    },
+    "out_thrust": {
+      "part": "thrust",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 16.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 123.90441425758146,
+      "local_bounds_mm": [-7.5, -7.5, 0.0, 7.5, 7.5, 1.0],
+      "design_id": "sha256:8ec8d82462b81626e7bf4ed29d349fdd3990e92c7ea8e7f27ba0ccdb07d7da9b"
+    },
+    "pin": {
+      "part": "stud",
+      "quantity": 1,
+      "frame": {"origin": [-90.0, 0.0, 16.0], "x": [-1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 140.8879059692191,
+      "local_bounds_mm": [-3.0, -3.0, -5.0, 3.0, 3.0, 8.0],
+      "design_id": "sha256:0e62e5e19746d4095a7252a7a9c3e46a20762cad9110442629d63f8dc40816cf"
+    },
+    "stand": {
+      "part": "base",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 156481.73610429387,
+      "local_bounds_mm": [-102.0, -59.0, 0.0, 58.0, 59.0, 51.15],
+      "design_id": "sha256:5aab3e2d5ba1bfdcc421d12baaade80c09d627bc00cf779d30cf4e9cc57301b2"
+    },
+    "star": {
+      "part": "geneva",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [0.866025403784329, 0.50000000000019, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 29431.520319888506,
+      "local_bounds_mm": [-52.6585406178333, -47.38591598125163, 17.0, 52.6585406178333, 47.38591598125162, 27.0],
+      "design_id": "sha256:b09fdbf942c25b20533c9e33fa83f962686c2c0438c877376671f4019a0172a6"
+    },
+    "tray": {
+      "part": "dish",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 27.0], "x": [0.866025403784329, 0.50000000000019, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 15626.760951835291,
+      "local_bounds_mm": [-33.0, -33.0, 0.0, 33.0, 33.0, 5.0],
+      "design_id": "sha256:867ef599b41f8fd0873f11951cd1f0519f9bea5ec9bbd3b109d1bc9cd56f3166"
+    }
+  },
+  "contacts": [
+    ["bolt1", "tray"],
+    ["bolt2", "tray"],
+    ["bolt3", "tray"],
+    ["drive", "in_thrust"],
+    ["drive", "knob"],
+    ["drive", "pin"],
+    ["in_cap", "in_keeper"],
+    ["in_keeper", "stand"],
+    ["in_thrust", "stand"],
+    ["out_cap", "out_keeper"],
+    ["out_keeper", "stand"],
+    ["out_thrust", "stand"],
+    ["out_thrust", "star"],
+    ["star", "tray"]
+  ],
+  "clearances": [
+    {"pair": ["bolt1", "star"], "gap_mm": 0.009999999997504753},
+    {"pair": ["bolt2", "star"], "gap_mm": 0.009999999997706304},
+    {"pair": ["bolt3", "star"], "gap_mm": 0.009999999995196518},
+    {"pair": ["drive", "stand"], "gap_mm": 0.005999999999994684},
+    {"pair": ["drive", "star"], "gap_mm": 0.0864999999890683},
+    {"pair": ["in_cap", "stand"], "gap_mm": 0.009999999999997284},
+    {"pair": ["in_keeper", "knob"], "gap_mm": 0.14999999999999858},
+    {"pair": ["out_cap", "stand"], "gap_mm": 0.009999999999999551},
+    {"pair": ["out_keeper", "tray"], "gap_mm": 0.14999999999999858},
+    {"pair": ["stand", "star"], "gap_mm": 0.006000000000000012},
+    {"pair": ["stand", "tray"], "gap_mm": 0.09999999999999964}
+  ]
+}

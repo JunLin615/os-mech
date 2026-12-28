@@ -1,0 +1,116 @@
+{
+  "schema": "os-mech/machine-reference/1",
+  "units": "mm",
+  "bom": {
+    "tray": {
+      "part": "tray",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 171282.3679222408,
+      "local_bounds_mm": [-25.0, -48.0, 0.0, 99.0, 48.0, 21.3],
+      "design_id": "sha256:af1c856f23db8054bd72ce63ad27ecc7054f70ac0a5faaae94de4ba86fda9a08"
+    },
+    "wheel": {
+      "part": "wheel",
+      "quantity": 1,
+      "frame": {"origin": [52.5, 0.0, 0.0], "x": [0.9980267284282708, 0.06279051952932704, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 46663.386685328864,
+      "local_bounds_mm": [-39.0000000999943, -38.953215936250004, 2.5, 39.0000000999998, 38.953215936258005, 45.0],
+      "design_id": "sha256:98cbfe35608f1cdafca323ef9f3a3d494a85ba62712be22a4cc55a4140ed328c"
+    },
+    "pinion": {
+      "part": "pinion",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 9189.820494736503,
+      "local_bounds_mm": [-16.50000009999794, -16.50000009999794, 2.5, 16.50000010000144, 16.50000010000144, 37.8],
+      "design_id": "sha256:0cea866b90a5c0fc650f79d4d0c44a6c192753babea4cdb1d633e45bf80bf51f"
+    },
+    "cover": {
+      "part": "cover",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 81694.74064311085,
+      "local_bounds_mm": [-25.0, -48.0, 17.3, 99.0, 48.0, 28.3],
+      "design_id": "sha256:2389b675bab1dc302a3d98acfaff1800007d6414118f7cae580e92e7fab1baaa"
+    },
+    "bolt0": {
+      "part": "cap",
+      "quantity": 1,
+      "frame": {"origin": [-17.0, -40.0, 28.3], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 339.4115125875265,
+      "local_bounds_mm": [-3.5, -3.5, -16.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:7963a7a2faa258210400ce4ba63c2934fad678d513a1b2d8e84922084ab767ba"
+    },
+    "bolt1": {
+      "part": "cap",
+      "quantity": 1,
+      "frame": {"origin": [-17.0, 40.0, 28.3], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 339.4115125875265,
+      "local_bounds_mm": [-3.5, -3.5, -16.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:7963a7a2faa258210400ce4ba63c2934fad678d513a1b2d8e84922084ab767ba"
+    },
+    "bolt2": {
+      "part": "cap",
+      "quantity": 1,
+      "frame": {"origin": [91.0, 40.0, 28.3], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 339.41151258752654,
+      "local_bounds_mm": [-3.5, -3.5, -16.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:7963a7a2faa258210400ce4ba63c2934fad678d513a1b2d8e84922084ab767ba"
+    },
+    "bolt3": {
+      "part": "cap",
+      "quantity": 1,
+      "frame": {"origin": [91.0, -40.0, 28.3], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 339.41151258752654,
+      "local_bounds_mm": [-3.5, -3.5, -16.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:7963a7a2faa258210400ce4ba63c2934fad678d513a1b2d8e84922084ab767ba"
+    },
+    "crank": {
+      "part": "crank",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 6708.72669443721,
+      "local_bounds_mm": [-8.0, -8.0, 31.0, 8.0, 36.0, 61.0000001],
+      "design_id": "sha256:2ce104546c6667b38bc0406048167014f99b55ade757145d68a0ef69f27ee96d"
+    },
+    "seat": {
+      "part": "seat",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 38.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 176.29047175619118,
+      "local_bounds_mm": [-6.5, -6.5, 0.0, 6.5, 6.5, 1.5],
+      "design_id": "sha256:0d0a29cc3fe67f9678f424be0337ce9ec5387b2c0da397b9643738ed58e00f78"
+    },
+    "retainer": {
+      "part": "short",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 39.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 289.1460301300902,
+      "local_bounds_mm": [-3.5, -3.5, -12.0, 3.5, 3.5, 4.0],
+      "design_id": "sha256:9755e9f8a74f35cf3ba79b657ea8a2b8b2f99564f5e472334ee7cc88053c0287"
+    }
+  },
+  "contacts": [
+    ["bolt0", "cover"],
+    ["bolt1", "cover"],
+    ["bolt2", "cover"],
+    ["bolt3", "cover"],
+    ["cover", "tray"],
+    ["crank", "pinion"],
+    ["crank", "seat"],
+    ["pinion", "tray"],
+    ["retainer", "seat"],
+    ["tray", "wheel"]
+  ],
+  "clearances": [
+    {"pair": ["bolt0", "tray"], "gap_mm": 0.019999999999994713},
+    {"pair": ["bolt1", "tray"], "gap_mm": 0.019999999999994713},
+    {"pair": ["bolt2", "tray"], "gap_mm": 0.019999999999990605},
+    {"pair": ["bolt3", "tray"], "gap_mm": 0.019999999999990605},
+    {"pair": ["cover", "pinion"], "gap_mm": 0.02999999999999965},
+    {"pair": ["cover", "wheel"], "gap_mm": 0.0299999999999959},
+    {"pair": ["pinion", "retainer"], "gap_mm": 0.019999999999999817},
+    {"pair": ["pinion", "wheel"], "gap_mm": 0.07517540966325832}
+  ]
+}

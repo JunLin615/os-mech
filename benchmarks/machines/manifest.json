@@ -1,0 +1,140 @@
+{
+  "schema": "os-mech/machine-fixtures/1",
+  "cases": {
+    "reducer": {
+      "class": "original",
+      "occurrences": 11,
+      "definitions": 8,
+      "contacts": 10,
+      "sha256": {
+        "assembly.json": "88f148b9596de5e753db11bd4f8515811ad8aca17e97970b3157bb1d16178d9e",
+        "reference.json": "9243989bfc4917eaf6476e76156704673dde45fb4d7a7c84c82ed1da2c12fd1d",
+        "lands.json": "9371aabf5150de6f4f1645c7b4adc295161ec5d1713d5aeb182bbd8d7355fc97"
+      }
+    },
+    "indexer": {
+      "class": "original",
+      "occurrences": 19,
+      "definitions": 12,
+      "contacts": 18,
+      "sha256": {
+        "assembly.json": "c9b28247a46a327028f0d7ebb94cba4561cf386976abc2b1362e4c09abf7bfb8",
+        "reference.json": "d7174ef7510c640e80c6daddf81db07bb187ffa911dc0a3e21ba8789410b8234",
+        "lands.json": "14315e49be7cd52a99e12e017c78d7bf57f42d2c0e1a1af4cbf144d251596882",
+        "geneva_pair.json": "729589d1c9dd2bc1e7edf1bd18866949f08223494e3a87eb7427d5f497044166",
+        "geneva_requirements.json": "5f9119d88b4d735460a341015240c17e3b6473f87e87b3176aac763b9df8caf8",
+        "geneva_study.json": "74ecdd0fb34db1bfd0b300e0e98cb3ff8556c45066c424f4621b92438b2deb3b"
+      }
+    },
+    "toggle": {
+      "class": "original",
+      "occurrences": 27,
+      "definitions": 13,
+      "contacts": 13,
+      "sha256": {
+        "assembly.json": "82408c83e144dee68b09e8800aa5aba648d5cf017363b445ce4b16035fe9ca20",
+        "reference.json": "cf0b8f8f9b2216fb71c1a0e76fc480f1ff25baa377f26e94f7f057a48107c42e",
+        "open.json": "850dec27944df2eb3d3795530356c0eb43843fcd22b20c8c86a8a88f6ec26685",
+        "dead.json": "e2e379bbe01deb87994aa359e246bd340968e4ae6fa80104eff0ba91505c15b4",
+        "lands.json": "1af22a1ce22d83306cdecedacc49c1de81cf5b34b8bac0a889c90b182aa1b1e0",
+        "toggle_project.json": "c8132b8478289c61ad40ced4adbef47bc8d081f01a82714a75f426ee5b5b0002",
+        "toggle_requirements.json": "e8f9bed74858c033276a47832a5265ea6554090d9d2fa4e8e07c485d0d80f553",
+        "toggle_study.json": "8a8dccc713551c7d110162e8a764ecc280717a264299646d8ca0c661729497d7"
+      }
+    },
+    "carriage": {
+      "class": "original",
+      "occurrences": 59,
+      "definitions": 27,
+      "contacts": 62,
+      "sha256": {
+        "assembly.json": "74f094176c77700a0a70c03f108263149814298b1f8e7a0b7d800bbf0d6e7a61",
+        "reference.json": "3ef445a415bf5f4212dacadf1e0710a340bcfadbfce76890202250a557d01ad7",
+        "positions/R75/assembly.json": "a9070bbb307237dcb6faa0cf033a54d3a4ed55897a26a27a47de347d0b551d8d",
+        "variants/short_at_work_end/assembly.json": "629b1cff32a057c6d78eb1ce8c8288662b0c60270bc2f8201a6a38c8c2563003",
+        "evidence/head_lift.json": "ef433c487099f9fbd3f42f2736bc1b5389ae621abbd9551f1c8794243a5322b2",
+        "evidence/wire_lift.json": "623d1410450f66632ef09dd072d6758d91178eaebace12fd81902e5e02cacff9",
+        "lands.json": "986ee2f770448ecd673851af1a7ea85c29c400de7c83c1356ff7f3ab72911201"
+      }
+    },
+    "chassis": {
+      "class": "original",
+      "occurrences": 51,
+      "definitions": 15,
+      "contacts": 58,
+      "sha256": {
+        "assembly.json": "b4ae7414d7979ce9cd4dea39c549dcc6f234d046727f60c0a806f8612e018b25",
+        "reference.json": "cc5e57934c68cb6aad0d717f45551c01ea71891b6cb533c11d94d930d1438a14",
+        "native_hood_motion.json": "14b2c7948275fade5a0185608243035c4df685cedff3096bccdc4b37fe13af7c",
+        "lands.json": "ee224d2cd61c4bb88f4fdeb553ee3c6333006709fc597a0dd9321e4f5c3cd0d0"
+      }
+    },
+    "valve": {
+      "class": "original",
+      "occurrences": 15,
+      "definitions": 11,
+      "contacts": 20,
+      "sha256": {
+        "assembly.json": "97ea28bebda7995952c893a8ff88d3f9920deff862c810eb9f032c4fda581930",
+        "reference.json": "bd57ba3500d1af465dfd925b2c4c37d7c4ba70f9611f9728024e95a8f30fa14e",
+        "evidence/compact/assembly.json": "ffc344f513854b8331c7dae1a4198f77c74ac5d7016110a6fa7af9902ff243db",
+        "lands.json": "fbd83cc701a48db77877aaed39341d01ddb8af2bbf7ec631b03e3823d987b2ab"
+      }
+    },
+    "snap": {
+      "class": "original",
+      "occurrences": 7,
+      "definitions": 7,
+      "contacts": 6,
+      "sha256": {
+        "assembly.json": "73a090d88a379b70c7cb1f2a8fccf530c8407bbe5d4b7cb2d4169c0c3ca5c3bd",
+        "reference.json": "845518766246d5191f98ea4fea95d568caf9dc1e1d89ee3c49a71e0dcba5afb0",
+        "states/nominal_squeezed.json": "95cd8e26d7952bb0341823a898ab33e39f9242cd237bd6c6fff327effe7bd20b",
+        "states/thick_arm_squeezed.json": "72d01acbfc6a649dcf8f7e3ffc036148d03a4f37a30785972192e783f8fd5206",
+        "states/short_hook.json": "001cebd5e188907ccbea548eac4f40ed254da53dbc98d512afbf10d8e16150ab",
+        "lands.json": "b8531afd19f282a7411ef4edd4fa5e68529d7e05cd613bebe612fcdf1fdad6c8"
+      }
+    },
+    "indexer_robust": {
+      "class": "follow_up",
+      "occurrences": 15,
+      "definitions": 10,
+      "contacts": 14,
+      "sha256": {
+        "assembly.json": "b1910d92294f91a51a6b367b737d857a88020cf74d3f7f84bf4d179d7392e92b",
+        "reference.json": "7c554a23ddf0a11c5660921553914d6da03bf68b0fc261b168c87986da370be3"
+      }
+    },
+    "snap_robust": {
+      "class": "follow_up",
+      "occurrences": 7,
+      "definitions": 7,
+      "contacts": 6,
+      "sha256": {
+        "assembly.json": "a2d14728ee8fff3ec4f7088d0b440140ed1a1b0b283b93e7ee20ecd0871a45f6",
+        "reference.json": "9a0c490704aa53ff295ca5005af5d47f5f9aa925c508cbaebe7d5750b53a01fc",
+        "states/dual_depress.json": "694d7187a86b06b602a4bbaf9f420c9e5a696a024b961fb5bb4d03f36ead1b1b",
+        "states/original_roll.json": "0803b205a6957b6d39bd9b3914fd0de3b5bd88829522651c60cd1b4ad92993d1",
+        "states/blocked_top.json": "522fce55612d0e8078a774d392358b4091732c7820dee977677af694c5bbb74d",
+        "states/original_transfer.json": "e26a10addaac1f55b1c0a662853064fe20cbc4c6019f757096a08b82a1f80e1b",
+        "states/blocked_transfer.json": "2b625c712c139a34ad3c0d55d58ca2388cfc2e140490099c8822b0abeca2bcd2",
+        "states/alternate_transfer_07.json": "c5ed32ff86d86df8bad13a0b9f0b915d8837cbd5dda5c763039d4ea1881d3e44"
+      }
+    },
+    "interlock": {
+      "class": "follow_up",
+      "occurrences": 13,
+      "definitions": 11,
+      "contacts": 16,
+      "sha256": {
+        "assembly.json": "c6a714d42fd7cf67e6607b4a99a58e25b665b77a3c32c7e1b3b290b6f3c32991",
+        "reference.json": "762bd35c1e8a875b7d2dfc4de596ff620fd833bf35646ebfa8dbbfef6f85b8e7",
+        "states/hold_N.json": "b99824727cf54b0cd7fa1b3e1c1b36a956368ea56b9de1574c7bc5e73637cecd",
+        "states/cross.json": "a35376106f2fce1747f638d2fc8e044d4b7365203f580ed41be28b420dd6fc3b",
+        "states/short_blade_blocked.json": "e3e7eca8f74d6114db5cf08ef6e808f0165e97de12dadf23c6368f0910040d5a",
+        "states/lost_restore.json": "b094e2ec2c3e5f0930307d41d78979c2d26b6190342935bcad05ca15f597d845",
+        "linkage.json": "b80d9263fdca88cd22e38428d27200b10fe7feac4a33d4130df3618142faf39e"
+      }
+    }
+  }
+}

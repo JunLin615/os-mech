@@ -1,0 +1,8 @@
+{
+  "schema": "os-mech/assembly-requirements/1",
+  "units": "mm",
+  "checks": [
+    {"kind": "clearance", "id": "drive_star", "left": "drive", "right": "star", "minimum_mm": 0},
+    {"kind": "clearance", "id": "pin_star", "left": "pin", "right": "star", "minimum_mm": 0}
+  ]
+}

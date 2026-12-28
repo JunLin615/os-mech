@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Run Linux checks alone or add wheel and optomechanical flights
+        description: Run Linux checks alone or add wheel, machine and optomechanical flights
         type: choice
         required: true
         default: focus
@@ -38,6 +38,26 @@ jobs:
       - run: uv run --no-sync pytest -q kit/tests
       - run: uv run --no-sync ruff check src tests examples benchmarks kit tools .github/scripts
       - run: uv run --no-sync ruff format --check src tests examples benchmarks kit tools .github/scripts
+
+  machines:
+    if: inputs.suite == 'flight'
+    name: Ten machine designs / Linux / Python 3.14
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: uv sync --frozen --python 3.14
+      - name: Rebuild the seven originals and three follow-ups with their negative controls
+        run: uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --out out/machines
 
   optomechanical:
     if: inputs.suite == 'flight'

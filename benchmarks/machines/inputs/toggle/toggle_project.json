@@ -1,0 +1,125 @@
+{
+  "schema": "os-mech/project/1",
+  "units": "mm",
+  "parameters": {
+    "ac": 17.0,
+    "cd": 17.928498393145958,
+    "bd": 31.304951684997057,
+    "ax": -42.0,
+    "az": 23.0,
+    "bz": 41.0,
+    "stop_height": 17.000000000000004,
+    "adjust": 0,
+    "sheet": 3.0,
+    "diametral": 0.06,
+    "unit_ax": 0,
+    "offset_ax": {"op": "mul", "args": ["$diametral", "$unit_ax"]},
+    "unit_az": 0,
+    "offset_az": {"op": "mul", "args": ["$diametral", "$unit_az"]},
+    "unit_bx": 0,
+    "offset_bx": {"op": "mul", "args": ["$diametral", "$unit_bx"]},
+    "unit_bz": 0,
+    "offset_bz": {"op": "mul", "args": ["$diametral", "$unit_bz"]},
+    "unit_cx": 0,
+    "offset_cx": {"op": "mul", "args": ["$diametral", "$unit_cx"]},
+    "unit_cz": 0,
+    "offset_cz": {"op": "mul", "args": ["$diametral", "$unit_cz"]},
+    "unit_dx": 0,
+    "offset_dx": {"op": "mul", "args": ["$diametral", "$unit_dx"]},
+    "unit_dz": 0,
+    "offset_dz": {"op": "mul", "args": ["$diametral", "$unit_dz"]},
+    "a_x": {"op": "add", "args": ["$ax", "$offset_ax"]},
+    "a_z": {"op": "add", "args": ["$az", "$offset_az"]},
+    "b_x": {"op": "add", "args": [0.0, "$offset_bx"]},
+    "b_z": {"op": "add", "args": ["$bz", "$offset_bz"]},
+    "stop_drop": {"op": "sub", "args": ["$a_z", "$stop_height"]},
+    "far": {
+      "op": "sub",
+      "args": [
+        {"op": "atan2", "args": ["$stop_drop", {"op": "sub", "args": ["$a_x", -75]}]},
+        {"op": "asin", "args": [{"op": "div", "args": [6, {"op": "hypot", "args": [{"op": "sub", "args": ["$a_x", -75]}, "$stop_drop"]}]}]}
+      ]
+    },
+    "near": {
+      "op": "sub",
+      "args": [
+        {"op": "atan2", "args": ["$stop_drop", {"op": "sub", "args": ["$a_x", -65]}]},
+        {"op": "asin", "args": [{"op": "div", "args": [6, {"op": "hypot", "args": [{"op": "sub", "args": ["$a_x", -65]}, "$stop_drop"]}]}]}
+      ]
+    },
+    "input_deg": {"op": "add", "args": [76.5, {"op": "min", "args": ["$near", "$far"]}]},
+    "bc_x": {
+      "op": "sub",
+      "args": [
+        {"op": "add", "args": ["$a_x", {"op": "mul", "args": ["$ac", {"op": "cos", "args": ["$input_deg"]}]}, "$offset_cx"]},
+        {"op": "add", "args": ["$b_x", "$offset_dx"]}
+      ]
+    },
+    "bc_z": {
+      "op": "sub",
+      "args": [
+        {"op": "add", "args": ["$a_z", {"op": "mul", "args": ["$ac", {"op": "sin", "args": ["$input_deg"]}]}, "$offset_cz"]},
+        {"op": "add", "args": ["$b_z", "$offset_dz"]}
+      ]
+    },
+    "bc": {"op": "hypot", "args": ["$bc_x", "$bc_z"]},
+    "triangle_deg": {
+      "op": "acos",
+      "args": [
+        {
+          "op": "div",
+          "args": [
+            {"op": "sub", "args": [{"op": "add", "args": [{"op": "pow", "args": ["$bd", 2]}, {"op": "pow", "args": ["$bc", 2]}]}, {"op": "pow", "args": ["$cd", 2]}]},
+            {"op": "mul", "args": [2, "$bd", "$bc"]}
+          ]
+        }
+      ]
+    },
+    "rocker_deg": {"op": "add", "args": [206.565051177078, {"op": "atan2", "args": ["$bc_z", "$bc_x"]}, {"op": "neg", "args": ["$triangle_deg"]}]},
+    "retained": {
+      "op": "max",
+      "args": [
+        0,
+        {
+          "op": "sub",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "sub",
+                  "args": [{"op": "add", "args": ["$sheet", 4.5]}, {"op": "add", "args": ["$b_z", {"op": "mul", "args": [24.0, {"op": "sin", "args": ["$rocker_deg"]}]}]}]
+                },
+                {"op": "cos", "args": ["$rocker_deg"]}
+              ]
+            },
+            {"op": "add", "args": [-34.5, "$adjust"]}
+          ]
+        }
+      ]
+    }
+  },
+  "model": {
+    "schema": "os-mech/assembly/1",
+    "units": "mm",
+    "parts": {
+      "sleeve": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [{"id": "strip", "op": "box", "origin": [3.3, -0.2, -17], "size": [0.4, 0.4, 37]}],
+        "result": "strip"
+      },
+      "face": {
+        "schema": "os-mech/design/1",
+        "units": "mm",
+        "features": [{"id": "strip", "op": "box", "origin": [3.3, -0.2, -30], "size": [0.4, 0.4, 1]}],
+        "result": "strip"
+      }
+    },
+    "instances": [
+      {"id": "sleeve", "part": "sleeve"},
+      {"id": "flange", "part": "face", "frame": {"origin": [0, 0, {"$": "retained"}], "x": [1, 0, 0], "z": [0, 0, 1]}},
+      {"id": "cap", "part": "face", "parent": "flange", "frame": {"origin": [0, 0, 50], "x": [1, 0, 0], "z": [0, 0, 1]}}
+    ]
+  }
+}

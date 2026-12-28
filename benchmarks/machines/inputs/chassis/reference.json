@@ -1,0 +1,501 @@
+{
+  "schema": "os-mech/machine-reference/1",
+  "units": "mm",
+  "bom": {
+    "adc": {
+      "part": "adc",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 85.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3520.0,
+      "local_bounds_mm": [-11.0, -10.0, 0.0, 11.0, 10.0, 8.0],
+      "design_id": "sha256:c19996e6e08d918cbb6548ccc2155c44ba4d5290d7743fec22ce39030fc7748a"
+    },
+    "base1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 12.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689691,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "base2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 12.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689691,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "base3": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 128.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689689,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "base4": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 128.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689689,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "board1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 44.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689696,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "board2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 44.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689696,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "board3": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 112.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "board4": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 112.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "cap1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 12.0, 63.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689691,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "cap2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 12.0, 63.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689691,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "cap3": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 128.0, 63.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689689,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "cap4": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 128.0, 63.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 104.86367923689689,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "converter": {
+      "part": "converter",
+      "quantity": 1,
+      "frame": {"origin": [-20.0, 90.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 5568.000000000002,
+      "local_bounds_mm": [-17.0, -11.0, 0.0, 17.0, 11.0, 12.0],
+      "design_id": "sha256:1f434d646f1d1661969d2d74402e9ed173b13c83997ba07329332f2cf8c16f08"
+    },
+    "fan": {
+      "part": "fan",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 126.5, 32.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 6125.2849735469235,
+      "local_bounds_mm": [-27.0, -20.0, 0.0, 20.0, 20.0, 12.0],
+      "design_id": "sha256:e443518fa74b0591be253de27a44d059a9d8f954efe5a656a6417ccc3d8b69ac"
+    },
+    "fan_power": {
+      "part": "header",
+      "quantity": 1,
+      "frame": {"origin": [13.0, 96.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 699.9999999999999,
+      "local_bounds_mm": [-5.0, -5.0, 0.0, 5.0, 5.0, 7.0],
+      "design_id": "sha256:714933c7ce1e14aab0fe549f86400e4d8e7d3a6e41c342e86f7d68b0a8c662a8"
+    },
+    "fanfix1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [20.0, 140.0, 16.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "fanfix2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [20.0, 140.0, 48.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "fanfix3": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [52.0, 140.0, 16.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "fanfix4": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [52.0, 140.0, 48.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "hood": {
+      "part": "hood",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 64295.23272254084,
+      "local_bounds_mm": [-97.5, 0.0, 1.4999999999999998, 97.5, 140.0, 63.500000000000014],
+      "design_id": "sha256:f6e87d9028503c53ff8b3794d48e4339ecbde526681e78eb16674091cfcd9763"
+    },
+    "in_A": {
+      "part": "header",
+      "quantity": 1,
+      "frame": {"origin": [-36.0, 57.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 699.9999999999999,
+      "local_bounds_mm": [-5.0, -5.0, 0.0, 5.0, 5.0, 7.0],
+      "design_id": "sha256:714933c7ce1e14aab0fe549f86400e4d8e7d3a6e41c342e86f7d68b0a8c662a8"
+    },
+    "in_B": {
+      "part": "header",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 57.0, 15.1], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 699.9999999999999,
+      "local_bounds_mm": [-5.0, -5.0, 0.0, 5.0, 5.0, 7.0],
+      "design_id": "sha256:714933c7ce1e14aab0fe549f86400e4d8e7d3a6e41c342e86f7d68b0a8c662a8"
+    },
+    "jackA1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-48.5, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, -1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "jackA2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-23.5, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, -1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "jackB1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [23.5, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, -1.0, 0.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "jackB2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [48.5, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, -1.0, 0.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "pad1": {
+      "part": "foot",
+      "quantity": 1,
+      "frame": {"origin": [-69.0, 18.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 923.6282401553991,
+      "local_bounds_mm": [-7.0, -7.0, -6.0, 7.0, 7.0, 0.0],
+      "design_id": "sha256:727559132cecdef3b8c2eff6ad65c3bc51b2718052573b0a6fe56e2dc920f018"
+    },
+    "pad2": {
+      "part": "foot",
+      "quantity": 1,
+      "frame": {"origin": [69.0, 18.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 923.6282401553992,
+      "local_bounds_mm": [-7.0, -7.0, -6.0, 7.0, 7.0, 0.0],
+      "design_id": "sha256:727559132cecdef3b8c2eff6ad65c3bc51b2718052573b0a6fe56e2dc920f018"
+    },
+    "pad3": {
+      "part": "foot",
+      "quantity": 1,
+      "frame": {"origin": [-69.0, 122.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 923.628240155399,
+      "local_bounds_mm": [-7.0, -7.0, -6.0, 7.0, 7.0, 0.0],
+      "design_id": "sha256:727559132cecdef3b8c2eff6ad65c3bc51b2718052573b0a6fe56e2dc920f018"
+    },
+    "pad4": {
+      "part": "foot",
+      "quantity": 1,
+      "frame": {"origin": [69.0, 122.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 923.6282401553992,
+      "local_bounds_mm": [-7.0, -7.0, -6.0, 7.0, 7.0, 0.0],
+      "design_id": "sha256:727559132cecdef3b8c2eff6ad65c3bc51b2718052573b0a6fe56e2dc920f018"
+    },
+    "pcb": {
+      "part": "pcb",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 13.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 16574.85593473516,
+      "local_bounds_mm": [-65.0, 38.0, 0.0, 65.0, 118.0, 1.6],
+      "design_id": "sha256:5b02027aca57c90bfd25ec606d11b79655d8c34a7c1233dd94813278832da406"
+    },
+    "pillar1": {
+      "part": "spacer",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 44.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 516.0857614869941,
+      "local_bounds_mm": [-4.0, -4.0, 0.0, 4.0, 4.0, 12.0],
+      "design_id": "sha256:793e1e27f76d38a6cb06c755b86c4209da661c3dbe5866814632d9a9a6fa431b"
+    },
+    "pillar2": {
+      "part": "spacer",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 44.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 516.0857614869941,
+      "local_bounds_mm": [-4.0, -4.0, 0.0, 4.0, 4.0, 12.0],
+      "design_id": "sha256:793e1e27f76d38a6cb06c755b86c4209da661c3dbe5866814632d9a9a6fa431b"
+    },
+    "pillar3": {
+      "part": "spacer",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 112.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 516.0857614869939,
+      "local_bounds_mm": [-4.0, -4.0, 0.0, 4.0, 4.0, 12.0],
+      "design_id": "sha256:793e1e27f76d38a6cb06c755b86c4209da661c3dbe5866814632d9a9a6fa431b"
+    },
+    "pillar4": {
+      "part": "spacer",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 112.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 516.0857614869939,
+      "local_bounds_mm": [-4.0, -4.0, 0.0, 4.0, 4.0, 12.0],
+      "design_id": "sha256:793e1e27f76d38a6cb06c755b86c4209da661c3dbe5866814632d9a9a6fa431b"
+    },
+    "port_A": {
+      "part": "socket",
+      "quantity": 1,
+      "frame": {"origin": [-36.0, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 6000.615172842619,
+      "local_bounds_mm": [-16.0, -11.0, -9.0, 16.0, 11.0, 20.0],
+      "design_id": "sha256:70bc79eefbc3faf2467da80c346d42d34e7730df8d89d87f766e2ef28858eea8"
+    },
+    "port_B": {
+      "part": "socket",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 0.0, 42.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 6000.615172842619,
+      "local_bounds_mm": [-16.0, -11.0, -9.0, 16.0, 11.0, 20.0],
+      "design_id": "sha256:70bc79eefbc3faf2467da80c346d42d34e7730df8d89d87f766e2ef28858eea8"
+    },
+    "rotor": {
+      "part": "rotor",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 126.5, 32.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 973.2238763109984,
+      "local_bounds_mm": [-14.825408687495626, -17.0733327258, 1.0, 17.65, 17.0733327258017, 13.1],
+      "design_id": "sha256:fd3d71c2be803c1ad622543c9b2610a64f51601d2414ff16ce7edcbb9ecdec90"
+    },
+    "tie1": {
+      "part": "tie",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 12.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3718.1936577258275,
+      "local_bounds_mm": [-4.5, -4.5, 0.0, 4.5, 4.5, 60.5],
+      "design_id": "sha256:77024b1a4c0064649603eee01df9e02f9e398c1ba04e0ef38154a170e6c710b3"
+    },
+    "tie2": {
+      "part": "tie",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 12.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3718.1936577258275,
+      "local_bounds_mm": [-4.5, -4.5, 0.0, 4.5, 4.5, 60.5],
+      "design_id": "sha256:77024b1a4c0064649603eee01df9e02f9e398c1ba04e0ef38154a170e6c710b3"
+    },
+    "tie3": {
+      "part": "tie",
+      "quantity": 1,
+      "frame": {"origin": [-82.0, 128.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3718.1936577258266,
+      "local_bounds_mm": [-4.5, -4.5, 0.0, 4.5, 4.5, 60.5],
+      "design_id": "sha256:77024b1a4c0064649603eee01df9e02f9e398c1ba04e0ef38154a170e6c710b3"
+    },
+    "tie4": {
+      "part": "tie",
+      "quantity": 1,
+      "frame": {"origin": [82.0, 128.0, 1.5], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 3718.1936577258266,
+      "local_bounds_mm": [-4.5, -4.5, 0.0, 4.5, 4.5, 60.5],
+      "design_id": "sha256:77024b1a4c0064649603eee01df9e02f9e398c1ba04e0ef38154a170e6c710b3"
+    },
+    "tray": {
+      "part": "tray",
+      "quantity": 1,
+      "frame": {"origin": [0.0, 0.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, 1.0]},
+      "volume_mm3": 68284.04471356251,
+      "local_bounds_mm": [-92.0, -1.110223024625e-15, -1.42108547152e-14, 92.0, 140.0, 61.2],
+      "design_id": "sha256:6dc37c4a18874d45a6a3a01a96034cf6bbf3819ba43d3817fecaad95c1113dad"
+    },
+    "under1": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 44.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "under2": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 44.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689694,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "under3": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [-59.0, 112.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "under4": {
+      "part": "M3x6",
+      "quantity": 1,
+      "frame": {"origin": [59.0, 112.0, 0.0], "x": [1.0, 0.0, 0.0], "z": [0.0, 0.0, -1.0]},
+      "volume_mm3": 104.86367923689693,
+      "local_bounds_mm": [-2.75, -2.75, -6.0, 2.75, 2.75, 3.0],
+      "design_id": "sha256:d203158f6710c70dc14fc55069d43ab3d080fcf872f792b107d6ce6caf42f98f"
+    },
+    "wire_A": {
+      "part": "signal_lead",
+      "quantity": 1,
+      "frame": {"origin": [-36.0, 20.0, 42.0], "x": [0.0, 0.0, -1.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 634.1235015589773,
+      "local_bounds_mm": [-2.0, -2.0000001, 0.0, 19.9, 2.0000001, 39.0],
+      "design_id": "sha256:29deb670b3c1b91f7591d7014f0e244f0a501546c4e4fd690e82396dd30124c4"
+    },
+    "wire_B": {
+      "part": "signal_lead",
+      "quantity": 1,
+      "frame": {"origin": [36.0, 20.0, 42.0], "x": [0.0, 0.0, -1.0], "z": [0.0, 1.0, 0.0]},
+      "volume_mm3": 634.1235015589773,
+      "local_bounds_mm": [-2.0, -2.0000001, 0.0, 19.9, 2.0000001, 39.0],
+      "design_id": "sha256:29deb670b3c1b91f7591d7014f0e244f0a501546c4e4fd690e82396dd30124c4"
+    },
+    "wire_fan": {
+      "part": "fan_lead",
+      "quantity": 1,
+      "frame": {"origin": [13.0, 126.5, 44.0], "x": [0.0, 0.0, -1.0], "z": [0.0, -1.0, 0.0]},
+      "volume_mm3": 577.574833794358,
+      "local_bounds_mm": [-2.0, -2.0000001, 0.0, 21.9, 2.0000001, 32.5],
+      "design_id": "sha256:626e0dfbe9380f0f3a78cdab7dc8d49b67db2c2d327bec32494af29c86ee1ce9"
+    }
+  },
+  "contacts": [
+    ["adc", "pcb"],
+    ["base1", "tray"],
+    ["base2", "tray"],
+    ["base3", "tray"],
+    ["base4", "tray"],
+    ["board1", "pcb"],
+    ["board2", "pcb"],
+    ["board3", "pcb"],
+    ["board4", "pcb"],
+    ["cap1", "hood"],
+    ["cap2", "hood"],
+    ["cap3", "hood"],
+    ["cap4", "hood"],
+    ["converter", "pcb"],
+    ["fan", "tray"],
+    ["fan", "wire_fan"],
+    ["fan_power", "pcb"],
+    ["fan_power", "wire_fan"],
+    ["fanfix1", "tray"],
+    ["fanfix2", "tray"],
+    ["fanfix3", "tray"],
+    ["fanfix4", "tray"],
+    ["hood", "tie1"],
+    ["hood", "tie2"],
+    ["hood", "tie3"],
+    ["hood", "tie4"],
+    ["in_A", "pcb"],
+    ["in_A", "wire_A"],
+    ["in_B", "pcb"],
+    ["in_B", "wire_B"],
+    ["jackA1", "tray"],
+    ["jackA2", "tray"],
+    ["jackB1", "tray"],
+    ["jackB2", "tray"],
+    ["pad1", "tray"],
+    ["pad2", "tray"],
+    ["pad3", "tray"],
+    ["pad4", "tray"],
+    ["pcb", "pillar1"],
+    ["pcb", "pillar2"],
+    ["pcb", "pillar3"],
+    ["pcb", "pillar4"],
+    ["pillar1", "tray"],
+    ["pillar2", "tray"],
+    ["pillar3", "tray"],
+    ["pillar4", "tray"],
+    ["port_A", "tray"],
+    ["port_A", "wire_A"],
+    ["port_B", "tray"],
+    ["port_B", "wire_B"],
+    ["tie1", "tray"],
+    ["tie2", "tray"],
+    ["tie3", "tray"],
+    ["tie4", "tray"],
+    ["tray", "under1"],
+    ["tray", "under2"],
+    ["tray", "under3"],
+    ["tray", "under4"]
+  ],
+  "clearances": [
+    {"pair": ["base1", "tie1"], "gap_mm": 0.019999999999992586},
+    {"pair": ["base2", "tie2"], "gap_mm": 0.019999999999992586},
+    {"pair": ["base3", "tie3"], "gap_mm": 0.01999999999999192},
+    {"pair": ["base4", "tie4"], "gap_mm": 0.01999999999999192},
+    {"pair": ["board1", "pillar1"], "gap_mm": 0.020000000000003126},
+    {"pair": ["board2", "pillar2"], "gap_mm": 0.020000000000003126},
+    {"pair": ["board3", "pillar3"], "gap_mm": 0.020000000000003126},
+    {"pair": ["board4", "pillar4"], "gap_mm": 0.020000000000003126},
+    {"pair": ["cap1", "tie1"], "gap_mm": 0.019999999999993488},
+    {"pair": ["cap2", "tie2"], "gap_mm": 0.019999999999993488},
+    {"pair": ["cap3", "tie3"], "gap_mm": 0.019999999999992364},
+    {"pair": ["cap4", "tie4"], "gap_mm": 0.019999999999992364},
+    {"pair": ["fan", "fanfix1"], "gap_mm": 0.019999999999996},
+    {"pair": ["fan", "fanfix2"], "gap_mm": 0.01999999999999512},
+    {"pair": ["fan", "fanfix3"], "gap_mm": 0.01999999999999336},
+    {"pair": ["fan", "fanfix4"], "gap_mm": 0.019999999999993197},
+    {"pair": ["fan", "rotor"], "gap_mm": 0.04999999999999529},
+    {"pair": ["jackA1", "port_A"], "gap_mm": 0.019999999999995015},
+    {"pair": ["jackA2", "port_A"], "gap_mm": 0.01999999999999484},
+    {"pair": ["jackB1", "port_B"], "gap_mm": 0.01999999999999484},
+    {"pair": ["jackB2", "port_B"], "gap_mm": 0.019999999999995015},
+    {"pair": ["pillar1", "under1"], "gap_mm": 0.019999999999995823},
+    {"pair": ["pillar2", "under2"], "gap_mm": 0.019999999999995823},
+    {"pair": ["pillar3", "under3"], "gap_mm": 0.019999999999985925},
+    {"pair": ["pillar4", "under4"], "gap_mm": 0.019999999999985925}
+  ]
+}

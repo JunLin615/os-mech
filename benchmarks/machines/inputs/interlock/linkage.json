@@ -1,0 +1,19 @@
+{
+  "schema": "os-mech/linkage/1",
+  "units": "mm",
+  "search_branches": false,
+  "drivers": {"pushN": "$n", "pushS": "$s"},
+  "parameters": {"n": 0.0, "s": 0.0},
+  "constraints": [
+    {
+      "id": "driveN",
+      "kind": "point_on_line",
+      "refs": [{"instance": "pushN", "point": [5.0, 0.0, 11.7]}, {"instance": "yoke", "point": [0.0, 0.0, 11.7], "axis": [1, 0, 0]}]
+    },
+    {
+      "id": "driveS",
+      "kind": "point_on_line",
+      "refs": [{"instance": "pushS", "point": [5.0, 0.0, 11.7]}, {"instance": "yoke", "point": [0.0, 0.0, 11.7], "axis": [1, 0, 0]}]
+    }
+  ]
+}
