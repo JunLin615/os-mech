@@ -247,3 +247,77 @@ def test_order_evidence_depends_on_the_remaining_bodies():
 def test_model_validation(kw):
     with pytest.raises(ModelError):
         audit(read("barrel"), policy(**kw))
+
+
+def test_diameters_and_axes_alone_do_not_establish_engagement():
+    d = read("barrel")
+
+    def cylinder(r, side):
+        return dict(type="cylinder", point=[0, 0, 0], axis=[0, 0, 1], side=side, radius=r)
+
+    d["parts"]["retainer"]["datums"] = {"od": cylinder(9, "outer")}
+    d["parts"]["housing"]["datums"] = {"id": cylinder(10, "inner")}
+    m = dict(
+        id="engage",
+        relation="axes",
+        left=dict(instance="housing", datum="id"),
+        right=dict(instance="ring", datum="od"),
+        stations_mm=[[0, 0, 8.5], [0, 0, 9.5]],
+        trim_mm=0.0001,
+        maximum_mm=0.02,
+        tolerance_deg=0.01,
+        diametral_mm=[1.9, 2.1],
+    )
+    check = policy(mates=[m], required=["mates"])
+    good = audit(d, check)
+    assert good["status"] == "pass" and "mates" in good["coverage"]["sampled"]
+    away = audit(d, check, positions={"ring": 22})
+    assert row(away, "static_pairs")["status"] == "pass"
+    assert away["status"] == "fail"
+    assert row(away, "mate")["violations"] == ["trim[0]", "trim[1]"]
+    d["instances"][1]["frame"] = dict(origin=[0.03, 0, 0], x=[1, 0, 0], z=[0, 0, 1])
+    bad = row(audit(d, check), "mate")
+    assert bad["measurements"][1]["axis_offset_mm"] == pytest.approx(0.03)
+    assert bad["violations"] == ["separation[0]", "separation[1]"]
+    m["diametral_mm"] = [1, 1.95]
+    assert "diametral_clearance" in row(audit(d, check), "mate")["violations"]
+    m["left"]["datum"] = "none"
+    assert row(audit(d, check), "mate")["reason"] == "unresolved_mate"
+    m["diametral_mm"] = [4, 2]
+    with pytest.raises(ModelError):
+        audit(d, check)
+
+
+def test_measured_face_seats_orientation_and_gap():
+    d = linear([0, 2.5])
+
+    def plane(x, normal):
+        return dict(type="plane", point=[x, 0, 0], normal=normal)
+
+    d["parts"]["p0"]["datums"] = {"seat": plane(2, [1, 0, 0])}
+    d["parts"]["p1"]["datums"] = {"face": plane(2.5, [-1, 0, 0]), "side": plane(3, [0, -1, 0])}
+    m = dict(
+        id="opposed",
+        relation="seats",
+        left=dict(instance="a0", datum="seat"),
+        right=dict(instance="a1", datum="face"),
+        stations_mm=[[2, 1, 1]],
+        trim_mm=1e-5,
+        tolerance_deg=0.001,
+        gap_mm=[0.45, 0.55],
+    )
+    direction = dict(
+        id="side",
+        left=m["left"],
+        right=dict(instance="a1", datum="side"),
+        relation="perpendicular",
+        tolerance_deg=0.001,
+    )
+    rules = policy(mates=[m, direction])
+    assert audit(d, rules)["status"] == "pass"
+    m["gap_mm"] = [0, 0.2]
+    bad = row(audit(d, rules), "mate")
+    assert bad["status"] == "fail"
+    assert bad["measurements"][0]["signed_gap_mm"] == pytest.approx(0.5)
+    direction["relation"] = "parallel"
+    assert audit(d, policy(mates=[direction]))["status"] == "fail"

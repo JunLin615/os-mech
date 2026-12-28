@@ -103,6 +103,26 @@ guard if no overlap is measured. The allowance is recorded. Contact during motio
 requires a conservative bound. No allowance masks a measured positive overlap or weakens
 a separately supplied pair requirement.
 
+### Interfaces between occurrences
+
+An optional `mates` array checks named, uniquely bound datums in world space at
+the installed pose. Each entry includes `id`, `relation`, `left` and `right` as
+`{"instance":"...","datum":"..."}` and `tolerance_deg`. `parallel` and `perpendicular`
+compare support directions (plane normals or cylinder axes). Two other relations
+add a nonempty `stations_mm` array of world points and a `trim_mm` limit.
+
+- `axes` projects each station onto both cylinder axes. Their projected centres
+  must be within `maximum_mm`. Each cylinder is sampled at four cardinal points
+  on its local ring in world space. `diametral_mm:[low,high]` optionally bounds
+  twice the difference between the left inner and right outer radii.
+- `seats` requires opposing plane normals. At each station the signed separation of
+  the projected points along the left normal must lie in `gap_mm:[low,high]`.
+
+The distance from every probe to its physical trimmed face must be within `trim_mm`.
+These samples can detect a shaft that has slipped out of a bore even when both axes
+still align. They establish engagement at the requested witnesses only. Include
+the relevant part requirements to freeze the absolute interface locations.
+
 Each `tools` entry accepts the same request as `check_tool(subject, request)`. Provide
 `id`, a world-space `design` for the swept portion of the tool in its final pose and an
 `approach`. Include any handle and holder. Each route runs from the given initial

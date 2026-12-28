@@ -12,7 +12,15 @@ from .planning import _nonnegative, _world, check_tool, plan_assembly
 from .project import AUDIT, instantiate, materialize
 
 _COMMON = ("requirements", "regions", "screen", "tools", "required")
-_ASSEMBLY = ("minimum_mm", "contacts", "paths", "sequence", "part_requirements", "max_pairs")
+_ASSEMBLY = (
+    "minimum_mm",
+    "contacts",
+    "paths",
+    "sequence",
+    "part_requirements",
+    "max_pairs",
+    "mates",
+)
 _SCOPE = {
     "interfaces",
     "material",
@@ -26,7 +34,7 @@ _SCOPE = {
     "manufacturing_variation",
     "loads",
 }
-_MOTION = {"static_pairs", "path_pairs", "assembly_sequence"}
+_MOTION = {"static_pairs", "path_pairs", "assembly_sequence", "mates"}
 
 
 def _entries(doc, key):
@@ -113,6 +121,11 @@ def _scope(record, verified, sampled):
         return
     if kind == "sampled_walls" or kind == "wall":
         sampled.add("sampled_walls")
+    elif kind == "mate":
+        if record.get("scope") == "support_and_sampled_trim":
+            sampled.add("mates")
+        else:
+            verified.add("mates")
     elif kind == "interface":
         verified.add("interfaces")
     elif kind == "clearance" and ("left" in record or "right" in record):
@@ -137,6 +150,16 @@ def _assemblies(subject, doc, pose, records):
     choices = _contacts(subject, doc)
     budget = motion._count(doc.get("max_pairs", 10000), "max_pairs", 1, 1_000_000)
     records.append(all_pairs(subject, pose, minimum, choices, budget))
+    if "mates" in doc:
+        from .mates import check_mate
+
+        frames = subject.frames(pose)
+        queries = {}
+        for path, rule in _entries(doc, "mates"):
+            try:
+                records.append(check_mate(subject, pose, frames, rule, path, queries))
+            except KernelError as exc:
+                records.append(_problem("mate", exc, id=rule["id"]))
     future = []
     for path, obj in _entries(doc, "paths"):
         model._fields(obj, path, ("id", "start", "end", "segments"), ("refine", "minimum_mm"))
@@ -261,7 +284,7 @@ def audit(subject, policy: dict | None = None, *, overrides=None, positions=None
     if missing and state != "fail":
         state = "unknown"
     coverage = {
-        "evaluated": sorted(verified),
+        "evaluated": sorted(verified - sampled),
         "sampled": sorted(sampled),
         "unchecked": sorted(scopes - verified - sampled),
         "required_missing": missing,
