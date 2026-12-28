@@ -16,6 +16,7 @@ from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
 from .gauges import check_gauges
 from .impact import change_impact
+from .intervals import analyze_intervals
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
 from .model import ModelError, loads
@@ -30,6 +31,7 @@ from .repair import repair
 from .revisions import Revision, compare, revision
 from .samples import example
 from .sections import material_intervals, section
+from .service import check_service
 from .session import DesignSession, evaluate_series
 from .sketch import solve_sketch
 from .solids import array_frames, body_assembly, build_bodies
@@ -63,6 +65,7 @@ __all__ = [
     "Revision",
     "WorkerError",
     "array_frames",
+    "analyze_intervals",
     "audit",
     "axial_profile",
     "body_assembly",
@@ -74,6 +77,7 @@ __all__ = [
     "check_contacts",
     "check_gauges",
     "check_group_motion",
+    "check_service",
     "check_paths",
     "check_tool",
     "compare",

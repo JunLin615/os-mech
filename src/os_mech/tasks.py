@@ -96,6 +96,7 @@ def _resolve_parameters(raw, *, overrides=None):
 def _operations():
     """Fixed Python callables. Input data may select only a row in this table."""
     from . import (
+        analyze_intervals,
         array_frames,
         audit,
         body_assembly,
@@ -105,6 +106,7 @@ def _operations():
         check_gauges,
         check_group_motion,
         check_paths,
+        check_service,
         check_tool,
         compare_cad,
         compile_project,
@@ -142,6 +144,8 @@ def _operations():
         "audit": [audit, check_tool, plan_assembly],
         "group-motion": [check_group_motion],
         "contacts": [check_contacts],
+        "intervals": [analyze_intervals],
+        "service": [check_service],
         "gauges": [check_gauges],
         "probes": [check_paths, probe_segments],
         "workspace": [workspace, propose, merge_designs, rollback, change_impact],

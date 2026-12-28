@@ -144,6 +144,40 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "check_service":
+        demo = _document("group-motion/request.json")
+        move = {k: v for k, v in demo.items() if k not in ("fixed", "removed", "direction")}
+        return dict(
+            subject=_document("group-motion/assembly.json"),
+            plan=dict(
+                schema="os-mech/service/1",
+                units="mm",
+                removed=["clamp"],
+                target_removed=["clamp"],
+                steps=[
+                    dict(id="lift", direction="removal", **move),
+                    dict(
+                        id="replace",
+                        direction="assembly",
+                        requires=dict(completed=["lift"]),
+                        **move,
+                    ),
+                ],
+            ),
+        )
+    if op == "analyze_intervals":
+        return dict(
+            assembly=_document("barrel.json"),
+            request=dict(
+                schema="os-mech/interval-analysis/1",
+                units="mm",
+                instances=["ring"],
+                segments=[dict(id="diameter", start_mm=[-20, 0, 9], end_mm=[20, 0, 9])],
+                checks=[
+                    dict(id="walls", metric="span_count", targets=["ring"], minimum=2, maximum=2)
+                ],
+            ),
+        )
     if op == "check_contacts":
         return dict(
             assembly=_document("group-motion/assembly.json"),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from . import engine, model, motion
+from . import engine, model, motion, probes
 from ._pairs import _one
 from .assembly import Assembly
 from .errors import KernelError
@@ -187,20 +187,28 @@ def _sample_patch(scene, frames, pose, rule, patch):
         for x in (*row["start_mm"], *row["end_mm"])
     ):
         return {"status": "unknown", "reason": "insufficient_precision", "stations": []}
-    probes = scene.probe_segments(lines, instances=ids, positions=pose)
+    omissions = {}
+    paths = probes._segment_paths(lines, "stations")
+    report = probes._segment_report(scene, lines, paths, ids, pose, True, omissions=omissions)
     frame_noise = scene._pose_noise(owner, pose) if owner else 0
     noise = frame_noise + sum(scene._pose_noise(k, pose) for k in ids)
     measurements = []
-    for target, path in zip(targets, probes["paths"], strict=True):
+    for target, path in zip(targets, report["paths"], strict=True):
         rounding = noise + 128 * math.ulp(max(1.0, depth, *map(abs, target)))
-        measurements.append(_station(path["events"], rule, patch, target, normal, rounding))
+        events = [
+            {**e, "status": "unknown", "reason": "unresolved_thin_span"}
+            if omissions.get((path["id"], e["segment"], e["instance"]))
+            else e
+            for e in path["events"]
+        ]
+        measurements.append(_station(events, rule, patch, target, normal, rounding))
     worst = min(
         (i for i, x in enumerate(measurements) if "margin_mm" in x),
         key=lambda i: measurements[i]["margin_mm"],
         default=None,
     )
     return dict(
-        query_id=probes["query_id"],
+        query_id=report["query_id"],
         status=motion._status(measurements),
         complete=all(x["status"] != "unknown" for x in measurements),
         stations=measurements,
