@@ -34,10 +34,12 @@ from OCP.TopAbs import (
     TopAbs_COMPOUND,
     TopAbs_EDGE,
     TopAbs_FACE,
+    TopAbs_FORWARD,
     TopAbs_IN,
     TopAbs_ON,
     TopAbs_OUT,
     TopAbs_REVERSED,
+    TopAbs_VERTEX,
     TopAbs_WIRE,
 )
 from OCP.TopExp import TopExp_Explorer
@@ -316,24 +318,166 @@ def _seam(face, point):
     return False
 
 
-def _crossings(shape, line, length):
+def _sphere_boundary(face, point, event):
+    # A real trim can meet the same vertex as a parameter seam. Inspect every
+    # edge, even after finding the seam, before treating the pole as smooth.
+    vertex = BRepBuilderAPI_MakeVertex(point).Vertex()
+    seam = pole = trimmed = False
+    nearest = None
+    for node in _members(face, TopAbs_EDGE):
+        edge = TopoDS.Edge(node)
+        if BRep_Tool.Degenerated_s(edge):
+            u0, u1, v0, v1 = BRepTools.UVBounds_s(face, edge)
+            if (
+                abs(u1 - u0 - math.tau) <= 1e-9
+                and abs(v1 - v0) <= 1e-9
+                and abs(abs(v0) - math.pi / 2) <= 1e-9
+                and any(
+                    BRep_Tool.Pnt_s(TopoDS.Vertex(v)).Distance(point) <= _GUARD
+                    for v in _members(edge, TopAbs_VERTEX)
+                )
+            ):
+                pole = True
+            continue
+        distance = _distance(vertex, edge)
+        if BRep_Tool.IsClosed_s(edge, face):
+            seam |= distance <= _GUARD
+        else:
+            nearest = distance if nearest is None else min(nearest, distance)
+            trimmed |= distance <= _GUARD + BRep_Tool.Tolerance_s(edge)
+    event.update(seam=seam, full_pole=pole, trim_distance_mm=nearest)
+    if trimmed:
+        return "physical_trim"
+    if not seam:
+        return "missing_seam"
+    return None
+
+
+def _pole_transition(query, i, line, length, classifier, event):
+    # At a sphere pole dS/du collapses. The outward radius still has a
+    # well-defined direction, including on a mirrored face or a cavity.
+    radius, dot = event["sphere_radius_mm"], event["normal_dot"]
+    if event["pole_distance_mm"] > _GUARD or not event.get("full_pole"):
+        return "grazing" if abs(dot) < 0.5 else "unconfirmed_pole"
+    if (
+        radius <= 4 * _GUARD
+        or event["radial_error_mm"] > _GUARD
+        or BRep_Tool.Tolerance_s(query.Face(i)) > _GUARD
+    ):
+        return "unresolved_support"
+    if abs(dot) < 0.5:
+        return "grazing"
+
+    # A fixed few guard lengths can be classified outside on *both* sides
+    # of a large sphere. Scale the witnesses, keeping each inside its own
+    # open interval on this finite probe. Never step across a nearby face.
+    t = event["distance_mm"]
+    lo = query.WParameter(i - 1) if i > 1 else 0.0
+    hi = query.WParameter(i + 1) if i < query.NbPnt() else length
+    step = min(max(4 * _GUARD, 1e-6 * radius), (t - lo) / 2, (hi - t) / 2)
+    if not step > _GUARD:
+        return "short_neighbor"
+    event["witness_step_mm"] = step
+    states = []
+    for s in (t - step, t + step):
+        point = line.Location().Translated(gp_Vec(line.Direction()).Multiplied(s))
+        classifier.Perform(point, _GUARD)
+        states.append(classifier.State())
+    event["witness_states"] = [state.name.removeprefix("TopAbs_").lower() for state in states]
+    expected = [TopAbs_OUT, TopAbs_IN] if dot < 0 else [TopAbs_IN, TopAbs_OUT]
+    if states != expected:
+        return "unconfirmed_sides"
+    event.update(transition="enter" if dot < 0 else "exit", method="spherical_pole")
+    return None
+
+
+_TRANSITIONS = {
+    IntCurveSurface_In: "enter",
+    IntCurveSurface_Out: "exit",
+    IntCurveSurface_Tangent: "tangent",
+}
+
+
+def _face_event(query, i, line, length, classifier, offset):
+    face, point = query.Face(i), query.Pnt(i)
+    surface = BRepAdaptor_Surface(face)
+    kind, state = surface.GetType(), query.State(i)
+    native = _TRANSITIONS[query.Transition(i)]
+    position = list(point.Translated(offset).Coord())
+    distance = query.WParameter(i)
+    _check_resolution(distance, *position)
+    event = {
+        "distance_mm": distance,
+        "point_mm": position,
+        "surface": kind.name.removeprefix("GeomAbs_").lower(),
+        "face_state": state.name.removeprefix("TopAbs_").lower(),
+        "native_transition": native,
+        "transition": None,
+    }
+    reason = None
+    if kind == GeomAbs_Sphere:
+        sphere = surface.Sphere()
+        center = list(sphere.Location().Translated(offset).Coord())
+        radial = gp_Vec(sphere.Location(), point)
+        norm = _positive(radial.Magnitude())
+        outward = sphere.Direct() == (face.Orientation() == TopAbs_FORWARD)
+        dot = radial.Dot(gp_Vec(line.Direction())) / norm
+        pole_distance = radial.Crossed(gp_Vec(sphere.Position().Direction())).Magnitude()
+        _check_resolution(*center, sphere.Radius(), dot, pole_distance)
+        event.update(
+            sphere_center_mm=center,
+            sphere_radius_mm=sphere.Radius(),
+            sphere_direct=sphere.Direct(),
+            face_reversed=face.Orientation() == TopAbs_REVERSED,
+            normal_dot=dot if outward else -dot,
+            radial_error_mm=abs(norm - sphere.Radius()),
+            pole_distance_mm=pole_distance,
+        )
+        if face.Orientation() not in (TopAbs_FORWARD, TopAbs_REVERSED):
+            reason = "ambiguous_orientation"
+        elif state == TopAbs_ON:
+            reason = _sphere_boundary(face, point, event)
+    elif kind == GeomAbs_Plane:
+        event["plane_axis"] = list(surface.Plane().Axis().Direction().Coord())
+        _check_resolution(*event["plane_axis"])
+
+    if not reason and native == "tangent":
+        reason = (
+            _pole_transition(query, i, line, length, classifier, event)
+            if kind == GeomAbs_Sphere
+            else "tangent"
+        )
+    elif not reason and (
+        state == TopAbs_IN
+        or (state == TopAbs_ON and (kind == GeomAbs_Sphere or _seam(face, point)))
+    ):
+        event.update(transition=native, method="native")
+    elif not reason:
+        reason = "face_boundary"
+    if reason:
+        event["reason"] = reason
+    return event
+
+
+def _crossings(shape, line, length, classifier, offset, events):
     query = IntCurvesFace_ShapeIntersector()
     query.Load(shape, _GUARD)
     query.Perform(line, 0, length)
     if not query.IsDone():
         raise KernelError("probe_failed", "Could not intersect all boundary faces")
-    distances = []
+    # Preserve every raw hit for diagnostics, even if one of them prevents
+    # the whole segment from yielding material intervals.
     for i in range(1, query.NbPnt() + 1):
-        transition = query.Transition(i)
-        if transition == IntCurveSurface_Tangent:
-            raise KernelError("tangent_probe", "Probe is tangent to a face")
-        state = query.State(i)
-        if state != TopAbs_IN and not (state == TopAbs_ON and _seam(query.Face(i), query.Pnt(i))):
+        events.append(_face_event(query, i, line, length, classifier, offset))
+    distances = []
+    for i, event in enumerate(events):
+        if event["transition"] is None:
+            if event["native_transition"] == "tangent":
+                raise KernelError("tangent_probe", "No verified transverse crossing at a contact")
             raise KernelError("boundary_hit", "Probe hits a face boundary")
-        expected = IntCurveSurface_In if i % 2 else IntCurveSurface_Out
-        if transition != expected:
+        if event["transition"] != ("exit" if i % 2 else "enter"):
             raise KernelError("ambiguous_probe", "Boundary crossings do not alternate")
-        distances.append(query.WParameter(i))
+        distances.append(event["distance_mm"])
     if len(distances) % 2:
         raise KernelError("incomplete_probe", "Missing entry or exit crossing")
     return distances
@@ -359,10 +503,13 @@ def _verify_clip(shape, edge, start, crossings):
         raise KernelError("inconsistent_probe", "Clipped edges disagree with face crossings")
 
 
-def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[dict]:
+def probe(
+    shape: TopoDS_Shape, start: list, end: list, length: float, events: list | None = None
+) -> list[dict]:
     with _occt_errors("probe_failed"):
         _check_resolution(*start, *end, length)
         a, b = gp_Pnt(*start), gp_Pnt(*end)
+        offset = gp_Vec()
         # A short segment far from the origin loses significant digits in
         # line/cylinder intersections. Use the same midpoint in either
         # direction, translating a view of the solid without copying geometry.
@@ -371,6 +518,7 @@ def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[di
             shift = gp_Vec(*(-(x / 2 + y / 2) for x, y in zip(start, end, strict=True)))
             move = gp_Trsf()
             move.SetTranslation(shift)
+            offset = shift.Reversed()
             shape = shape.Moved(TopLoc_Location(move))
             a.Translate(shift)
             b.Translate(shift)
@@ -381,7 +529,9 @@ def probe(shape: TopoDS_Shape, start: list, end: list, length: float) -> list[di
                 raise KernelError("endpoint_not_outside", "Both endpoints must be outside material")
         direction = gp_Dir(*(y - x for x, y in zip(start, end, strict=True)))
         line = gp_Lin(a, direction)
-        crossings = _crossings(shape, line, length)
+        crossings = _crossings(
+            shape, line, length, classifier, offset, [] if events is None else events
+        )
         edge = BRepBuilderAPI_MakeEdge(a, b).Edge()
         if not crossings:
             if _distance(edge, shape) <= _GUARD:
