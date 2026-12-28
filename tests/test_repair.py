@@ -57,6 +57,30 @@ def grid(*points):
     return {"values": list(points)}
 
 
+def test_incomplete_wall_evidence_cannot_select_a_winning_candidate():
+    part = box([0, 0, 0], [20, 20, "$height"])
+    part["parameters"] = {"height": 5}
+    part["features"].extend(
+        [
+            dict(id="drill", op="cylinder", origin=[7, 5, -1], radius=2, height=10),
+            dict(id="port", op="cut", left="solid", right="drill"),
+        ]
+    )
+    part["result"] = "port"
+    metric = {"kind": "sampled_walls", "metric": "thinnest_sample_mm"}
+    search = study({"height": grid(5, 6)})
+    for fn, spec in [
+        (repair, {"target": {**metric, "minimum": 1}}),
+        (optimize, {"objectives": [{**metric, "sense": "max"}]}),
+    ]:
+        result = fn(part, audit(), {**search, **spec})
+        assert result["status"] != "pass" and result["best"] is None
+        row = next(
+            r for r in result["baseline"]["report"]["checks"] if r["kind"] == "sampled_walls"
+        )
+        assert row["thinnest"] and row["measurement_status"] == "unknown"
+
+
 def trial(result, **point):
     return next(r for r in result["candidates"] if r["point"] == point)
 

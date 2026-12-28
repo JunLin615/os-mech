@@ -42,7 +42,13 @@ class Metric(NamedTuple):
 
 
 def _reading(row, field):
-    if row.get("status") in ("error", "unknown"):
+    if (
+        row.get("status") in ("error", "unknown")
+        or row.get("measurement_status") in ("error", "unknown")
+        or row.get("truncated")
+        or row.get("unresolved")
+        or row.get("unused_definition")
+    ):
         return None
     if field in ("axis_offset_mm", "signed_gap_mm"):
         values = [point[field] for point in row.get("measurements", []) if field in point]

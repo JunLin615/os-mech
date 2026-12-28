@@ -46,7 +46,12 @@ def _sketches(raw, values):
 
         key = model._name(name, "sketches")
         path = "sketches." + key
-        report = solve_sketch(_bind(sketch, values, {}, path))
+        bound = model._object(_bind(sketch, values, {}, path), path)
+        if type(bound.get("search_branches", True)) is not bool:
+            raise model.ModelError("invalid_type", path + ".search_branches", "Expected a Boolean")
+        # A seed-local solution is useful for exploration, but cannot justify
+        # binding a profile. Always probe for alternative branches at this gate.
+        report = solve_sketch({**bound, "search_branches": True})
         if not report["solved"] or report["ambiguous"] or report["dof"] != 0:
             raise model.ModelError(
                 "unresolved_sketch",
@@ -198,6 +203,10 @@ def _lineage(raw, global_names, prefix, assembly):
         inputs = _refs(node, names).copy()
         if isinstance(node.get("frame"), str):
             inputs.update(frames[node["frame"]])
+        if node["op"] == "pattern":
+            for placement in node["placements"]:
+                if type(placement) is str:
+                    inputs.update(frames[placement])
         for ref in operands(node).values():
             inputs.update(feature_inputs[ref])
         feature_inputs[node["id"]] = inputs

@@ -148,8 +148,27 @@ def test_solved_sketch_is_rebuilt_and_unresolved_sketch_blocks_project():
     )
     assert evaluate(data, overrides={"length": 8})["volume_mm3"] == pytest.approx(48)
     assert explain(data)["features"][0]["parameters"] == ["length"]
+    sketch["search_branches"] = 0
+    assert attempt(data)["error"]["code"] == "invalid_type"
+    sketch["search_branches"] = False
+    assert evaluate(data)["volume_mm3"] == pytest.approx(24)
+    sketch["constraints"][-1] = rule("distance", "a", "c", value=3)
+    assert attempt(data)["error"]["code"] == "unresolved_sketch"
     sketch["constraints"].pop()
     assert attempt(data)["error"]["code"] == "unresolved_sketch"
+
+
+def test_named_pattern_frames_keep_shared_parameter_lineage():
+    project = scene()
+    part = project["model"] = project["model"]["parts"]["bar"]
+    part["frames"] = {"next": {"origin": [{"$": "pitch"}, 0, 0], "x": [1, 0, 0], "z": [0, 0, 1]}}
+    part["features"].append(
+        dict(
+            id="array", op="pattern", mode="fuse", source="shaft", tool="shaft", placements=["next"]
+        )
+    )
+    part["result"] = "array"
+    assert "pitch" in explain(project)["features"][-1]["parameters"]
 
 
 @pytest.mark.parametrize("value", [float("nan"), object(), 10**400])

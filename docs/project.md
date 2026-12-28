@@ -47,7 +47,9 @@ assert explain(plate)["features"][0]["parameters"] == ["gauge","length","width"]
   Local `"$name"` strings still refer to the containing design's or sketch's own parameters.
 - `sketches` is optional. `{"$profile":"name"}` in the model inserts the closed profile
   of a [solved sketch](sketch.md). Underconstrained, conflicting or detected ambiguous
-  profiles stop compilation. The solver is local. Unseen branches can exist.
+  profiles stop compilation. Compilation always searches for competing solutions,
+  even when `search_branches: false` was used for exploratory solves. The solver
+  is local. Unseen branches can exist.
 - `compile_project` performs binding. Use `instantiate` for full geometric validation.
   `evaluate` returns a part, assembly or [audit](audit.md) report, with the project
   context attached. A report with no requirements can be `not_run`.

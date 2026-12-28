@@ -127,6 +127,9 @@ are null. For a gap over a specific assembly pair, supply a named clearance chec
 even when the audit also screens all pairs. The broad phase can discard distant
 pairs without measuring an exact gap.
 
+Partial, truncated or unresolved wall measurements do not satisfy a target or
+rank a candidate. A numerical sample alone cannot certify the unresolved lines.
+
 An optional `objectives` list uses the same selectors with `sense` set to `min` or
 `max`. For instance, the following asks for greatest nominal clearance followed by
 least material change. Every tested manufacturing case must still satisfy both the
