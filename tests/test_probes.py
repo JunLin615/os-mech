@@ -95,6 +95,21 @@ def test_bent_centerline_and_child_pose_use_distinct_occurrences_of_one_part():
     assert check_paths(assembly, packet, roles) == report
 
 
+@pytest.mark.parametrize(
+    ("depth", "expected"),
+    [(1.99999999999e-6, "unknown"), (2e-6, "unknown"), (2.1e-6, "blocked")],
+)
+def test_reversing_segment_cannot_push_the_clipped_span_over_the_guard(depth, expected):
+    scene = Assembly(example("barrel.json"))
+    a, b = [8, 0, -1], [8, 0, depth]
+    paths = dict(forward=(a, b), reverse=(b, a))
+    probe = probe_segments(scene, _segments(**paths), positions={"ring": 0}, instances=["ring"])
+    roles = {"housing": "reference", "ring": "obstacle"}
+    check = check_paths(scene, _paths(**paths), roles, positions={"ring": 0})
+    assert probe["paths"] == check["paths"]
+    assert [row["status"] for row in probe["paths"]] == [expected] * 2
+
+
 def test_finite_clipping_never_reports_material_beyond_an_endpoint():
     doc = _single(example("plate.json"))
     segments = _segments(
