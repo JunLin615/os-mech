@@ -1,0 +1,35 @@
+{
+  "schema": "os-mech/tolerances/1",
+  "units": "mm",
+  "dimensions": {
+    "bore_d": {"nominal_mm": 10.03, "minus_mm": 0.01, "plus_mm": 0.02, "material": "body", "source": "size"},
+    "pin_d": {"nominal_mm": 10, "minus_mm": 0.01, "plus_mm": 0.02, "material": "pin", "source": "size"},
+    "offset": {"nominal_mm": 0.003, "minus_mm": 0.003, "plus_mm": 0.002}
+  },
+  "materials": {
+    "body": {"alpha_ppm_per_k": 23},
+    "pin": {"alpha_ppm_per_k": 12}
+  },
+  "temperature": {"reference_c": 20, "minimum_c": -20, "maximum_c": 80},
+  "fits": [
+    {"id": "sliding", "hole": "bore_d", "shaft": "pin_d", "minimum_mm": 0.02, "maximum_mm": 0.04}
+  ],
+  "stacks": [
+    {
+      "id": "radial",
+      "terms": [
+        {"dimension": "bore_d", "coefficient": 0.5},
+        {"dimension": "pin_d", "coefficient": -0.5},
+        {"dimension": "offset", "coefficient": -1}
+      ],
+      "minimum_mm": 0.008
+    }
+  ],
+  "samples": 128,
+  "seed": 15,
+  "distributions": {
+    "size": {"kind": "triangular", "mode": 0.3333333333333333},
+    "offset": {"kind": "truncated_normal", "mean": 0.6, "sigma": 0.15}
+  },
+  "correlations": [{"left": "size", "right": "offset", "rho": 0.2}]
+}

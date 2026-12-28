@@ -171,14 +171,9 @@ def _simulate(inputs, pairs, dimensions):
     checked = any(row["status"] != "ok" for _, row in pairs)
     failed = 0
     for sample in inputs.draws():
-        q = {k: Fraction(str(v)) for k, v in sample.items()}
-        delta = inputs.cold + (inputs.hot - inputs.cold) * q.get(TEMP, 0) - inputs.ref
-        values = {}
-        for name, dim in inputs.dims.items():
-            lo, hi = dim.ends(delta)
-            u = q.get(dim.source, 0)
-            values[name] = lo + (hi - lo) * (1 - u if dim.reverse else u)
-            measured[name].append(float(values[name]))
+        values, _ = inputs.exact(sample)
+        for name, dimension in values.items():
+            measured[name].append(float(dimension))
         bad = False
         for chain, _ in pairs:
             value = chain.value(values)
