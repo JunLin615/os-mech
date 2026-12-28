@@ -10,6 +10,7 @@ dist/
 build/
 out/
 /plate.step
+/out-barrel.step
 .env
 .env.*
 AGENTS.local.md

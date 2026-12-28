@@ -10,6 +10,7 @@ os-mech capabilities
 os-mech run DESIGN [--requirements REQUIREMENTS] [--set NAME=NUMBER]... [--step NEW_FILE]
 os-mech inspect DESIGN [--set NAME=NUMBER]...
 os-mech diff DESIGN [AFTER] [--set NAME=NUMBER]... [--requirements REQUIREMENTS]
+os-mech assembly MODEL [--requirements CHECKS] [--position INSTANCE=NUMBER]... [--step NEW_FILE]
 ```
 
 `python -m os_mech` has the same interface. Run `capabilities` for the installed schema
@@ -152,6 +153,33 @@ inspection of rejected candidates. The parent directory must exist. The CLI refu
 to replace a file. When successful it adds `step` with the requested path to the report.
 An export does not imply acceptance. [STEP](https://occt3d.com/dev/doc/overview/html/occt_user_guides__step.html)
 carries geometry. Keep the design for future parameter edits.
+
+## Assemblies
+
+Use `os_mech.Assembly(document)` to build the [parts and joint tree](kinematics.md)
+once. Supply absolute joint values in mm or degrees. Omitted joints always start
+at the documented rest pose. The object can produce a [static STEP](assembly-step.md)
+at any valid pose.
+
+```python
+from pathlib import Path
+from os_mech import Assembly, loads
+
+scene = Assembly(loads(Path("examples/barrel.json").read_text(encoding="utf-8")))
+criteria = loads(Path("examples/insertion.json").read_text(encoding="utf-8"))
+report = scene.report(criteria, positions={"ring": 8})
+print(report["dof"], report["bom"])
+for check in report["checks"]:
+    print(check["id"], check["status"], check.get("coverage"))
+```
+
+`assembly` and `scene.report()` emit `os-mech/assembly-report/1` with the assembly
+definition ID, pose ID, part occurrences, world frames, structural degrees of
+freedom and explicit check results. See [motion](motion.md) for the separate
+`os-mech/assembly-requirements/1` protocol. Paths interpolate the declared joint
+coordinates. A path may be unresolved even when all sampled poses pass.
+`scene.step_bytes(positions=...)` exports a specific pose independently of the
+acceptance decision. A successful export cannot prove a path clear.
 
 ## Use with an optimizer
 

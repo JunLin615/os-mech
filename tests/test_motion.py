@@ -31,7 +31,7 @@ class Rail:
             values[key] = value
         return values
 
-    def shape(self, instance, pose):
+    def _shape_at(self, instance, pose):
         y = pose["lift"] if instance == "a" else 0
         return _placement.place(self.cube, Frame(origin=(pose[instance], y, 0)).to_dict())
 
@@ -195,14 +195,14 @@ def test_invalid_motion_bound_is_unresolved(rail, monkeypatch, bound):
 
 
 def test_measurement_problem_is_unknown_even_if_another_pair_passes(rail, monkeypatch):
-    real_shape = rail.shape
+    real_shape = rail._shape_at
 
     def failing(instance, pose):
         if pose["a"] == 5:
             raise KernelError("placement_failed", "No placement")
         return real_shape(instance, pose)
 
-    monkeypatch.setattr(rail, "shape", failing)
+    monkeypatch.setattr(rail, "_shape_at", failing)
     report = motion.evaluate(rail, _requirements(_static(), _path()))
     assert report["status"] == "unknown"
     good, bad = report["checks"]
@@ -235,7 +235,7 @@ def test_measurement_problem_is_unknown_even_if_another_pair_passes(rail, monkey
     ],
 )
 def test_all_criteria_are_validated_before_geometry(rail, monkeypatch, check, code, field):
-    monkeypatch.setattr(rail, "shape", lambda *args: pytest.fail("premature geometry query"))
+    monkeypatch.setattr(rail, "_shape_at", lambda *args: pytest.fail("premature geometry query"))
     with pytest.raises(ModelError) as caught:
         motion.evaluate(rail, _requirements(_static(), check))
     assert (caught.value.code, caught.value.path) == (code, f"checks[1].{field}")

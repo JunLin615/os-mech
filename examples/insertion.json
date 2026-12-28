@@ -1,0 +1,29 @@
+{
+  "schema": "os-mech/assembly-requirements/1",
+  "units": "mm",
+  "checks": [
+    {"id": "installed", "kind": "clearance", "left": "ring", "right": "housing", "minimum_mm": 0.5},
+    {
+      "id": "from_lip",
+      "kind": "path",
+      "left": "ring",
+      "right": "housing",
+      "minimum_mm": 0.5,
+      "start": {"ring": 28},
+      "end": {"ring": 8},
+      "segments": 4,
+      "refine": 0
+    },
+    {
+      "id": "from_open_end",
+      "kind": "path",
+      "left": "ring",
+      "right": "housing",
+      "minimum_mm": 0.5,
+      "start": {"ring": -4},
+      "end": {"ring": 8},
+      "segments": 4,
+      "refine": 5
+    }
+  ]
+}

@@ -34,12 +34,12 @@ def _read(path: str) -> dict:
     return document
 
 
-def _overrides(items: list[str]) -> dict:
+def _overrides(items: list[str], option: str = "--set") -> dict:
     values = {}
     for item in items:
-        name, sep, value = item.partition("=")
+        name, sep, value = item.rpartition("=")
         if not sep or not name or name in values:
-            raise _UsageError("Use --set NAME=NUMBER once per parameter")
+            raise _UsageError(f"Use {option} NAME=NUMBER once per name")
         values[name] = loads(value)
     return values
 
@@ -53,17 +53,23 @@ def _run(argv: list[str] | None) -> dict:
     )
     inspect = actions.add_parser("inspect", help="Describe faces and bounds", allow_abbrev=False)
     diff = actions.add_parser("diff", help="Compare two revisions", allow_abbrev=False)
-    for command in (run, inspect, diff):
+    assembly = actions.add_parser(
+        "assembly", help="Place an assembly and check motion", allow_abbrev=False
+    )
+    assembly.add_argument("--position", action="append", metavar="INSTANCE=NUMBER", default=[])
+    for command in (run, inspect, diff, assembly):
         command.add_argument("design", help="Design JSON file, or - for stdin")
+    for command in (run, inspect, diff):
         command.add_argument("--set", action="append", metavar="NAME=NUMBER", default=[])
-    for command in (run, diff):
+    for command in (run, diff, assembly):
         command.add_argument(
             "--requirements", action=_Once, help="Separate requirements JSON file, or - for stdin"
         )
     diff.add_argument("after", nargs="?", help="Candidate design, defaults to the original")
-    run.add_argument(
-        "--step", action=_Once, type=Path, help="Write the built solid to a new STEP file"
-    )
+    for command in (run, assembly):
+        command.add_argument(
+            "--step", action=_Once, type=Path, help="Write built geometry to a new STEP file"
+        )
     args = parser.parse_args(argv)
     if args.action == "capabilities":
         return capabilities()
@@ -72,6 +78,15 @@ def _run(argv: list[str] | None) -> dict:
         raise _UsageError("Only one input may use stdin")
     design = _read(args.design)
     requirements = _read(req_path) if req_path is not None else None
+    if args.action == "assembly":
+        from .assembly import Assembly
+
+        scene = Assembly(design)
+        pose = _overrides(args.position, "--position")
+        report = scene.report(requirements, positions=pose)
+        if args.step is not None:
+            _write_step(report, args.step, scene.step_bytes(positions=pose))
+        return report
     overrides = _overrides(args.set)
     if args.action == "diff":
         from .revisions import compare
@@ -83,11 +98,14 @@ def _run(argv: list[str] | None) -> dict:
         return part.inspect()
     report = part.report(requirements)
     if args.step is not None:
-        data = part.step_bytes()
-        with args.step.open("xb") as stream:
-            stream.write(data)
-        report["step"] = str(args.step)
+        _write_step(report, args.step, part.step_bytes())
     return report
+
+
+def _write_step(report: dict, path: Path, data: bytes) -> None:
+    with path.open("xb") as stream:
+        stream.write(data)
+    report["step"] = str(path)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -57,6 +57,35 @@ def smoke(work: Path) -> None:
     if not payload.startswith(b"ISO-10303-21;") or not payload.endswith(b"END-ISO-10303-21;"):
         raise ValueError("Missing STEP header or trailer")
 
+    edit = invoke(
+        "diff",
+        examples / "bracket.json",
+        "--set",
+        "bolt_radius=3",
+        "--requirements",
+        examples / "mount.json",
+    )
+    if edit["status"] != "pass" or not math.isclose(edit["volume_mm3"]["removed"], 30 * math.pi):
+        raise ValueError("The enlarged bolt hole invalidated the mount or lost material evidence")
+    pose = work / "barrel.step"
+    barrel = invoke(
+        "assembly",
+        examples / "barrel.json",
+        "--requirements",
+        examples / "insertion.json",
+        "--step",
+        pose,
+        expected=1,
+    )
+    installed, blocked, clear = barrel["checks"]
+    if (
+        [installed["status"], blocked["status"], clear["status"]] != ["pass", "fail", "pass"]
+        or not math.isclose(blocked["witness"]["interference_mm3"], 34 * math.pi)
+        or clear["coverage"] != "complete"
+        or b"NEXT_ASSEMBLY_USAGE_OCCURRENCE" not in pose.read_bytes()
+    ):
+        raise ValueError("Expected two distinct insertion results and a posed assembly STEP")
+
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="os-mech-") as directory:

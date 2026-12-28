@@ -1,0 +1,26 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "carriage": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "solid", "op": "box", "origin": [-2, -2, 0], "size": [4, 4, 2]}],
+      "result": "solid"
+    },
+    "stop": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "solid", "op": "box", "origin": [-1, -1, -1], "size": [2, 2, 4]}],
+      "result": "solid"
+    }
+  },
+  "instances": [
+    {"id": "stop", "part": "stop"},
+    {
+      "id": "slide",
+      "part": "carriage",
+      "joint": {"type": "prismatic", "axis": [1, 0, 0], "limits": [-15, 25], "value": 10}
+    }
+  ]
+}

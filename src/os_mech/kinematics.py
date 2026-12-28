@@ -202,7 +202,7 @@ class Mechanism:
             raise model.ModelError("unknown_instance", "instance", f"No instance named {name!r}")
         return self._nodes[name]
 
-    def shape(self, instance_id: str, positions: dict | None = None):
+    def _shape_at(self, instance_id: str, positions: dict | None = None):
         """Return an independent placed shape for internal geometry queries."""
         from ._placement import place
 

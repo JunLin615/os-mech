@@ -110,8 +110,8 @@ def test_bom_counts_occurrences_and_parts_build_once(monkeypatch):
     }
     assert bom["base"]["design_id"] != bom["cube"]["design_id"]
     assert mechanism.parts["cube"] is mechanism.parts["cube"]
-    mechanism.shape("tip")
-    mechanism.shape("tip", {"slide": 0})
+    mechanism._shape_at("tip")
+    mechanism._shape_at("tip", {"slide": 0})
     assert len(built) == 2
 
 
@@ -146,12 +146,12 @@ def test_assembly_documents_reports_and_native_copies_are_isolated():
     other["instances"][1]["joint"]["limits"][0] = 2
     other["bom"][0]["instances"].clear()
     assert mechanism.summary() == summary
-    base = mechanism.shape("fixed")
-    moved = mechanism.shape("jaw", {"jaw": 1})
+    base = mechanism._shape_at("fixed")
+    moved = mechanism._shape_at("jaw", {"jaw": 1})
     assert not base.IsPartner(moved)
     assert not base.IsPartner(mechanism.parts["cube"]._shape)
     assert measure(base, moved)["interference_mm3"] == pytest.approx(4)
-    assert measure(base, mechanism.shape("jaw"))["gap_mm"] == pytest.approx(1)
+    assert measure(base, mechanism._shape_at("jaw"))["gap_mm"] == pytest.approx(1)
     assert measure(base, moved)["interference_mm3"] == pytest.approx(4)
 
 
@@ -231,7 +231,7 @@ def test_nested_part_diagnostic_and_runtime_pose_validation():
             mechanism.positions({key: value}, path="checks[1].start")
         assert (caught.value.code, caught.value.path) == (code, f"checks[1].start.{key}")
     with pytest.raises(ModelError, match="No instance"):
-        mechanism.shape("missing")
+        mechanism._shape_at("missing")
     with pytest.raises(ModelError, match="No instance"):
         mechanism.motion_bound("missing", {}, {})
 

@@ -1,0 +1,32 @@
+{
+  "schema": "os-mech/assembly/1",
+  "units": "mm",
+  "parts": {
+    "housing": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [
+        {
+          "id": "solid",
+          "op": "revolve",
+          "profile": [[10, 0], [14, 0], [14, 21], [8, 21], [8, 17], [10, 17]]
+        }
+      ],
+      "result": "solid"
+    },
+    "retainer": {
+      "schema": "os-mech/design/1",
+      "units": "mm",
+      "features": [{"id": "solid", "op": "revolve", "profile": [[7, 0], [9, 0], [9, 2], [7, 2]]}],
+      "result": "solid"
+    }
+  },
+  "instances": [
+    {"id": "housing", "part": "housing"},
+    {
+      "id": "ring",
+      "part": "retainer",
+      "joint": {"type": "prismatic", "axis": [0, 0, 1], "limits": [-4, 28], "value": 8}
+    }
+  ]
+}

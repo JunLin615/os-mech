@@ -70,9 +70,9 @@ With the example loaded as `document`, the finger moves from pointing along X
 to pointing along Y. Its pin follows the slide.
 
 ```python
-from os_mech.kinematics import Mechanism
+from os_mech import Assembly
 
-mechanism = Mechanism(document)
+mechanism = Assembly(document)
 pose = {"right": 18, "tip": 90}
 assert mechanism.frames(pose)["tip"].point((8, 0, 0)) == (19, 8, 8)
 assert mechanism.frames()["tip"].point((8, 0, 0)) == (21, 0, 8)

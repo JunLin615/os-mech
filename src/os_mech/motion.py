@@ -98,8 +98,8 @@ def _measure(mechanism: Mechanism, check: dict, pose: dict) -> dict:
     from . import _kernel
 
     try:
-        left = mechanism.shape(check["left"], pose)
-        right = mechanism.shape(check["right"], pose)
+        left = mechanism._shape_at(check["left"], pose)
+        right = mechanism._shape_at(check["right"], pose)
         measurement = _kernel.measure(left, right)
     except KernelError as exc:
         return {"status": "unknown", "reason": "measurement_failed", "error": _error(exc)}

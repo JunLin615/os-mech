@@ -32,8 +32,8 @@ interference at `t = 0.375`, where the slide is centred on the stop.
 
 ## Coordinates and limits
 
-Use `motion.evaluate(mechanism, requirements, positions=None)` with a
-[mechanism](kinematics.md). It returns `status`, `requirements_id` and the
+Use `scene.report(requirements, positions=None)` on an [assembly](kinematics.md).
+It returns the current pose, `status`, `requirements_id` and the
 ordered `checks`. A missing requirements document gives `not_run`. Every
 check needs a unique ID and a nonnegative numeric `minimum_mm`. An invalid
 instance, joint, coordinate or limit is an input error. Validation covers

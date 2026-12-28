@@ -20,7 +20,7 @@ If the branch moved, keep the evidence with the revision that actually ran.
 | Job | Checks |
 | --- | --- |
 | Linux, Python 3.14 | Frozen development environment, pytest, Ruff lint and formatting. This job also runs alone for `focus`. |
-| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs pytest with frozen dependencies, builds its own wheel and tests the installed CLI in a fresh environment. |
+| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs pytest, replays M0 fixtures, builds its own wheel and tests the installed CLI in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
 about untested combinations. For a local wheel check, from a checkout with uv installed run
@@ -31,8 +31,9 @@ uv run --no-project --python 3.14 python .github/scripts/smoke_wheel.py
 
 The [script](../.github/scripts/smoke_wheel.py) builds into a temporary directory, installs
 the wheel with its declared runtime dependencies and runs the installed `os-mech` outside
-the checkout. It checks JSON output, two clearance decisions and the STEP header and
-trailer. It needs package access or a warm uv cache and leaves no release artifacts.
+the checkout. It checks JSON output, two clearance decisions, a mounting interface edit,
+both insertion paths and STEP exports. It needs package access or a warm uv cache and
+leaves no release artifacts.
 
 ## Check the result independently
 
@@ -74,3 +75,14 @@ from 6 to 8 mm must retain all three mounting datums. The removed material in th
 original 6 mm layer is 30π mm³. Translating the bracket and its own selectors
 cannot move the [independent mount](../examples/mount.json). A groove that splits
 the seat should withhold the selection, even if one piece is much larger.
+
+## Verify motion coverage
+
+Use [the barrel](../examples/barrel.json) and [its insertion paths](../examples/insertion.json).
+At half travel from the lip, the intersection spans radii 8 through 9 and height
+2 mm. Expect 34π mm³ of overlap even though both endpoints are clear. The reverse-side
+approach must return bounds for every interval. A quarter-step grid on the long
+[slider stroke](../examples/stroke.json) misses a collision between samples. Check
+that this path stays unknown until a refined sample exposes it. On the gripper,
+reopen the exported STEP and check that two named jaws share one product definition
+at distinct world locations. Use the original assembly input to repeat the motion.
