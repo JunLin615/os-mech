@@ -5,6 +5,7 @@ import json
 import math
 import sys
 from copy import deepcopy
+from decimal import Decimal
 
 import pytest
 from os_mech import Assembly, Frame, ModelError, check_tool, loads
@@ -32,6 +33,16 @@ def _stock(args):
 
 def _cap(args):
     return _part(args, "M4x12")["features"][0]["profile"]
+
+
+def _rebase(args, part, offset):
+    """Change a turned part's coordinates while retaining its installed stations."""
+    for point in _part(args, part)["features"][0]["profile"]:
+        point[1] = float(Decimal(str(point[1])) + Decimal(str(offset)))
+    instance = next(i for i in args["assembly"]["instances"] if i["part"] == part)
+    instance["frame"] = _pose(-offset)
+    if part == "M4x12":
+        args["frame"] = _pose(offset)
 
 
 def _through(args):
@@ -158,6 +169,130 @@ def test_equal_clearance_and_engagement_survive_rigid_rotation(args, angle):
     assert result["engagement"]["effective_mm"] == 7.8
     args["minimum_bottom_clearance_mm"] = math.nextafter(0.2, math.inf)
     assert kit.tapped_joint(**args)["bottom"]["status"] == "fail"
+
+
+@pytest.mark.parametrize(
+    ("shift", "floor", "depth", "gap"), [(100, 12.3, 8.3, 0.3), (150, 12.2, 8.2, 0.2)]
+)
+def test_rebased_cylinders_preserve_exact_and_next_limits(args, shift, floor, depth, gap):
+    profile = _stock(args)["profile"]
+    profile[-2][1] = profile[-1][1] = -floor
+    _rebase(args, "boss", 100)
+    _rebase(args, "M4x12", shift)
+    limits = dict(
+        minimum_bottom_clearance_mm=gap,
+        minimum_engagement_mm=7.8,
+        thread_depth_mm=depth,
+        external_length_mm=11.8,
+    )
+    exact = kit.tapped_joint(**{**args, **limits})
+    assert exact["status"] == "pass"
+    assert exact["bottom"]["clearance_mm"] == gap
+    assert exact["engagement"]["effective_mm"] == 7.8
+    assert exact["bottom"]["projection_error_mm"] == exact["engagement"]["projection_error_mm"] == 0
+    larger = {k: math.nextafter(v, math.inf) for k, v in limits.items()}
+    result = kit.tapped_joint(**{**args, **larger})
+    assert (
+        result["status"] == result["bottom"]["status"] == result["engagement"]["status"] == "fail"
+    )
+    assert result["bottom"]["reason"] == "bottom_clearance"
+    assert set(result["engagement"]["reasons"]) == {
+        "external_length_exceeds_shank",
+        "thread_depth_exceeds_bore",
+        "insufficient_engagement",
+    }
+
+
+def test_rebased_tip_and_floor_share_a_rotated_parent(args):
+    _cap(args)[0][1] = _cap(args)[1][1] = -12.1
+    _stock(args)["profile"][-2][1] = _stock(args)["profile"][-1][1] = -12.3
+    _rebase(args, "boss", 150)
+    _rebase(args, "M4x12", 100)
+    for instance in args["assembly"]["instances"]:
+        if instance["id"] == "ring":
+            instance["frame"] = Frame.axis_angle((1, 2, 3), 28, origin=(21, 51, 2)).to_dict()
+        else:
+            instance["parent"] = "ring"
+    args.update(minimum_bottom_clearance_mm=0.2, minimum_engagement_mm=7.8)
+    result = kit.tapped_joint(**args)
+    assert result["status"] == "pass"
+    assert result["shank"]["tip_mm"] == 12.1
+    assert result["bottom"]["clearance_mm"] == 0.2
+    args["minimum_bottom_clearance_mm"] = math.nextafter(0.2, math.inf)
+    assert kit.tapped_joint(**args)["bottom"]["status"] == "fail"
+
+
+def test_distant_origin_keeps_the_native_centerline_cross_check(args):
+    _cap(args)[0][1] = _cap(args)[1][1] = -12.1
+    _stock(args)["profile"][-2][1] = _stock(args)["profile"][-1][1] = -12.3
+    _rebase(args, "M4x12", 100_000)
+    _rebase(args, "boss", -10_000)
+    args["minimum_bottom_clearance_mm"] = 0.2
+    result = kit.tapped_joint(**args)
+    assert result["status"] == "pass"
+    assert result["shank"]["tip_mm"] == 12.1
+    assert result["bottom"]["floor_mm"] == 12.3
+    assert result["bottom"]["clearance_mm"] == 0.2
+    args["minimum_bottom_clearance_mm"] = math.nextafter(0.2, math.inf)
+    assert kit.tapped_joint(**args)["bottom"]["status"] == "fail"
+
+
+def test_decimal_origins_survive_signed_axis_permutation(args):
+    _stock(args)["profile"][-2][1] = _stock(args)["profile"][-1][1] = -12.2
+    _rebase(args, "boss", -0.1)
+    _rebase(args, "M4x12", 0.3)
+    # The receiver's under-head coordinate is (99.8 + 0.3) - 100.2 = -0.1.
+    turn = Frame.axis_angle((1, 0, 0), 90)
+    for instance, z in zip(args["assembly"]["instances"], (99.8, 100.1, 100.1, 100.2), strict=True):
+        instance["frame"] = turn.compose(Frame(origin=(0, 0, z))).to_dict()
+    args.update(minimum_bottom_clearance_mm=0.2, minimum_engagement_mm=7.8, thread_depth_mm=8.2)
+    result = kit.tapped_joint(**args)
+    assert result["status"] == "pass"
+    assert result["engagement"]["internal_mm"] == [4, 12.2]
+    assert result["bottom"]["clearance_mm"] == 0.2
+
+
+def test_axial_joint_rotation_preserves_direct_limits(args):
+    args["assembly"]["instances"][-1]["joint"] = dict(
+        type="revolute", axis=[0, 0, 1], pivot=[0, 0, 3], limits=[0, 90], value=28
+    )
+    args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    assert kit.tapped_joint(**args)["status"] == "pass"
+    args["minimum_engagement_mm"] = math.nextafter(7.8, math.inf)
+    assert kit.tapped_joint(**args)["engagement"]["status"] == "fail"
+
+
+@pytest.mark.parametrize(("travel", "check"), [(1e-16, "bottom"), (-1e-16, "engagement")])
+def test_judgment_precedes_rounding_public_stations(args, travel, check):
+    args["assembly"]["instances"][-1]["joint"] = dict(
+        type="prismatic", axis=[0, 0, 1], limits=[-1, 1], value=travel
+    )
+    args.update(minimum_bottom_clearance_mm=1, minimum_engagement_mm=7.8)
+    result = kit.tapped_joint(**args)
+    assert result["bore"]["start_mm"] == 4 and result["bore"]["end_mm"] == 13
+    assert result[check]["margin_mm"] == -1e-16
+    assert result["status"] == result[check]["status"] == "fail"
+
+
+@pytest.mark.parametrize("over", [False, True])
+def test_oblique_origins_cannot_gain_precision_from_a_cardinal_product(args, over):
+    _stock(args)["profile"][-2][1] = _stock(args)["profile"][-1][1] = -12.2
+    _rebase(args, "boss", 100)
+    # R^-1 R rounds to an axis-aligned direction. The projected translation
+    # still depends on the rounded components of two different placements.
+    turn = Frame.axis_angle((1, 0, 0), 28)
+    for instance in args["assembly"]["instances"]:
+        local = Frame.from_dict(instance["frame"]) if "frame" in instance else Frame.identity()
+        instance["frame"] = turn.compose(local).to_dict()
+    args.update(
+        minimum_bottom_clearance_mm=math.nextafter(0.2, math.inf) if over else 0.2,
+        minimum_engagement_mm=math.nextafter(7.8, math.inf) if over else 7.8,
+    )
+    result = kit.tapped_joint(**args)
+    assert result["status"] == "unknown"
+    for check in ("bottom", "engagement"):
+        assert result[check]["status"] == "unknown"
+        assert result[check]["projection_error_mm"] > 0
 
 
 def test_blind_length_and_exact_bottoming(args):

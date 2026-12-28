@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
+from fractions import Fraction
 from itertools import pairwise, product
 
-from os_mech import audit, check_contacts
+from os_mech import Frame, audit, check_contacts
 from os_mech.intervals import analyze_intervals
 
 from ._base import status, tube, turn
@@ -13,6 +15,85 @@ from ._base import status, tube, turn
 # The kernel's contact guard is 1e-6 mm. This value only distinguishes roundoff
 # from an explicitly unresolved measurement. It is never added to a fit limit.
 _GUARD = 1e-6
+
+
+def _mm(value):
+    """Keep the round-trip decimal coordinate before any station arithmetic."""
+    return Fraction(str(value))
+
+
+def _cardinal(direction):
+    if direction.count(0) == 2:
+        return next((i for i, v in enumerate(direction) if abs(v) == 1), None)
+    return None
+
+
+@dataclass(frozen=True)
+class _Axis:
+    """One signed coordinate of the head plane in a part's local frame."""
+
+    index: int
+    sign: int
+    origin: Fraction
+
+    def station(self, point):
+        return self.sign * (self.origin - _mm(point[self.index]))
+
+
+def _placements(instances, pose, key):
+    """Keep translations separate until any common parent or rigid pose cancels."""
+    steps = []
+    while key is not None:
+        node = instances[key]
+        frame = Frame.from_dict(node["frame"])
+        if frame != Frame.identity():
+            steps.append(frame)
+        if pose.get(key):
+            steps.append((node["joint"], pose[key]))
+        key = node.get("parent")
+    return steps
+
+
+def _direct_axis(instances, pose, screw, key, local):
+    """Certify an exact axial map without multiplying a rotation by its inverse.
+
+    A numerically cardinal *result* can hide rounded projections of two
+    oblique origins. Require each uncancelled step to preserve one coordinate.
+    """
+    i = _cardinal(local.z)
+    if i is None or local.x[i] or local.y[i]:
+        return None
+    origin, sign = _mm(local.origin[i]), int(local.z[i])
+    source = _placements(instances, pose, screw)
+    target = _placements(instances, pose, key)
+    while source and target and source[-1] == target[-1]:
+        source.pop()
+        target.pop()
+    for inverse, steps in ((False, source), (True, reversed(target))):
+        for step in steps:
+            if not isinstance(step, Frame):
+                joint, value = step
+                axis = _cardinal(joint["axis"])
+                if joint["type"] == "revolute" and axis == i:
+                    continue  # A spin about this axis preserves the axial coordinate.
+                if joint["type"] != "prismatic" or axis is None:
+                    return None
+                origin += (-1 if inverse else 1) * int(joint["axis"][i]) * _mm(value)
+                continue
+            columns = step.x, step.y, step.z
+            rows = tuple(zip(*columns, strict=True))
+            if inverse:
+                columns, rows = rows, columns
+            j = _cardinal(columns[i])
+            if j is None or _cardinal(rows[j]) != i:
+                return None
+            direction = int(columns[i][j])
+            if inverse:
+                origin = direction * (origin - _mm(step.origin[i]))
+            else:
+                origin = direction * origin + _mm(step.origin[j])
+            i, sign = j, direction * sign
+    return _Axis(i, sign, origin)
 
 
 def _station(frame, point):
@@ -23,7 +104,7 @@ def _spread(values):
     return max(values) - min(values) if values else None
 
 
-def _cylinder(face, frame):
+def _cylinder(face, frame, axis):
     """Recover the directed range from the tight face box, independent of its area.
 
     For a complete cylinder the radial contribution on box axis i is
@@ -35,16 +116,19 @@ def _cylinder(face, frame):
         return None
     if math.hypot(*inv.point(face["point"])[:2]) > 1e-8:
         return None
-    i = max(range(3), key=lambda k: abs(frame.z[k]))
     r = face["radius"]
-    extra = r * math.hypot(frame.x[i], frame.y[i])
-    lo, hi = sorted(
-        (frame.origin[i] - face["bounds_mm"][k][i] - delta) / frame.z[i]
-        for k, delta in (("min", extra), ("max", -extra))
-    )
+    if axis is not None:
+        lo, hi = sorted(axis.station(point) for point in face["bounds_mm"].values())
+    else:
+        i = max(range(3), key=lambda k: abs(frame.z[k]))
+        extra = r * math.hypot(frame.x[i], frame.y[i])
+        lo, hi = sorted(
+            (_mm(frame.origin[i]) - _mm(face["bounds_mm"][k][i]) - _mm(delta)) / _mm(frame.z[i])
+            for k, delta in (("min", extra), ("max", -extra))
+        )
     if hi <= _GUARD:
         return None
-    expected = frame.point((0, 0, -(lo + hi) / 2))
+    expected = frame.point((0, 0, float(-(lo + hi) / 2)))
     error = max(
         abs(hi - lo - face["area_mm2"] / (math.tau * r)), math.dist(expected, face["centroid_mm"])
     )
@@ -52,18 +136,19 @@ def _cylinder(face, frame):
         start_mm=lo,
         end_mm=hi,
         radius_mm=r,
-        length_mm=hi - lo,
+        length_mm=float(hi - lo),
         face=face,
         consistency_error_mm=error,
     )
 
 
-def cylindrical_land(inspection, frame, *, side, major):
+def cylindrical_land(stack, key, *, side, major):
     """Pick the first inward bore or the unique full major-diameter land."""
     rows = []
-    for face in inspection["faces"]:
+    axis = stack.axes[key]
+    for face in stack.inspect[key]["faces"]:
         if face["type"] == "cylinder" and face["side"] == side:
-            row = _cylinder(face, frame)
+            row = _cylinder(face, stack.local[key], axis)
             if row is not None:
                 rows.append(row)
     if not rows:
@@ -83,7 +168,17 @@ def cylindrical_land(inspection, frame, *, side, major):
         return dict(status="fail", reason="starts_above_bearing", **first)
     if first["length_mm"] <= _GUARD:
         return dict(status="unknown", reason="short_land", **first)
+    if axis is not None and _cardinal(first["face"]["axis"]) != axis.index:
+        return dict(status="unknown", reason="unresolved_axis", **first)
     return dict(status="pass", reason="continuous_cylinder", **first)
+
+
+def public_land(land):
+    """Round private station values only when emitting geometric evidence."""
+    row = {k: float(v) if isinstance(v, Fraction) else v for k, v in land.items()}
+    if "candidates" in row:
+        row["candidates"] = [public_land(candidate) for candidate in row["candidates"]]
+    return row
 
 
 class Stack:
@@ -95,7 +190,11 @@ class Stack:
         self.pose = scene.positions(positions)
         frames = scene.frames(self.pose)
         self.frame = frames[ids[0]].compose(local)
-        self.parts = {key: scene.parts[scene.instances[key]["part"]] for key in ids}
+        instances = scene.instances
+        self.parts = {key: scene.parts[instances[key]["part"]] for key in ids}
+        self.axes = {
+            key: _direct_axis(instances, self.pose, ids[0], key, local) for key in (ids[0], ids[-1])
+        }
         self.inspect = {key: part.inspect() for key, part in self.parts.items()}
         # Identical placements cancel exactly. Composing an oblique frame
         # and its inverse can otherwise shift the bore by a few ulps.
@@ -120,13 +219,35 @@ class Stack:
                     self.extent = max(self.extent, math.hypot(x, y) + 1)
         scale = max(abs(self.low), abs(self.high), *map(abs, self.frame.origin))
         self.roundoff = 128 * math.ulp(scale)
-        # A cardinal local axis gives a direct axial face bound. An oblique
-        # projection needs an error budget for each end of a measured span.
-        direct = all(sum(v != 0 for v in self.local[key].z) == 1 for key in (ids[0], ids[-1]))
-        self.projection_error = 0.0 if direct else 2 * self.roundoff
+        tip_axis = self.axes[ids[0]]
+        if tip_axis is not None:
+            box = self.inspect[ids[0]]["bounds_mm"]
+            self.tip_bound = max(tip_axis.station(point) for point in box.values())
+        else:
+            self.tip_bound = _mm(self.tip_bound)
+        # Oblique projections can lose precision even if the installed
+        # coordinates are small because large placement offsets cancel.
+        for key in self.axes:
+            scale = max(scale, *map(abs, frames[key].origin), *map(abs, self.local[key].origin))
+        self.probe_error = 256 * math.ulp(scale)
+        self.projection_error = 0.0 if all(self.axes.values()) else self.probe_error
+
+    def matches_end(self, key, sample, station):
+        """Confirm the centerline against the same bound seen by the kernel.
+
+        With a distant local origin the binary64 coordinates of the native
+        end face can differ measurably from their round-trip decimal values.
+        Reproduce that specific displacement only for the witness check.
+        """
+        axis = self.axes[key]
+        if axis is None:
+            return abs(sample - station) <= self.roundoff
+        bound = float(axis.origin - axis.sign * station)
+        native = axis.sign * (self.local[key].origin[axis.index] - bound)
+        return abs(sample - native) <= self.roundoff and abs(sample - station) <= _GUARD
 
     def region(self, key, label, r1, r2, start, end, kind="keep_material"):
-        body = tube(r1, r2, -end, -start, frame=self.local[key])
+        body = tube(r1, r2, float(-end), float(-start), frame=self.local[key])
         self.regions[key].append(dict(id=label, kind=kind, region=body))
 
     def envelope(self, radius, tip):
@@ -135,8 +256,8 @@ class Stack:
         key = self.ids[0]
         body = turn(
             [
-                [0, -tip],
-                [radius, -tip],
+                [0, float(-tip)],
+                [radius, float(-tip)],
                 [radius, 0],
                 [self.extent, 0],
                 [self.extent, -self.low],
