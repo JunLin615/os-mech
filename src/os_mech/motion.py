@@ -153,7 +153,9 @@ def _interval(mechanism: Mechanism, check: dict, a: dict, b: dict, mid: dict) ->
     }
 
 
-def _path(mechanism: Mechanism, check: dict, current: dict, *, prior_samples=None) -> dict:
+def _path(
+    mechanism: Mechanism, check: dict, current: dict, *, prior_samples=None, pose_key=None
+) -> dict:
     start, end = {**current, **check["start"]}, {**current, **check["end"]}
 
     def pose(t: float) -> dict:
@@ -162,15 +164,25 @@ def _path(mechanism: Mechanism, check: dict, current: dict, *, prior_samples=Non
     def sample(t: float, positions: dict) -> dict:
         return {"t": t, "positions": positions, **_measure(mechanism, check, positions)}
 
+    def distinct(positions, left, right):
+        # Straight translations are monotone in each component. A repeated
+        # placement must coincide with one of the adjacent measured poses.
+        return pose_key is None or pose_key(positions) not in (pose_key(left), pose_key(right))
+
     n = check["segments"]
     # A swept-face replay can add stations between the original grid points.
     # Reuse that complete ordered grid, including the extra measurements, so
     # refinement spends only the remaining budget for this pair.
-    samples = (
-        [sample(i / n, pose(i / n)) for i in range(n + 1)]
-        if prior_samples is None
-        else list(prior_samples)
-    )
+    if prior_samples is None:
+        samples = [sample(0.0, start)]
+        for i in range(1, n):
+            t = i / n
+            positions = pose(t)
+            if distinct(positions, samples[-1]["positions"], end):
+                samples.append(sample(t, positions))
+        samples.append(sample(1.0, end))
+    else:
+        samples = list(prior_samples)
     failed = _status(samples) == "fail"
     pending = deque((a, b, 0) for a, b in pairwise(samples))
     intervals = []
@@ -184,9 +196,7 @@ def _path(mechanism: Mechanism, check: dict, current: dict, *, prior_samples=Non
                 evidence["stop"] = "witness_found"
             elif len(samples) >= MAX_SAMPLES:
                 evidence["stop"] = "sample_limit"
-            elif not a["t"] < t < b["t"] or (
-                prior_samples is not None and mid in (a["positions"], b["positions"])
-            ):
+            elif not a["t"] < t < b["t"] or not distinct(mid, a["positions"], b["positions"]):
                 evidence["stop"] = "resolution_limit"
             else:
                 middle = sample(t, mid)

@@ -53,6 +53,8 @@ def _corners(box):
 
 def _displacement(path, fraction):
     """World transform from the installed pose, shared by all members."""
+    if not path["angle_deg"]:
+        return Frame(tuple(d * fraction for d in path["offset"]))
     turn = Frame.axis_angle(path["axis"], path["angle_deg"] * fraction)
     pivot = path["pivot"]
     delta = [
@@ -95,18 +97,20 @@ class _Travel:
             raise KernelError("travel_precision", "Unrepresentable tool coordinates")
         return margin
 
+    def _frame_at(self, pose):
+        return _displacement(self.path, 1.0 - pose["u"])
+
     def _shape_at(self, name, pose):
         from ._placement import place
 
         if name == "stationary":
             return self.obstacle
-        f = 1.0 - pose["u"]
-        if f == 0:
+        if pose["u"] == 1.0:
             return self.body
-        return place(self.body, _displacement(self.path, f).to_dict())
+        return place(self.body, self._frame_at(pose).to_dict())
 
 
-def _route(travel, obstacle, controls, *, removal=False, prior_samples=None):
+def _route(travel, obstacle, controls, *, removal=False, prior_samples=None, pose_key=None):
     travel.obstacle = obstacle
     check = {
         **controls,
@@ -115,7 +119,9 @@ def _route(travel, obstacle, controls, *, removal=False, prior_samples=None):
         "start": {"u": 1.0 if removal else 0.0},
         "end": {"u": 0.0 if removal else 1.0},
     }
-    return motion._path(travel, check, check["start"], prior_samples=prior_samples)
+    return motion._path(
+        travel, check, check["start"], prior_samples=prior_samples, pose_key=pose_key
+    )
 
 
 def _route_summary(result):

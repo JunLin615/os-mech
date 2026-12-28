@@ -470,17 +470,24 @@ def test_replay_and_refinement_share_one_measurement_budget(monkeypatch, directi
     assert path["intervals"][0]["t0"] == 0 and path["intervals"][-1]["t1"] == 1
 
 
-def test_removal_hint_that_rounds_to_a_grid_pose_saves_the_last_sample(monkeypatch):
+@pytest.mark.parametrize(
+    ("direction", "x", "z"),
+    [
+        ("removal", 0.9992, 0.016705593551538837),
+        ("assembly", 0.9956, 0.03624638495359062),
+    ],
+)
+def test_hint_that_rounds_to_a_grid_pose_saves_the_last_sample(monkeypatch, direction, x, z):
     from os_mech import motion
 
     doc = pair(
         part(cylinder("slug", 1, 0, 0.0025)),
-        part(box("flange", [0.9992, -0.05, 0.016705593551538837], [0.5, 0.1, 0.0009])),
+        part(box("flange", [x, -0.05, z], [0.5, 0.1, 0.0009])),
     )
     request = dict(
         moving=["moving"],
         fixed=["fixed"],
-        direction="removal",
+        direction=direction,
         proof="straight",
         approach=[-0.009, 0, 0.048851978505129456],
         segments=10,
@@ -490,11 +497,65 @@ def test_removal_hint_that_rounds_to_a_grid_pose_saves_the_last_sample(monkeypat
     original = motion._measure
 
     def track(travel, check, pose):
-        measured.append(pose["u"])
+        measured.append(tuple(d * (1 - pose["u"]) for d in request["approach"]))
         return original(travel, check, pose)
 
     monkeypatch.setattr(motion, "MAX_SAMPLES", 13)
     monkeypatch.setattr(motion, "_measure", track)
     result = check_group_motion(doc, request)
     assert result["status"] == "pass"
-    assert len(measured) == len(set(measured)) == result["pairs"][0]["path"]["sample_count"] <= 13
+    path = result["pairs"][0]["path"]
+    check_partition(path)
+    assert path["coverage"] == "complete"
+    assert all(row["status"] == "bounded" for row in path["intervals"])
+    assert len(measured) == len(set(measured)) == path["sample_count"] <= 13
+
+
+@pytest.mark.parametrize(
+    ("direction", "station", "offset"),
+    [("assembly", 1 / 3, 3.0), ("removal", 2 / 3, 7.0)],
+)
+@pytest.mark.parametrize("side", [0.0, 1 / 1024])
+def test_replay_compares_all_scaled_components_exactly(
+    monkeypatch, direction, station, offset, side
+):
+    from os_mech import _straight_motion
+
+    # Different fractions round to the same axial offset. A small transverse
+    # component preserves the difference and must still trigger measurement.
+    hint = math.nextafter(station, 1.0 if direction == "assembly" else 0.0)
+    monkeypatch.setattr(_straight_motion, "_sweep", lambda *_: ({}, [(hint, 1)]))
+    doc, q = guide()
+    q.update(direction=direction, approach=[side, 0, offset], segments=3)
+    path = check_group_motion(doc, q)["pairs"][0]["path"]
+    check_partition(path)
+    assert path["sample_count"] == (5 if side else 4)
+    assert path["status"] == "unknown"
+
+
+@pytest.mark.parametrize("direction", ["assembly", "removal"])
+def test_replay_midpoint_at_a_measured_translation_keeps_interval_open(monkeypatch, direction):
+    from os_mech import _straight_motion
+
+    hint = math.nextafter(math.nextafter(0.5, 0.0), 0.0)
+    monkeypatch.setattr(_straight_motion, "_sweep", lambda *_: ({}, [(hint, 1)]))
+    doc, q = guide(radius=4.01)
+    q.update(direction=direction, approach=[0, 0, 2], minimum_mm=0, segments=2, refine=1)
+    path = check_group_motion(doc, q)["pairs"][0]["path"]
+    check_partition(path)
+    assert path["status"] == "unknown"
+    assert path["sample_count"] == 6
+    short = next(row for row in path["intervals"] if row["t0"] == hint)
+    assert short["t1"] == 0.5
+    assert short["status"] == "unresolved" and short["stop"] == "resolution_limit"
+
+
+@pytest.mark.parametrize("direction", ["assembly", "removal"])
+def test_grid_preserves_both_endpoints_when_translation_underflows(direction):
+    doc, q = guide(radius=4.01)
+    q.update(direction=direction, approach=[0, 0, math.ulp(0.0)], minimum_mm=0, refine=1)
+    path = check_group_motion(doc, q)["pairs"][0]["path"]
+    check_partition(path)
+    assert path["status"] == "unknown" and path["sample_count"] == 2
+    (interval,) = path["intervals"]
+    assert interval["status"] == "unresolved" and interval["stop"] == "resolution_limit"
