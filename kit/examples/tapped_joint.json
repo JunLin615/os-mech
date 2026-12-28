@@ -1,0 +1,67 @@
+{
+  "schema": "os-mech-kit/request/1",
+  "units": "mm",
+  "op": "tapped_joint",
+  "args": {
+    "assembly": {
+      "schema": "os-mech/assembly/1",
+      "units": "mm",
+      "parts": {
+        "M4x12": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [
+            {"id": "turned", "op": "revolve",
+             "profile": [[0,-12],[1.8,-12],[2,-11.8],[2,0],[3.5,0],[3.5,4],[0,4]]}
+          ],
+          "result": "turned"
+        },
+        "washer": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [
+            {"id": "ring", "op": "revolve", "profile": [[2.2,-1],[4,-1],[4,0],[2.2,0]]}
+          ],
+          "result": "ring"
+        },
+        "plate": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [
+            {"id": "blank", "op": "box", "origin": [-12,-12,-4], "size": [24,24,3]},
+            {"id": "drill", "op": "cylinder", "origin": [0,0,-5], "radius": 2.25, "height": 5},
+            {"id": "hole", "op": "cut", "left": "blank", "right": "drill"}
+          ],
+          "result": "hole"
+        },
+        "boss": {
+          "schema": "os-mech/design/1",
+          "units": "mm",
+          "features": [
+            {"id": "turned", "op": "revolve",
+             "profile": [[0,-16],[8,-16],[8,-4],[2.02,-4],[2.02,-13],[0,-13]]}
+          ],
+          "result": "turned"
+        }
+      },
+      "instances": [
+        {"id": "cap", "part": "M4x12"},
+        {"id": "ring", "part": "washer"},
+        {"id": "cover", "part": "plate"},
+        {"id": "post", "part": "boss"}
+      ]
+    },
+    "screw": "cap",
+    "layers": ["ring","cover"],
+    "receiver": "post",
+    "seat_radii_mm": [2.7,3,4.25],
+    "external": "M4",
+    "internal": "M4",
+    "thread_depth_mm": 8,
+    "end": "blind",
+    "minimum_engagement_mm": 7.5,
+    "maximum_radial_gap_mm": 0.03,
+    "minimum_bottom_clearance_mm": 0.5,
+    "wall_mm": 0.2
+  }
+}
