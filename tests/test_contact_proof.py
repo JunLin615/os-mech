@@ -27,6 +27,12 @@ def bore():
     )
 
 
+def ball(x=1.0, offset=0.0):
+    # The low point is not the polar vertex of this tilted sphere.
+    frame = Frame.axis_angle((2, 1, 0), 11, (x, 1, 3 + offset))
+    return design(dict(id="s", op="sphere", center=[0, 0, 0], radius=1, frame=frame.to_dict()))
+
+
 def rib(side, depth=3e-6):
     # Opposing parabolas y = +/- (0.01 x² - depth/2), extruded over 0 < z < 3.
     a = side * (0.01 - depth / 2)
@@ -150,7 +156,7 @@ def test_a_point_inside_the_pose_uncertainty_cannot_settle_a_contact(monkeypatch
         (
             design(dict(id="ball", op="sphere", center=[-1, 1, 1], radius=1)),
             box(0),
-            "separating_axis",
+            "sphere_plane",
         ),
     ],
 )
@@ -170,6 +176,126 @@ def test_oblique_seat_uses_actual_opposed_input_faces():
     result = declared(scene(a, b))["static_pairs"]
     assert result["status"] == "pass"
     assert result["witnesses"][0]["contact_evidence"]["faces"] == {"plane": 1}
+
+
+@pytest.mark.parametrize("offset", [0, math.ulp(3), -math.ulp(3), -1e-13])
+def test_tilted_ball_needs_the_radial_witness_and_both_supports(offset):
+    plate, tip = box(32), ball(33, offset)
+    for a, b, index in [(plate, tip, 1), (tip, plate, 0)]:
+        ordinary = part_check(a, b)
+        assert ordinary["status"] == "unknown" and engine.can_allow_contact(ordinary)
+        assert part_check(a, b, 0.0003)["status"] == "fail"
+        pair = declared(scene(a, b))["static_pairs"]["witnesses"][0]
+        assert pair["status"] == "pass" and pair["reason"] == "nominal_contact_allowed"
+        data = pair["contact_evidence"]
+        assert data["method"] == "sphere_plane" and data["sphere_index"] == index
+        assert data["point_mm"] == pytest.approx([33, 1, 2], abs=1e-13)
+        assert data["normal"] == [0, 0, 1]
+        assert data["signed_gap_mm"] == pytest.approx(offset, abs=math.ulp(3))
+        assert max(map(abs, data["limits_mm"])) <= data["limit_mm"] <= 1e-12
+        # Different kernels can report no section at representation precision.
+        if size := data["section_radius_mm"]:
+            assert math.hypot(size, 1 + data["signed_gap_mm"]) == pytest.approx(1, abs=2e-15)
+
+
+def test_rotated_plane_support_is_checked_in_its_own_frame():
+    frame = Frame.axis_angle((1, 2, 3), 29, (8, 3, 6))
+    plate, tip = box(0), ball()
+    plate["features"][0]["frame"] = frame.to_dict()
+    tip["features"][0]["frame"] = frame.compose(
+        Frame.axis_angle((2, 1, 0), 11, (1, 1, 3))
+    ).to_dict()
+    for a, b in ((plate, tip), (tip, plate)):
+        row = declared(scene(a, b))["static_pairs"]["witnesses"][0]
+        assert row["status"] == "pass"
+        data = row["contact_evidence"]
+        assert data["method"] == "sphere_plane"
+        assert data["point_mm"] == pytest.approx(frame.point((1, 1, 2)), abs=1e-12)
+        assert data["normal"] == pytest.approx(frame.to_dict()["z"], abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    "plate,tip",
+    [
+        (box(0), ball(0)),  # Outside rim
+        (box(0), ball(-1e-4)),  # Projection just outside the trim
+        (bore(), ball(1.5)),  # Hole rim
+        (box(1e6), ball(1e6 + 1)),
+        (box(0), ball(offset=-1e-4)),
+        (box(0), ball(offset=-2e-8)),
+        (box(0), ball(offset=-2e-12)),
+        (box(0), ball(offset=2e-12)),
+        (box(0), ball(offset=2e-8)),
+        (
+            box(0),
+            design(
+                *ball()["features"],
+                dict(id="tool", op="box", origin=[-2, -2, 0], size=[3, 6, 6]),
+                dict(id="half", op="cut", left="s", right="tool"),
+            ),
+        ),
+        (
+            box(0),
+            design(
+                *ball()["features"],
+                dict(id="arm", op="box", origin=[1, 1, 3], size=[2, 0.2, 0.2]),
+                dict(id="leg", op="box", origin=[2.5, 1, 1.8], size=[0.2, 0.2, 1.3]),
+                dict(id="span", op="fuse", left="arm", right="leg"),
+                dict(id="tip", op="fuse", left="span", right="s"),
+            ),
+        ),
+        (
+            design(
+                *box(0)["features"],
+                dict(id="boss", op="box", origin=[0, 0, 1], size=[0.1, 0.1, 1.02]),
+                dict(id="plate", op="fuse", left="b", right="boss"),
+            ),
+            ball(),
+        ),
+    ],
+)
+def test_a_local_ball_plane_extremum_alone_cannot_authorize_contact(plate, tip):
+    for a, b in ((plate, tip), (tip, plate)):
+        assert not engine.can_allow_contact(part_check(a, b))
+        assert declared(scene(a, b))["static_pairs"]["status"] in ("unknown", "fail")
+
+
+def test_ball_plane_rejects_excess_pose_noise_and_malformed_worker_evidence(monkeypatch):
+    assembly = scene(box(0), ball())
+    monkeypatch.setattr(assembly, "_pose_noise", lambda *args: 1e-10)
+    row = declared(assembly)["static_pairs"]["witnesses"][0]
+    assert row["status"] == "unknown" and row["reason"] == "placement_precision"
+    req = dict(id="c", kind="clearance", minimum_mm=0)
+    check = part_check(box(0), ball())
+    assert _evidence._clearance(check, req)
+    for change in (
+        {"sphere_index": True},
+        {"sphere_center_mm": [0, 0, 0]},
+        {"normal": [0, 0, -1]},
+        {"point_mm": [1, 1, 2 + 1e-8]},
+        {"signed_gap_mm": -1e-8},
+        {"limits_mm": [0.001, 0]},
+        {"limit_mm": 1e-12},
+        {"scale_mm": 1e6},
+        {"section_radius_mm": 1e-7},
+        {"radius_mm": math.inf},
+    ):
+        bad = {**check, "contact_evidence": {**check["contact_evidence"], **change}}
+        assert not engine.can_allow_contact(bad)
+        assert not _evidence._clearance(bad, req)
+
+
+def test_ball_plane_rejects_unrelated_intersection_curves(monkeypatch):
+    intersection = _kernel._intersection
+
+    def contradictory(a, b):
+        volume, filler, _ = intersection(a, b)
+        return volume, filler, (object(), object())
+
+    monkeypatch.setattr(_kernel, "_intersection", contradictory)
+    for a, b in [(box(0), ball()), (ball(), box(0))]:
+        assert not engine.can_allow_contact(part_check(a, b))
+        assert declared(scene(a, b))["static_pairs"]["status"] == "unknown"
 
 
 @pytest.mark.parametrize("a,b", [(box(0), box(2 - 2e-8)), (pin(0.5 + 2e-8), bore())])

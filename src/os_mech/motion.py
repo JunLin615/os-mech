@@ -111,6 +111,11 @@ def _measure(mechanism: Mechanism, check: dict, pose: dict) -> dict:
         margin = min(proof["boundary_distances_mm"]) - proof["guard_mm"]
         if not 0 <= noise < margin:
             return {**measurement, "status": "unknown", "reason": "placement_precision"}
+    if reason == "unresolved_contact" and engine._valid_contact(measurement):
+        proof = measurement["contact_evidence"]
+        # The sum covers two pose chains, each contributing one support.
+        if proof["method"] == "sphere_plane" and not 0 <= noise <= 2 * proof["limit_mm"]:
+            return {**measurement, "status": "unknown", "reason": "placement_precision"}
     if (
         reason == "clear"
         and noise > engine.CONTACT_GUARD_MM

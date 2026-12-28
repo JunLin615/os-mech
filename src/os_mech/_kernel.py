@@ -187,7 +187,7 @@ def _intersection(a, b):
         raise KernelError("boolean_failed", "Could not compute common")
     # An intersection can have many components even for two connected parts.
     volume_mm3 = math.fsum(volume(s) for s in _solids(common.Shape()))
-    return volume_mm3, filler, len(common.SectionEdges())
+    return volume_mm3, filler, () if volume_mm3 else tuple(common.SectionEdges())
 
 
 def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
@@ -211,7 +211,7 @@ def measure(a: TopoDS_Shape, b: TopoDS_Shape) -> dict:
         if gap <= CONTACT_GUARD_MM:
             from ._contact import evidence
 
-            result["contact_evidence"] = evidence(a, b, distance, filler, sections, gap)
+            result["contact_evidence"] = evidence(a, b, distance, filler, sections, gap, points)
         return result
 
 

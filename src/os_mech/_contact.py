@@ -30,6 +30,7 @@ from OCP.TopExp import TopExp
 from OCP.TopoDS import TopoDS
 
 from ._kernel import _occt_errors
+from ._sphere_plane import sphere_plane
 from ._surfaces import bounds
 from .engine import CONTACT_GUARD_MM
 from .errors import KernelError
@@ -247,7 +248,7 @@ def _interior(a, b, candidates):
                 }
 
 
-def evidence(a, b, distance, filler, sections, gap):
+def evidence(a, b, distance, filler, sections, gap, points):
     """A missed interior witness never constitutes a separation certificate."""
     try:
         with _occt_errors("contact_recheck_failed"):
@@ -261,9 +262,10 @@ def evidence(a, b, distance, filler, sections, gap):
             support = _separation(left, right)
             if support:
                 hi, lo = support["limits_mm"]
-                if lo - hi <= gap + precision:
-                    return support
-                return {"method": "unresolved", "reason": "inconsistent_distance"}
+                if lo - hi > gap + precision:
+                    return {"method": "unresolved", "reason": "inconsistent_distance"}
+                curves = None if filler.HasWarnings() else sections
+                return sphere_plane(a, b, points, curves, gap, scale) or support
             candidates = _candidates(distance, left, right)
             partition = None
             if not sections:
@@ -280,6 +282,10 @@ def evidence(a, b, distance, filler, sections, gap):
                 return witness
             if partition:
                 return partition
+            if not filler.HasWarnings():
+                tangent = sphere_plane(a, b, points, sections, gap, scale)
+                if tangent:
+                    return tangent
             return {"method": "unresolved", "reason": "unverified_interface"}
     except KernelError as exc:
         return {"method": "unresolved", "reason": exc.code}

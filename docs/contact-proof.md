@@ -41,6 +41,10 @@ the evidence available for this pair at this pose.
   requires two distinct valid cells, one per input, with every shared face
   oppositely oriented and all shared edges and vertices covered by those
   faces. Any additional section curve prevents this certificate.
+- `sphere_plane` records a tangent between an exterior spherical patch and
+  the interior of a trimmed supporting plane. The projected extent of each
+  complete solid must agree with that tangent to representation precision.
+  The checks below explain the recorded point and the signed residual.
 - `unresolved` records a `reason` for missing support or an inconclusive
   recheck. A finite search that finds no interior point cannot authorize a
   contact.
@@ -48,7 +52,8 @@ the evidence available for this pair at this pose.
 A declared contact accepted on support has reason `nominal_contact_allowed`.
 An unsupported contact retains `unresolved_contact`. A positive intersection
 volume still has reason `interference`. A check whose placement uncertainty
-exhausts an interior witness has reason `placement_precision`.
+exhausts an interior witness or exceeds the sphere-plane precision limit
+has reason `placement_precision`.
 
 The Kit uses `os_mech.engine.can_allow_contact(check)` on the ordinary
 zero-minimum part report before applying a named allowance. Missing or
@@ -61,6 +66,38 @@ To replay a static failure, use the same assembly and the reported
 [Material probes](sections.md) through the point offer a separate way to
 inspect the local material intervals. A part check uses the part's own
 coordinate system.
+
+## A ball seated on a plane
+
+A tilted ball's lowest polar vertex can sit above the true contact by
+`R (1 − cos θ)`, where θ is the angle between its polar axis and the plane
+normal. Project the sphere centre along the plane normal to locate the
+contact. A probe through the polar vertex can show a real local gap even
+when the ball is seated elsewhere.
+
+In `sphere_plane` evidence, `sphere_index` is the ball's zero-based index
+in `nearest_mm`. The projection of `sphere_center_mm` is `point_mm`, and
+`normal` points out of the plate towards the ball. The signed distance
+from the centre to the plane minus `radius_mm` gives `signed_gap_mm`.
+The two `limits_mm` are the plate maximum and ball minimum along this
+normal, measured from `point_mm`. Every other face of the ball body must
+lie beyond the contact guard. A rim, a cut through the contact patch or a
+boss protruding past the supporting plane prevents this certificate.
+
+The magnitudes of the residual, measured gap, projected limits and their
+separation cannot exceed `limit_mm`. This is the smaller of 64 units in
+the last place at `scale_mm` and
+`1e-12 mm`. The scale is the largest absolute coordinate of either solid's
+world bounds, with a floor of 1 mm. A single rounding unit larger than the
+cap disqualifies this check. Combined placement uncertainty may be at most
+twice the limit. These bounds apply only to this analytic contact.
+
+Rounding in either direction can leave no intersection curve. A small
+negative residual can also give a single full circle. Its centre, plane and
+radius must match the analytic sphere-plane intersection, and the entire
+circle must lie inside both trims. `section_radius_mm` is zero when no
+curve exists. An unexpected section, an intersection warning or a positive common
+volume precludes this certificate.
 
 ## Limits of the recheck
 
@@ -78,10 +115,10 @@ Other unresolved split warnings prevent acceptance.
 The material search uses up to eight pairs of closest points. It tests their
 centre and the centre of the overlapping bounds, then tries chord midpoints
 and coordinate slices if the face check is inconclusive. This is a bounded
-search for a counterexample. A tangency without a separating world axis or
-a supported face partition may remain unknown. These checks describe
-nominal geometry at kernel precision. They do not establish manufacturing
-tolerances or continuous contact along a moving path.
+search for a counterexample. Other point contacts without a separating
+world axis may remain unknown. These checks describe nominal geometry at
+kernel precision. They do not establish manufacturing tolerances or
+continuous contact along a moving path.
 
 ## Small analytic regression
 
