@@ -9,19 +9,46 @@ from .frames import Frame, _cross, _dot
 
 
 def _turn(frame, vector):
-    return tuple(_dot(row, vector) for row in zip(frame.x, frame.y, frame.z, strict=True))
+    axes = (frame.x, frame.y, frame.z)
+    if any(isinstance(v, diff.Dual) for v in vector):
+        # An attachment expressed using the inverse frame can pick up a
+        # transverse component on the way back. Measure the actual loss of
+        # orthogonality, allowing one pass in each direction. Exact zero
+        # entries do not couple the corresponding coordinates.
+        defect = max(
+            abs(_dot(u, v) - (i == j))
+            for i, u in enumerate(axes)
+            for j, v in enumerate(axes)
+            if i <= j
+        )
+        if defect:
+            axes = tuple(
+                tuple(diff.Dual(c, {}, 2 * defect) if c else c for c in axis) for axis in axes
+            )
+    return tuple(_dot(row, vector) for row in zip(*axes, strict=True))
+
+
+def _translate(vector, offset, origin, tracking):
+    def shifted(x, a, b):
+        if a == b:
+            return x
+        if tracking:
+            return diff.fsum((x, diff.coordinate(a), diff.coordinate(-b)))
+        return math.fsum((x, a, -b))
+
+    return tuple(shifted(*part) for part in zip(vector, offset, origin, strict=True))
 
 
 def _rotate(axis, angle, arm):
     degrees = diff.real(angle)
-    turned = _turn(Frame.axis_angle(axis, degrees), arm)
-    if not isinstance(angle, diff.Dual):
-        return turned
-    # In the parent frame, d(Rr) = R dr + dtheta * (axis x Rr).
-    # The value of dtheta is zero, and its derivative carries the joint motion.
-    omega = tuple(math.radians(a) * (angle - degrees) for a in axis)
-    motion = _cross(omega, tuple(map(diff.real, turned)))
-    return tuple(x + v for x, v in zip(turned, motion, strict=True))
+    if isinstance(angle, diff.Dual):
+        # d(Rr) = R (dr + dtheta * (axis x r)). Form the cross product
+        # before rotation, while the original axial cancellations are visible.
+        # An ulp of transverse roundoff in Rr would act like an eccentricity.
+        omega = tuple(math.radians(a) * (angle - degrees) for a in axis)
+        motion = _cross(omega, arm)
+        arm = tuple(x + diff.resolved(v) for x, v in zip(arm, motion, strict=True))
+    return _turn(Frame.axis_angle(axis, degrees), arm)
 
 
 class Kinematics:
@@ -102,10 +129,13 @@ class RelativePose:
         return (*vectors, *residuals[len(vectors) :])
 
     def _transport(self, name, vector, *, point):
+        tracking = any(isinstance(q, diff.Dual) for q in self.positions.values())
         if name is None:
-            return (
-                tuple(x - o for x, o in zip(vector, self.origin, strict=True)) if point else vector
-            )
+            if point:
+                return _translate((0.0, 0.0, 0.0), vector, self.origin, tracking)
+            return tuple(map(diff.coordinate, vector)) if tracking else vector
+        if tracking:
+            vector = tuple(map(diff.coordinate, vector))
         while name != self.parent:
             node, local = self.tree.nodes[name], self.tree.local[name]
             joint, parent = node.get("joint"), node.get("parent")
@@ -114,17 +144,11 @@ class RelativePose:
             shift = self.origin if parent is None else (0.0, 0.0, 0.0)
             if point:
                 center = joint["pivot"] if rotating else shift
-                vector = tuple(
-                    diff.fsum((x, pos, -c))
-                    for x, pos, c in zip(vector, local.origin, center, strict=True)
-                )
+                vector = _translate(vector, local.origin, center, tracking)
             if rotating:
                 vector = _rotate(joint["axis"], self.positions[name], vector)
                 if point:
-                    vector = tuple(
-                        diff.fsum((x, c, -o))
-                        for x, c, o in zip(vector, joint["pivot"], shift, strict=True)
-                    )
+                    vector = _translate(vector, joint["pivot"], shift, tracking)
             elif joint and point:
                 vector = tuple(
                     x + a * self.positions[name] for x, a in zip(vector, joint["axis"], strict=True)
