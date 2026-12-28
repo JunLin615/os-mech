@@ -18,6 +18,7 @@ DOCUMENTS = (
     "bores.json",
     "bracket.json",
     "double_gauss/double_gauss_rays.json",
+    "gauges.json",
     "grasp.json",
     "gripper.json",
     "group-motion/assembly.json",
@@ -143,6 +144,8 @@ def _feature(name):
 
 
 def _arguments(op):
+    if op == "check_gauges":
+        return dict(assembly=_document("barrel.json"), **_document("gauges.json"))
     if op == "axial_profile":
         return dict(document=_document("axial-profile.json"))
     if op == "check_paths":

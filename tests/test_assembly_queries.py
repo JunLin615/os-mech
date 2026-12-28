@@ -26,6 +26,7 @@ def invoke(capsys, code, *args):
             ["barrel.json", "probes/paths.json", "--roles", "probes/roles.json"],
         ),
         ("probe_segments", "probes", ["barrel.json", "probes/segments.json"]),
+        ("check_gauges", "gauges", ["barrel.json", "gauges.json"]),
         (
             "check_group_motion",
             "group-motion",
@@ -50,6 +51,15 @@ def test_axial_measurement_task_is_replayable(capsys):
     assert run_task(task) == isolated_task(task) == profile
     assert profile["fit"]["center_thickness_mm"] == pytest.approx(20)
     invoke(capsys, 2, "axial-profile", DATA / "axial-profile.json", "--radius-mm", -1)
+
+
+def test_gauge_failures_reach_cli(capsys):
+    args = "gauges", DATA / "barrel.json"
+    output = invoke(
+        capsys, 1, *args, DATA / "gauges.json", "--position", "ring=2", "--no-accelerate"
+    )
+    assert output["status"] == "fail" and output["culled_count"] == 0
+    invoke(capsys, 2, *args, DATA / "probes/segments.json")
 
 
 def test_world_probe_selects_only_requested_instances(capsys):

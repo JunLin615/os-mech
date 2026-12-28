@@ -13,6 +13,7 @@ from .engine import Part, build, capabilities
 from .errors import KernelError
 from .exchange import compare_cad, edit_bore, import_cad, recognize
 from .frames import Frame
+from .gauges import check_gauges
 from .impact import change_impact
 from .isolation import IsolatedWorker, WorkerError
 from .linkage import solve_linkage, trace_linkage
@@ -69,6 +70,7 @@ __all__ = [
     "capabilities",
     "catalog",
     "change_impact",
+    "check_gauges",
     "check_group_motion",
     "check_paths",
     "check_tool",

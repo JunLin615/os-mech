@@ -36,6 +36,12 @@ class Assembly(Mechanism):
             self, segments, instances=instances, positions=positions, accelerate=accelerate
         )
 
+    def check_gauges(self, gauges, *, positions=None, accelerate=True) -> dict:
+        """Check temporary gauge solids against one pose without changing the assembly."""
+        from .gauges import check_gauges
+
+        return check_gauges(self, gauges, positions=positions, accelerate=accelerate)
+
     def check_group_motion(self, request, *, positions=None) -> dict:
         """Check rigid insertion or removal of a declared set of occurrences."""
         from .planning import check_group_motion

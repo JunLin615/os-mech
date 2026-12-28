@@ -94,6 +94,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     for name, help_text in (
         ("paths", "Check finite paths against designated obstacles"),
         ("probes", "Measure world segments on selected occurrences"),
+        ("gauges", "Check temporary solids against posed targets"),
         ("group-motion", "Check insertion or removal of a rigid group"),
     ):
         query = actions.add_parser(name, help=help_text, allow_abbrev=False)
@@ -350,7 +351,7 @@ def _batch(args, design, requirements) -> dict:
 
 
 def _assembly_query(args, design):
-    from . import check_group_motion, check_paths, probe_segments
+    from . import check_gauges, check_group_motion, check_paths, probe_segments
 
     request = _read(args.request)
     pose = _overrides(args.position, "--position")
@@ -359,6 +360,10 @@ def _assembly_query(args, design):
     options = {"positions": pose, "accelerate": not args.no_accelerate}
     if args.action == "paths":
         return check_paths(design, request, _read(args.roles), **options)
+    if args.action == "gauges":
+        if set(request) != {"gauges"}:
+            raise _UsageError("Expected a JSON object containing only 'gauges'")
+        return check_gauges(design, request["gauges"], **options)
     if set(request) != {"segments"}:
         raise _UsageError("Expected a JSON object containing only 'segments'")
     return probe_segments(design, request["segments"], instances=args.instance, **options)
@@ -407,7 +412,7 @@ def _run(argv: list[str] | None) -> dict:
         return _batch(args, design, requirements)
     if args.action in ("observe", "pick"):
         return _observation(args, design)
-    if args.action in ("paths", "probes", "group-motion"):
+    if args.action in ("paths", "probes", "group-motion", "gauges"):
         return _save(args, _assembly_query(args, design))
     if args.action == "assembly":
         from .assembly import Assembly
