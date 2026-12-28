@@ -58,17 +58,17 @@ exhausts an interior witness or exceeds the sphere-plane precision limit
 has reason `placement_precision`.
 
 The Kit uses `os_mech.engine.can_allow_contact(check)` on the ordinary
-zero-minimum part report before applying a named allowance. Missing or
-inconsistent evidence leaves the result unresolved. Assembly audits also
-check the placement precision of both instances. When pose uncertainty
-and the measured support discrepancy together exceed the nominal residual
-of `1e-12 mm`, a declared allowance requires an independent `relative_check`
-in a local frame. For two opposed spherical faces only, centre and radius
-reconstruction errors have the separate whole-sphere bound below. The
-placement check still applies. A displacement
-lost in the rounded world pose can otherwise hide an overlap. A conflicting
-or unresolved local measurement leaves the pair at `placement_precision`.
-This also applies at the actual starting pose of a stationary path pair.
+zero-minimum part report before applying a named allowance. A report alone
+cannot authorize a discrepancy above the nominal `1e-12 mm` residual.
+Missing or inconsistent evidence leaves the result unresolved.
+
+Assembly audits can also inspect the original geometry. When pose
+uncertainty and support discrepancy together exceed the nominal residual,
+a declared allowance requires an independent `relative_check`. The
+engine uses a local frame to preserve displacements that might round away
+at the world origin. This check also applies at the actual starting pose
+of a stationary path pair. A conflicting or unresolved measurement leaves
+the pair at `placement_precision`.
 
 To replay a static failure, use the same assembly and the reported
 `positions`, `left` and `right`. For a path use the failing sample's
@@ -125,6 +125,23 @@ and absolute radius difference must fit within that intersection precision
 reconstruct slightly different sphere centres. An orientation warning on
 degenerate pole edges alone may accompany a verified spherical interface.
 Other unresolved split warnings prevent acceptance.
+
+The intersection precision alone cannot authorize a shifted ball or a
+radius change. For a discrepancy above `1e-12 mm`, two independently
+revolved profiles need a separate geometric check. The current certificate
+covers one common spherical face with a unique minor arc on each simple,
+coaxial profile in the same orientation. The calculation includes the
+relative axial offset at the requested pose.
+
+To establish `support_fit: shared_meridian`, the engine constructs a
+candidate sphere from the two axial extremes of the defining points.
+It checks each complete arc against that sphere using rational arithmetic.
+Squared distance to the sphere centre, minus the squared radius, is affine
+on the arc's circle. A minor arc lies inside the triangle formed by its
+endpoints and their intersecting tangents. Bounding the affine expression
+at those three vertices bounds it on the whole arc. Each arc has at most
+one quarter of the nominal residual in radial error. Ambiguous matches and
+unsupported profiles receive no extra allowance.
 
 The material search uses up to eight pairs of closest points. It tests their
 centre and the centre of the overlapping bounds, then tries chord midpoints

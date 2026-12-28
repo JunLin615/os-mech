@@ -47,6 +47,13 @@ trajectory check support at their own poses.
 
 A pair can have valid support and still exceed its opening limit.
 `measurement.relative_check` records the optional support check.
+`placement_error_mm` covers the conversion of the relative pose.
+`anchor_drift_mm` measures how far the two original anchor points fall
+from their respective shells after placement. A large cylinder or sphere
+can lose a small shift when its centre is moved, even with an exactly
+representable pose. Both terms count against the available margin. At a
+positive opening limit, `anchor_distance_mm` also checks the separation of
+the original shell points before kernel placement.
 `proximity.relative_check` also accounts for the required opening when it
 is close to its limit. A conflicting or unresolved recheck keeps the pair
 from passing, including when the request has no patches. Use the pair or

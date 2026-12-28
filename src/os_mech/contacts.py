@@ -291,7 +291,14 @@ def _relative_opening(scene, pose, pair, measurement, limit):
     support = measurement.get("relative_check") or relative_pair(scene, pose, pair, measurement)
     if support["status"] != "pass":
         return support
-    gap = Fraction(support["gap_mm"]) + Fraction(support["placement_error_mm"])
+    gap = sum(Fraction(support[k]) for k in ("gap_mm", "placement_error_mm", "anchor_drift_mm"))
+    # At a positive opening limit also require a pair of original shell
+    # points within the limit. Shape placement can round the extrema even
+    # when both representative points still lie on their own shells.
+    if limit:
+        gap = max(
+            gap, Fraction(support["anchor_distance_mm"]) + Fraction(support["placement_error_mm"])
+        )
     if gap > (limit or NOMINAL_RESIDUAL_MM):
         return {**support, "status": "unknown", "reason": "insufficient_precision"}
     return {**support, "reason": "within_gap_limit"}

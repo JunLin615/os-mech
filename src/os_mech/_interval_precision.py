@@ -9,12 +9,9 @@ from itertools import groupby
 
 from ._probe_bounds import stock_for
 from ._probe_intervals import MIN_SPAN
-from .engine import CONTACT_GUARD_MM
+from .engine import CONTACT_GUARD_MM, NOMINAL_RESIDUAL_MM
 from .errors import KernelError
 from .frames import Frame, _cross
-
-# Maximum representation residual at a nominal join, in mm along the ray.
-NOMINAL_RESIDUAL_MM = 1e-12
 
 
 def _subtract(a, b):

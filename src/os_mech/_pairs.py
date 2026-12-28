@@ -78,11 +78,6 @@ def _opening(measurement):
 
 def _support_error(measurement):
     evidence = measurement.get("contact_evidence", {})
-    # Two independently revolved arcs can reconstruct the same nominal
-    # spherical interface with different centres. That discrepancy has its
-    # own whole-sphere bound in _contact._opposed, independent of pose error.
-    if set(evidence.get("faces", ())) == {"sphere"}:
-        return 0.0
     return max(evidence.get("support_error_mm", 0.0), -evidence.get("signed_gap_mm", 0.0))
 
 
@@ -100,6 +95,7 @@ def _anchor(shape, local, point):
 def _relative_pair(scene, pose, pair, measurement):
     """Verify support before rounding both bodies into the world frame."""
     from . import _kernel
+    from ._contact import support_anchor
     from ._placement import place
 
     local = probe_frames(scene, scene.frames(pose), pose, pair)
@@ -142,13 +138,31 @@ def _relative_pair(scene, pose, pair, measurement):
     right = place(translate(shapes[1], other), frame.to_dict())
     measured = _kernel.measure(left, right)
     record = engine._clearance_result({"minimum_mm": 0.0}, measured, noise=error)
-    if record["status"] != "pass" and not engine.can_allow_contact(record):
+    if record["status"] != "pass" and not engine._contact_candidate(record):
         return {**info, "reason": record["reason"]}
     gap = _opening(measured)
+    # A large radius can still absorb travel when OCCT moves a centre.
+    # Each original anchor should lie on its own final shell. The two
+    # anchors need not be the closest pair, particularly at an edge.
+    left_drift = math.hypot(*support_anchor(left, (0.0, 0.0, 0.0)))
+    right_drift = math.dist(frame.origin, support_anchor(right, frame.origin))
+    drift = left_drift + right_drift
     resolution = max(math.ulp(x) for point in measured["nearest_mm"] for x in point)
-    info.update(gap_mm=gap, resolution_mm=resolution)
+    info.update(
+        gap_mm=gap,
+        resolution_mm=resolution,
+        anchor_drift_mm=drift,
+        anchor_distance_mm=math.hypot(*frame.origin),
+    )
     residual = _support_error(measured)
-    if residual + error + resolution > NOMINAL_RESIDUAL_MM:
+    faces = measured.get("contact_evidence", {}).get("faces")
+    if residual > NOMINAL_RESIDUAL_MM and faces == {"sphere": 1}:
+        from ._meridian_fit import shared_meridian
+
+        if shared_meridian(scene, local, pair, witnesses):
+            residual = NOMINAL_RESIDUAL_MM / 2
+            info["support_fit"] = "shared_meridian"
+    if residual + error + resolution + drift > NOMINAL_RESIDUAL_MM:
         return {**info, "reason": "insufficient_precision"}
     return {**info, "status": "pass", "reason": "supported_pair"}
 
@@ -162,7 +176,7 @@ def relative_pair(scene, pose, pair, measurement):
 
 
 def _allowed(scene, pair, result, pose, allowance):
-    if not engine.can_allow_contact(result):
+    if not engine._contact_candidate(result):
         return result
     noise = sum(scene._pose_noise(key, pose) for key in pair)
     if not 0 <= noise <= engine.CONTACT_GUARD_MM:

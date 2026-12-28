@@ -472,10 +472,124 @@ def test_complementary_revolved_arcs_have_an_independent_support_bound():
     shoe = turn(
         [13.2, 2.8], dict(line=[13.71, 2.8]), dict(line=on_sphere(13.71)), arc(13.455, 13.2)
     )
-    pair = scene(cap, shoe).check_contacts([dict(left="a", right="b", reason="spherical seat")])[
-        "pairs"
-    ][0]
+    a = dict(id="a", part="cap")
+    b = dict(
+        id="b",
+        part="shoe",
+        parent="a",
+        joint=dict(type="prismatic", axis=[0, 0, 1], value=0, limits=[-1, 1]),
+    )
+    placement = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(cap=cap, shoe=shoe),
+            instances=[a, b],
+        )
+    )
+    spec = dict(left="a", right="b", reason="spherical seat")
+    pair = placement.check_contacts([spec])["pairs"][0]
     proof = pair["measurement"]["contact_evidence"]
     assert proof["method"] == "opposed_faces" and proof["faces"] == {"sphere": 1}
     assert proof["support_error_mm"] <= 1e-9
     assert pair["status"] == "pass"
+    if proof["support_error_mm"] > 1e-12:
+        assert pair["measurement"]["relative_check"]["support_fit"] == "shared_meridian"
+    for delta in (2**-36, 2**-31):
+        shifted = placement.check_contacts(
+            [dict(spec, maximum_gap_mm=0.0625)], positions={"b": delta}
+        )
+        assert shifted["status"] != "pass"
+
+
+@pytest.mark.parametrize("z", [0, 100000])
+def test_spherical_profile_fit_does_not_authorize_ball_travel(z):
+    socket = design(
+        dict(id="stock", op="box", origin=[-1, -1, -1], size=[2, 2, 1]),
+        dict(id="tool", op="sphere", center=[0, 0, 0], radius=0.5),
+        dict(id="cup", op="cut", left="stock", right="tool"),
+    )
+
+    def sphere(radius, position):
+        return design(dict(id="ball", op="sphere", center=[0, 0, position], radius=radius))
+
+    for extra in (0, 2**-32):
+        slide = -(2**-32)
+        # An equal radius change and shift can cancel on one pole only.
+        assert not engine.can_allow_contact(part_check(socket, sphere(0.5 + extra, slide)))
+        cup = dict(id="cup", part="p", frame=Frame((0, 0, z)).to_dict())
+        joint = dict(type="prismatic", axis=[0, 0, 1], value=0, limits=[-1, 1])
+        insert = dict(id="ball", part="q", parent="cup", joint=joint)
+        pair = Assembly(
+            dict(
+                schema="os-mech/assembly/1",
+                units="mm",
+                parts=dict(p=socket, q=sphere(0.5 + extra, 0)),
+                instances=[cup, insert],
+            )
+        )
+        spec = dict(left="cup", right="ball", reason="spherical seat")
+        policy = dict(
+            schema="os-mech/audit/1", units="mm", contacts=[spec], screen=dict(sample_walls=False)
+        )
+        if not extra:
+            assert audit(pair, policy)["status"] == "pass"
+        pose = {"ball": slide}
+        assert audit(pair, policy, positions=pose)["status"] != "pass"
+        held = dict(id="hold", start=pose, end=pose, segments=1)
+        assert audit(pair, dict(policy, paths=[held]))["status"] != "pass"
+        assert (
+            pair.check_contacts([dict(spec, maximum_gap_mm=0.0625)], positions=pose)["status"]
+            != "pass"
+        )
+
+
+@pytest.mark.parametrize(
+    "kind,radius,slide,lo,hi,limit",
+    [
+        ("sphere", 0.5, 2**-55, 0, 0, 0.0625),
+        ("sphere", 16, 2**-50, 128, 188, 0.0625),
+        ("cylinder", 16, 2**-50, 128, 188, 0.0625),
+        ("sphere", 4096, 2**-42, 128, 188, 0.0625),
+        ("cylinder", 4096, 2**-42, 128, 188, 0.0625),
+        ("cylinder", 32768, -11 * 2**-43, 4096, 4160, 0),
+    ],
+)
+def test_curved_support_must_retain_travel_after_recentering(kind, radius, slide, lo, hi, limit):
+    # The relative frame represents the complete shift. When the centre
+    # moves it can round back onto the old surface at the radius scale.
+    assert radius + limit + slide == radius + limit
+    pad = design(dict(id="stock", op="box", origin=[lo, -2, -1], size=[5, 4, 2]))
+    x = hi + radius
+    args = dict(center=[x, 0, 0]) if kind == "sphere" else dict(origin=[x, 0, -1], height=2)
+    roller = design(dict(id="roller", op=kind, radius=radius, **args))
+    a = dict(id="a", part="pad")
+    b = dict(
+        id="b",
+        part="roller",
+        frame=Frame((lo + 5 + limit - hi, 0, 0)).to_dict(),
+        joint=dict(type="prismatic", axis=[1, 0, 0], value=0, limits=[-1, 1]),
+    )
+    placed = Assembly(
+        dict(
+            schema="os-mech/assembly/1",
+            units="mm",
+            parts=dict(pad=pad, roller=roller),
+            instances=[a, b],
+        )
+    )
+    spec = dict(left="a", right="b", reason="curved stop", maximum_gap_mm=limit)
+    assert placed.check_contacts([spec])["status"] == "pass"
+    pose = {"b": slide}
+    shifted = placed.check_contacts([spec], positions=pose)
+    assert shifted["status"] != "pass"
+    if slide < 0:
+        policy = dict(
+            schema="os-mech/audit/1",
+            units="mm",
+            screen=dict(sample_walls=False),
+            contacts=[dict(left="a", right="b", reason="roller stop")],
+        )
+        assert audit(placed, policy, positions=pose)["status"] != "pass"
+        held = dict(id="hold", start=pose, end=pose, segments=1)
+        assert audit(placed, dict(policy, paths=[held]))["status"] != "pass"

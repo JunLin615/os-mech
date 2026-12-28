@@ -12,6 +12,8 @@ from .interfaces import Query
 
 # Conservative reporting guard near contact, not a bound on OCCT error.
 CONTACT_GUARD_MM = 1e-6
+# Maximum representation residual at a nominal join, in mm.
+NOMINAL_RESIDUAL_MM = 1e-12
 # Absolute cap for the analytic sphere/plane roundoff check alone.
 SPHERE_PLANE_LIMIT_MM = 1e-12
 
@@ -311,8 +313,8 @@ def _valid_contact(measurement: dict) -> bool:
     )
 
 
-def can_allow_contact(check: dict) -> bool:
-    """Whether an explicit static contact policy may accept this zero-minimum check."""
+def _contact_candidate(check: dict) -> bool:
+    """Only an independently supported zero-minimum check may enter a local recheck."""
     return (
         type(check) is dict
         and check.get("status") == "unknown"
@@ -323,6 +325,13 @@ def can_allow_contact(check: dict) -> bool:
         and _valid_contact(check)
         and check["contact_evidence"]["method"]
         in ("separating_axis", "opposed_faces", "sphere_plane")
+    )
+
+
+def can_allow_contact(check: dict) -> bool:
+    """Whether the supplied report alone supports a static contact permission."""
+    return _contact_candidate(check) and (
+        check["contact_evidence"].get("support_error_mm", 0.0) <= NOMINAL_RESIDUAL_MM
     )
 
 
