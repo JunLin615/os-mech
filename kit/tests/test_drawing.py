@@ -2,9 +2,9 @@ import json
 from copy import deepcopy
 
 import pytest
-from os_mech import Frame, ModelError, catalog
 
 import os_mech_kit as kit
+from os_mech import Frame, ModelError, catalog
 
 
 def _annotation(target, **options):

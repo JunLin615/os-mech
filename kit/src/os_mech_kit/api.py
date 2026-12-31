@@ -118,7 +118,7 @@ def capabilities():
         skill_resource=_SKILL,
         guides=list(_GUIDES),
         examples={
-            "command": "os-mech-kit example OPERATION",
+            "command": "os-mech kit example OPERATION",
             "operations": sorted(_EXAMPLES),
             "expected_failures": ["machining_access"],
         },

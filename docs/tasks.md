@@ -11,6 +11,13 @@ and [workspace](workspace.md) for collaboration. Use [repair](repair.md) for
 diagnosis and search, [tolerances](tolerances.md) for analytical or rebuilt
 variation and [session](session.md) for repeated candidates and poses.
 
+For fasteners, driver clearance, machining, materials and drawing annotations, read
+the `kit` object in `os-mech capabilities`. The kit is included. Its `capabilities`,
+`guide` and `example` arrays are commands to run without a shell. Use
+`os-mech kit capabilities` to discover all operations and arguments, then pipe
+`os-mech kit example fastener_group` to `os-mech kit run -`. In Python, use
+`from os_mech import kit` and `kit.run(kit.example("fastener_group"))`.
+
 For posed assemblies use [check_paths or probe_segments](probes.md),
 [check_gauges](gauges.md) and [check_group_motion](group-motion.md).
 For a single part use [axial_profile](axial-profile.md). Each name works
@@ -30,8 +37,8 @@ For separate model and request files see the [CLI forms](protocol.md).
 | A different shape and drive apply at each position | [run_stations](stations.md) with linked inputs and discrete fixtures |
 | Tolerances and operating coordinates act together | [operating_envelope](operating-envelope.md) with independent acceptance criteria |
 
-Try `os-mech example run_stations | os-mech task -`. With Kit installed,
-`os-mech-kit guide tapped` describes measured tapped-hole stacks and tool checks.
+Try `os-mech example run_stations | os-mech task -`. The bundled guide
+`os-mech kit guide tapped` describes measured tapped-hole stacks and tool checks.
 
 A path report keeps its original `clear`, `blocked` or `unknown` status.
 Workflow steps retain that value in `result_status` and use `pass`, `fail`

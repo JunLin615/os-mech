@@ -12,11 +12,11 @@ From the repository root, choose a new directory for evidence.
 
 ```sh
 uv sync --frozen --python 3.14
-uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --out out/machines
-uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --case toggle --case carriage --out out/stations
+uv run --no-sync python -I -B benchmarks/machines/flight.py --out out/machines
+uv run --no-sync python -I -B benchmarks/machines/flight.py --case toggle --case carriage --out out/stations
 ```
 
-Omit `--kit-source` when the corresponding Kit wheel is installed. A repeated
+The installed engine includes the kit. A repeated
 `--case` selects a subset. The default is all ten. The [manual workflow](../../docs/flight.md)
 uses the complete set only for `flight`. The normal unit tests check manifest
 integrity without running these assemblies.

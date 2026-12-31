@@ -82,6 +82,7 @@ def unpack(path, destination, *, expected=None, module=None):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         seen = set()
         if module:
+            modules = {module, "os_mech_kit"} if module == "os_mech" else {module}
             if not re.fullmatch(rf"{module}-[^-/\\]+-py3-none-any\.whl", path.name):
                 raise ValueError(f"Expected {module} pure wheel")
             meta = path.name.removesuffix("-py3-none-any.whl") + ".dist-info"
@@ -89,7 +90,7 @@ def unpack(path, destination, *, expected=None, module=None):
             if (
                 headers["Name"] != module.replace("_", "-")
                 or meta != f"{module}-{headers['Version']}.dist-info"
-                or f"{module}/__main__.py" not in archive.namelist()
+                or any(f"{item}/__main__.py" not in archive.namelist() for item in modules)
             ):
                 raise ValueError(f"Inconsistent CLI wheel {path.name}")
             wheel = BytesHeaderParser().parsebytes(archive.read(f"{meta}/WHEEL"))
@@ -102,7 +103,7 @@ def unpack(path, destination, *, expected=None, module=None):
             if (
                 name.casefold() in seen
                 or top.endswith(".data")
-                or (module and top not in {module, meta})
+                or (module and top not in {*modules, meta})
             ):
                 raise ValueError(f"Unexpected archive member {name!r}")
             seen.add(name.casefold())
@@ -142,7 +143,7 @@ def pack(root, archive, metadata):
     return digest(archive)
 
 
-def stage(root, inputs, wheel, kit, examples):
+def stage(root, inputs, wheel, examples):
     runtime = root / "runtime"
     vendor = runtime / "vendor"
     original = []
@@ -164,10 +165,9 @@ def stage(root, inputs, wheel, kit, examples):
         if not (notices / name).is_file():
             raise ValueError(f"Missing native notice {name}")
     (runtime / "python314._pth").write_bytes(PTH)
-    for module, path in (("os_mech", wheel), ("os_mech_kit", kit)):
-        if path:
-            original.append(unpack(path, vendor, module=module))
-            (root / (module.replace("_", "-") + ".cmd")).write_bytes(launcher(module))
+    original.append(unpack(wheel, vendor, module="os_mech"))
+    for module in ("os_mech", "os_mech_kit"):
+        (root / (module.replace("_", "-") + ".cmd")).write_bytes(launcher(module))
     for name in examples:
         path = ROOT / name
         if not path.resolve().is_relative_to(ROOT / "examples") or path.is_symlink():
@@ -219,7 +219,7 @@ def build(args):
     with tempfile.TemporaryDirectory(dir=out) as folder:
         temp = Path(folder)
         root = temp / "bundle"
-        metadata["inputs"] = stage(root, args.inputs, wheel, args.kit_wheel, examples)
+        metadata["inputs"] = stage(root, args.inputs, wheel, examples)
         checksum = pack(root, archive, metadata)
         result = {"archive": str(archive), "sha256": checksum, **metadata}
         if args.smoke:
@@ -237,7 +237,6 @@ def main():
     )
     parser.add_argument("--uv", type=Path, help="Absolute path to uv")
     parser.add_argument("--git", type=Path, help="Absolute path to git")
-    parser.add_argument("--kit-wheel", type=Path, help="Optional trusted local os_mech_kit wheel")
     parser.add_argument("--smoke", action="store_true", help="Run relocated Windows checks")
     args = parser.parse_args()
     if args.list_inputs:

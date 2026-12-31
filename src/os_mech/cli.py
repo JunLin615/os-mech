@@ -46,9 +46,14 @@ def _overrides(items: list[str], option: str = "--set") -> dict:
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
-    parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
+    parser = _Parser(
+        prog="os-mech",
+        description="Headless mechanical design and verification",
+        epilog="Read the bundled agent skill with 'os-mech kit guide skill'.",
+    )
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("capabilities", help="List operations, units and versions")
+    actions.add_parser("capabilities", help="List operations, units, versions and kit commands")
+    actions.add_parser("kit", help="Use the bundled hardware and manufacturing tools")
     actions.add_parser("describe", help="Show a task or a feature recipe").add_argument("op")
     actions.add_parser("guide", help="Read a bundled guide").add_argument("topic")
     sample = actions.add_parser(
@@ -546,7 +551,17 @@ def _write_step(report: dict, path: Path, data: bytes) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     try:
-        result = _run(argv)
+        args = sys.argv[1:] if argv is None else argv
+        if not args:
+            raise _UsageError(
+                "Choose an action. Run 'os-mech capabilities' to discover tools "
+                "or 'os-mech kit guide skill' for the bundled hardware and manufacturing skill."
+            )
+        if args[0] == "kit":
+            from os_mech_kit.cli import main as kit_main
+
+            return kit_main(args[1:], prog="os-mech kit")
+        result = _run(args)
     except ModelError as exc:
         result = {
             "status": "error",

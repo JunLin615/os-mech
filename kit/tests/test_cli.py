@@ -5,14 +5,14 @@ import tomllib
 from importlib.resources import files
 
 import pytest
-from os_mech import ModelError, loads
 
 import os_mech_kit as kit
+from os_mech import ModelError, loads
 from os_mech_kit.cli import main
 
 
 def test_resource_paths_and_version(examples):
-    metadata = tomllib.loads((examples.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    metadata = tomllib.loads((examples.parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
     assert metadata["project"]["version"] == kit.__version__
     skill = files("os_mech_kit").joinpath(*kit.capabilities()["skill_resource"].split("/"))
     assert "name: os-mech-kit" in skill.read_text(encoding="utf-8")

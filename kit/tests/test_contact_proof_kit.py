@@ -3,9 +3,9 @@
 from types import SimpleNamespace
 
 import pytest
-from os_mech import build, engine
 
 import os_mech_kit as kit
+from os_mech import build, engine
 from os_mech_kit._base import clearance, tube
 
 

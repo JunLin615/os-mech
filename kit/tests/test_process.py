@@ -1,9 +1,9 @@
 import math
 
 import pytest
-from os_mech import Frame, ModelError, build
 
 import os_mech_kit as kit
+from os_mech import Frame, ModelError, build
 
 
 def pocket(box, radius):

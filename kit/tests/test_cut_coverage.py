@@ -3,9 +3,9 @@
 import math
 
 import pytest
-from os_mech import Frame, ModelError, build, material_intervals
 
 import os_mech_kit as kit
+from os_mech import Frame, ModelError, build, material_intervals
 
 
 def _blank(box, action, origin, size):

@@ -2,9 +2,9 @@ import math
 from runpy import run_path
 
 import pytest
-from os_mech import ModelError
 
 import os_mech_kit as kit
+from os_mech import ModelError
 
 
 def test_fresh_catalog_and_exact_inch_conversion():

@@ -3,9 +3,9 @@ from copy import deepcopy
 from runpy import run_path
 
 import pytest
-from os_mech import Frame, ModelError, audit, build, loads
 
 import os_mech_kit as kit
+from os_mech import Frame, ModelError, audit, build, loads
 
 
 def test_verified_plate_with_point_and_flat_seats(examples):

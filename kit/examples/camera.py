@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 from os_mech import audit
-
 from os_mech_kit import thread_pair
 
 

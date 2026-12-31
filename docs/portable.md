@@ -43,12 +43,10 @@ $git = 'C:\Program Files\Git\cmd\git.exe'
 Stage the three files printed by `--list-inputs` in the input directory using their
 original filenames. The builder checks the [CPython 3.14.11 64-bit embeddable ZIP](https://www.python.org/downloads/release/python-31411/)
 against its pinned digest and both OCP wheels against `uv.lock`. It builds the engine
-wheel with `uv build --offline --wheel`. To add the optional `os-mech-kit.cmd`, pass
-`--kit-wheel` with a trusted compatible pure `os_mech_kit` wheel containing a module
-entry point and bundled examples. Its dependencies must already be provided by this bundle.
-The builder includes tracked JSON examples and the guides packaged in the engine wheel.
+wheel with `uv build --offline --wheel`. The same wheel contains the engine,
+kit, agent skill and examples. The builder creates both command launchers.
 
-With Kit installed, run `os-mech-kit.cmd guide skill` and fetch runnable requests with
+Run `os-mech.cmd kit guide skill` and fetch runnable requests with
 `os-mech-kit.cmd example fastener_group --out group.json`. Evaluate this two-bolt
 fixture with `os-mech-kit.cmd run group.json`. The verifier independently checks the
 installed skill, a 1.2 mm bolt protrusion and a blocked holder on a plunge, passing

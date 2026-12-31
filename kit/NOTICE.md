@@ -10,5 +10,5 @@ This package contains no supplier CAD, technical drawings, standards texts or pr
 A manufacturer may revise its specifications. Check the actual part revision, material
 condition and tooling for your application.
 
-OS Mech and its native dependencies have their own licenses. This extension uses the public
-OS Mech Python API and includes no copies of those dependencies.
+The kit ships in the OS Mech distribution and uses its public Python API. Native
+dependencies retain their own licenses and are distributed separately on PyPI.

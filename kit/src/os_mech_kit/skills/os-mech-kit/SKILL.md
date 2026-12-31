@@ -5,14 +5,17 @@ description: Build hardware and hole features, check nominal fits and tool acces
 
 # Use OS Mech Kit
 
-1. Run `os-mech-kit capabilities` and `os-mech-kit catalog`. Fetch a runnable request
-   with `os-mech-kit example OPERATION`. Try `os-mech-kit guide usage` for frames
-   and limits or `os-mech-kit guide sources` for provenance. Save the kit version,
+One `os-mech` installation provides both `os-mech kit` and its alias `os-mech-kit`.
+In Python, use `from os_mech import kit`.
+
+1. Run `os-mech kit capabilities` and `os-mech kit catalog`. Fetch a runnable request
+   with `os-mech kit example OPERATION`. Try `os-mech kit guide usage` for frames
+   and limits or `os-mech kit guide sources` for provenance. Save the kit version,
    catalog ID, operation inputs, independent requirements and source URLs with the result.
 2. Work in mm. For a hole the frame origin is the entry point, +Z points outward and
    positive depth runs down −Z. Place a screw at its under-head plane. Keep complete
    `os-mech/design/1` or `os-mech/assembly/1` documents for later edits.
-3. Send a single request to `os-mech-kit run -` via UTF-8 stdin. For example, compare
+3. Send a single request to `os-mech kit run -` via UTF-8 stdin. For example, compare
    lens and camera registers with the following request.
 
 ```json
@@ -32,13 +35,13 @@ description: Build hardware and hole features, check nominal fits and tool acces
    seats on the finished plate and each tool against its neighbors. Record untested
    nut sockets and the assumption that all hardware is already installed.
    For an installed screw in a blind or through tapped envelope, read
-   `os-mech-kit guide tapped`. Run `os-mech-kit example tapped_joint --out stack.json`
-   and `os-mech-kit run stack.json`. Name the screw, each clamped layer in order and
+   `os-mech kit guide tapped`. Run `os-mech kit example tapped_joint --out stack.json`
+   and `os-mech kit run stack.json`. Name the screw, each clamped layer in order and
    the receiver. Supply one bearing radius per interface and explicit thread limits.
    Compare `engagement.effective_mm` with the minimum and inspect
    `bottom.clearance_mm` or through projection. Keep `stack_status`, `driver.status`
    and `reference.status` separate. A drilling pilot alone cannot verify the joint.
-   For actual hex insertion, use `os-mech-kit guide drivers`. Supply `socket_depth_mm`
+   For actual hex insertion, use `os-mech kit guide drivers`. Supply `socket_depth_mm`
    to `hardware` for a cap screw. Use `hex_driver` for the tool and `driver_access`
    for the posed assembly. Keep the target installed. Set `maximum_af_gap_mm`
    and `minimum_engagement_mm` explicitly. Check `match`, `profile`, `engagement`,

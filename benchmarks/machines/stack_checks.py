@@ -3,9 +3,8 @@
 from copy import deepcopy
 from math import isclose
 
-from os_mech_kit import hex_driver, tapped_joint
-
 from os_mech import Assembly, Frame
+from os_mech_kit import hex_driver, tapped_joint
 
 
 def _expect(what, actual, expected):

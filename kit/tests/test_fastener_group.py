@@ -5,9 +5,9 @@ import math
 from copy import deepcopy
 
 import pytest
-from os_mech import Frame, ModelError, audit, build, loads
 
 import os_mech_kit as kit
+from os_mech import Frame, ModelError, audit, build, loads
 from os_mech_kit.cli import main
 
 

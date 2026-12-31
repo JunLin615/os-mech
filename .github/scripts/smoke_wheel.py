@@ -1,4 +1,4 @@
-"""Exercise the installed engine alone before adding its independent kit wheel."""
+"""Exercise the engine and bundled kit from one installed wheel."""
 
 import json
 import math
@@ -21,9 +21,7 @@ def smoke(work: Path) -> None:
 
     dist = work / "dist"
     uv("build", "--wheel", "--python", sys.executable, "--out-dir", dist, ROOT)
-    uv("build", "--wheel", "--python", sys.executable, "--out-dir", dist, ROOT / "kit")
     (wheel,) = dist.glob("os_mech-*.whl")
-    (kit,) = dist.glob("os_mech_kit-*.whl")
     venv = work / "venv"
     uv("venv", "--python", sys.executable, venv)
     scripts = venv / ("Scripts" if os.name == "nt" else "bin")
@@ -44,7 +42,7 @@ def smoke(work: Path) -> None:
         print(args[0], data.get("schema"), data.get("status"), data.get("counts", ""))
         return data
 
-    invoke("capabilities")
+    core_info = invoke("capabilities")
     examples = ROOT / "examples"
     if not invoke("guide", "audit")["text"].strip():
         raise ValueError("Missing bundled audit guide")
@@ -205,10 +203,18 @@ def smoke(work: Path) -> None:
     if hit["observation_id"] != summary["observation_id"] or not 13 <= hit["point_mm"][0] <= 17:
         raise ValueError("The observation and CAD query disagree on the slide pose")
 
-    uv("pip", "install", "--python", python, kit)
     uv("pip", "check", "--python", python)
     kit_cli = scripts / ("os-mech-kit.exe" if os.name == "nt" else "os-mech-kit")
     info = invoke("capabilities", executable=kit_cli)
+    discovery = core_info["kit"]
+    if info["kit_version"] != core_info["versions"]["os-mech"]:
+        raise ValueError("Kit and engine versions differ")
+    if invoke(*discovery["capabilities"][1:]) != info:
+        raise ValueError("Kit commands disagree")
+    if not set(discovery["tasks"]) <= set(info["operations"]):
+        raise ValueError("Core advertised unknown kit tasks")
+    if "name: os-mech-kit" not in invoke(*discovery["guide"][1:])["text"]:
+        raise ValueError("Missing bundled skill")
     for topic in info["guides"]:
         if not invoke("guide", topic, executable=kit_cli)["text"].strip():
             raise ValueError(f"Missing installed kit guide {topic!r}")
@@ -218,7 +224,7 @@ def smoke(work: Path) -> None:
             "-I",
             "-c",
             "from importlib.resources import files\nimport sys\n"
-            "import os_mech_kit as k\n"
+            "from os_mech import kit as k\n"
             "data = files('os_mech_kit').joinpath(sys.argv[1]).read_text(encoding='utf-8')\n"
             "if 'name: os-mech-kit' not in data or k.guide()['text'] != data:\n"
             "    raise ValueError('Missing skill')\n"

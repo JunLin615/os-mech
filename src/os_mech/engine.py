@@ -37,8 +37,25 @@ def capabilities() -> dict:
     from .samples import DOCUMENTS
     from .tasks import MAX_BYTES, MAX_STEPS, TASK, WORKFLOW, guides, task_index
 
+    versions = _versions()
     return {
-        "versions": _versions(),
+        "versions": versions,
+        "kit": {
+            "version": versions["os-mech"],
+            "python": "os_mech.kit",
+            "capabilities": ["os-mech", "kit", "capabilities"],
+            "guide": ["os-mech", "kit", "guide", "skill"],
+            "example": ["os-mech", "kit", "example", "fastener_group"],
+            "tasks": [
+                "fastener_group",
+                "tapped_joint",
+                "driver_access",
+                "machining_access",
+                "mass",
+                "thermal_gap",
+                "annotate",
+            ],
+        },
         "design": "os-mech/design/1",
         "requirements": "os-mech/requirements/1",
         "report": "os-mech/report/1",

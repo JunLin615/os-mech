@@ -4,9 +4,9 @@ import json
 import math
 
 import pytest
-from os_mech import build, material_intervals
 
 import os_mech_kit as kit
+from os_mech import build, material_intervals
 from os_mech_kit import processes
 from os_mech_kit.cli import main
 

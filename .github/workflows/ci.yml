@@ -35,7 +35,6 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python 3.14
       - run: uv run --no-sync pytest -q
-      - run: uv run --no-sync pytest -q kit/tests
       - run: uv run --no-sync ruff check src tests examples benchmarks kit tools .github/scripts
       - run: uv run --no-sync ruff format --check src tests examples benchmarks kit tools .github/scripts
 
@@ -57,7 +56,7 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python 3.14
       - name: Rebuild the seven originals and three follow-ups with their negative controls
-        run: uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --out out/machines
+        run: uv run --no-sync python -I -B benchmarks/machines/flight.py --out out/machines
 
   optomechanical:
     if: inputs.suite == 'flight'
@@ -77,7 +76,7 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python 3.14
       - name: Rebuild the six assemblies, replay the finite rays and challenge the controls
-        run: uv run --no-sync python -I -B benchmarks/optomech/flight.py --kit-source --out out/optomech
+        run: uv run --no-sync python -I -B benchmarks/optomech/flight.py --out out/optomech
       - name: Exercise optional numerical inputs outside the base environment
         run: |
           uv run --no-sync --with numpy python -m pytest -q tests/test_numbers.py
@@ -108,11 +107,10 @@ jobs:
           enable-cache: false
       - run: uv sync --frozen --python ${{ matrix.python }}
       - run: uv run --no-sync pytest -q
-      - run: uv run --no-sync pytest -q kit/tests
       - name: Replay original geometry and checks
         run: uv run --no-sync python benchmarks/replay.py
       - name: Replay the seven mechanical designs and their negative controls
         if: matrix.os == 'ubuntu-latest'
         run: uv run --no-sync python -I -B benchmarks/agent_exam/replay.py --out out/exam
-      - name: Exercise core alone, then the matching kit outside the checkout
+      - name: Exercise the installed engine and bundled kit outside the checkout
         run: uv run --no-sync python .github/scripts/smoke_wheel.py
