@@ -18,8 +18,8 @@ class _Parser(argparse.ArgumentParser):
         raise ModelError("invalid_arguments", "argv", message)
 
 
-def _execute(argv):
-    parser = _Parser(prog="os-mech-kit", allow_abbrev=False)
+def _execute(argv, prog):
+    parser = _Parser(prog=prog, allow_abbrev=False)
     parser.add_argument("command", choices=("catalog", "capabilities", "guide", "example", "run"))
     parser.add_argument(
         "request", nargs="?", help="Topic, operation, UTF-8 JSON file or - for stdin"
@@ -55,9 +55,9 @@ def _execute(argv):
     return run(loads(text))
 
 
-def main(argv=None):
+def main(argv=None, *, prog="os-mech-kit"):
     try:
-        result = _execute(argv)
+        result = _execute(argv, prog)
     except ModelError as exc:
         result = {
             "status": "error",

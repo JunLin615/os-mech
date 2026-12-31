@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+from importlib.metadata import version
 from typing import NoReturn
 
 from os_mech import Frame, ModelError, engine
 from os_mech.model import finite_number, normalize_numbers
 
-VERSION = "0.1.0"
+VERSION = version("os-mech")
 
 
 def invalid(path: str, message: str, code: str = "invalid_value") -> NoReturn:

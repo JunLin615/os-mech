@@ -6,16 +6,17 @@ build-backend = "hatchling.build"
 name = "os-mech"
 version = "0.1.0"
 description = "Headless mechanical CAD for AI agents, powered by Open CASCADE"
-readme = "README.md"
+readme = "PYPI.md"
 requires-python = ">=3.11,<3.15"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "kit/LICENSE", "kit/NOTICE.md"]
 authors = [{name = "OpenSci"}]
 keywords = ["cad", "mechanical-design", "occt", "headless", "opensci", "agents"]
 dependencies = ["cadquery-ocp-novtk==8.0.1.2.0"]
 
 [project.scripts]
 os-mech = "os_mech.cli:main"
+os-mech-kit = "os_mech_kit.cli:main"
 
 [project.urls]
 Repository = "https://github.com/JunLin615/os-mech"
@@ -25,19 +26,31 @@ Issues = "https://github.com/JunLin615/os-mech/issues"
 dev = ["pytest>=8,<10", "ruff>=0.14,<1"]
 
 [tool.hatch.build.targets.wheel]
-include = ["/src/os_mech/**/*.py", "/docs/*.md", "/examples/**/*.json"]
-dev-mode-dirs = ["src"]
+include = [
+    "/src/os_mech/**/*.py",
+    "/docs/*.md",
+    "/examples/**/*.json",
+    "/kit/src/os_mech_kit/**/*.py",
+    "/kit/src/os_mech_kit/skills/**/*.md",
+    "/kit/docs/*.md",
+    "/kit/examples/*.json",
+]
+dev-mode-dirs = ["src", "kit/src"]
 
 [tool.hatch.build.targets.wheel.sources]
 "src" = ""
 "docs" = "os_mech/_guides"
 "examples" = "os_mech/_examples"
+"kit/src" = ""
+"kit/docs" = "os_mech_kit/_guides"
+"kit/examples" = "os_mech_kit/_examples"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/benchmarks", "/docs", "/tools/portable", "/uv.lock", "/README.md", "/CONTRIBUTING.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/kit", "/tests", "/examples", "/benchmarks", "/docs", "/tools/portable", "/uv.lock", "/README.md", "/PYPI.md", "/CONTRIBUTING.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "kit/tests"]
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
 target-version = "py311"

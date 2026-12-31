@@ -10,13 +10,31 @@ OS Mech runs locally with Python and Open CASCADE. It has no graphical session, 
 model service, renderer or OS Optics dependency. Programs can generate their own feature
 sequences using the Python API or send JSON to the CLI.
 
+## Install
+
+Use CPython 3.11–3.14 on a platform with a matching
+[Open CASCADE wheel](https://pypi.org/project/cadquery-ocp-novtk/8.0.1.2.0/#files).
+
+One install includes the CAD engine, [hardware and manufacturing kit](kit/README.md),
+catalog, agent skill and offline guides. Run in a fresh directory.
+
+~~~sh
+python -m pip install os-mech
+os-mech capabilities
+os-mech kit guide skill
+os-mech kit example fastener_group --out fixture.json
+os-mech kit run fixture.json
+~~~
+
+Use `os-mech==0.1.0` to pin this release. The `os-mech-kit` command is also
+included as an alias for `os-mech kit`. In Python, use `from os_mech import kit`
+or the existing `import os_mech_kit`. The kit loads on demand.
+
 ## Give an agent a starting point
 
-The installed package includes operation descriptions, executable feature examples
-and offline guides. A separate [hardware and manufacturing kit](kit/README.md) adds
-its own catalog, command and skill. With the kit installed, try `os-mech-kit guide skill`
-and `os-mech-kit example fastener_group`. See [Windows x64 portable builds](docs/portable.md)
-for a self-contained runtime.
+Read `os-mech capabilities` for operations, examples and offline guides.
+Its `kit` field points to ready-to-run commands for hardware and machining.
+See [Windows x64 portable builds](docs/portable.md) for a self-contained runtime.
 
 | Question | First call or example |
 | --- | --- |
@@ -38,8 +56,6 @@ for a self-contained runtime.
 | Which candidate survives variation? | [Tolerance stacks and rebuilt cases](docs/tolerances.md) cover explicit deviations and thermal expansion. [Diagnosis and repair](docs/repair.md) rank feasible changes against fixed criteria. |
 | Can two agents edit independently? | [Workspaces](docs/workspace.md) replay proposals, compare material and motion, then recheck a merged candidate or roll back. |
 | Can I reuse earlier work? | [Design sessions](docs/session.md) cache unchanged geometry. [Seven design challenges](benchmarks/agent_exam/README.md) check designs and deliberately defective controls. |
-
-The core and kit are development packages. Use matching revisions for the examples.
 
 With the core already installed, the following commands work in an empty directory.
 They find the least material removal among six trials while keeping a shaft fixed.

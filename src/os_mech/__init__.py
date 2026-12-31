@@ -43,11 +43,16 @@ from .variation import robustness
 from .workspace import merge_designs, propose, rollback, workspace
 
 if TYPE_CHECKING:
+    from . import kit as kit
     from .observation import observe, pick
 
 
 def __getattr__(name: str):
     # Construction and verification remain usable without loading the observer.
+    if name == "kit":
+        from importlib import import_module
+
+        return import_module(".kit", __name__)
     if name in ("observe", "pick"):
         from . import observation
 
@@ -102,6 +107,7 @@ __all__ = [
     "import_cad",
     "instantiate",
     "isolated_task",
+    "kit",
     "loads",
     "material_intervals",
     "merge_designs",

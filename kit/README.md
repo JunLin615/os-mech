@@ -1,25 +1,29 @@
 # OS Mech Kit
 
-Give a headless agent mechanical design tools while keeping the CAD engine independent.
-The `os-mech-kit` distribution imports `os_mech`. The engine can build the emitted designs
-and assemblies without this extension. All examples run locally.
+OS Mech includes a catalog, manufacturing checks and an agent skill in the
+same `os-mech` distribution as the CAD engine. The kit uses the public engine API.
+It loads only when requested. All examples run locally.
 
 ## Try a joint
 
-Use the matching OS Mech checkout and CPython 3.11–3.14. In a development environment with
-the engine and its dependencies already installed, run these commands from the repository root.
+Use CPython 3.11–3.14. Run in a fresh directory.
 
-```sh
-python -m pip install --no-deps ./kit
-os-mech-kit capabilities
-os-mech-kit catalog
-os-mech-kit guide skill
-os-mech-kit example fastener_group --out fixture.json
-os-mech-kit run fixture.json
-```
+~~~sh
+python -m pip install os-mech
+os-mech kit capabilities
+os-mech kit catalog
+os-mech kit guide skill
+os-mech kit example fastener_group --out fixture.json
+os-mech kit run fixture.json
+~~~
+
+The same wheel provides `os-mech-kit` as a command alias, so either spelling
+works with every example. Python users can start with `from os_mech import kit`.
+The original `os_mech_kit` import continues to work.
 
 Every operation has an offline example in the installed wheel. Use a new output
 name or omit `--out` to print the request. The same examples also live in the checkout.
+From the repository root, try the following examples.
 
 ```sh
 os-mech-kit run kit/examples/joint.json
@@ -45,11 +49,9 @@ gap at the screw. A shorter reach puts the holder into the guard. The
 [blocked plunge](examples/blocked.json) deliberately exits 1. The milling cutter clears a
 clamp but its holder hits the clamp midway through travel. The clamp clears both end poses.
 
-For development without installing the kit, set `PYTHONPATH` to the absolute `kit/src`
-directory in the engine environment. Use `python -m os_mech_kit` in place of the console
-script. From the repository root run `python -I -B -m pytest -q kit/tests`, `ruff check kit`
-and `ruff format --check kit`. Work from a trusted checkout with matching core features,
-including `audit`, `catalog`, `resolve_reference`, `helix` and `thread`.
+For development run `uv sync --frozen --python 3.14` at the repository root.
+Use `uv run --no-sync pytest -q kit/tests` to run only the kit tests.
+The default test suite exercises the engine and the kit together.
 
 ## Work directly with OS Mech
 

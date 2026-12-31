@@ -1,4 +1,4 @@
-"""Independent agent extensions for OS Mech."""
+"""Hardware and manufacturing tools bundled with OS Mech."""
 
 from ._base import VERSION as __version__
 from ._data import catalog

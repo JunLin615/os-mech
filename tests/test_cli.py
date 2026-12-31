@@ -29,6 +29,38 @@ def test_capabilities_does_not_need_a_design():
     assert info["observation"]["pick"] == "os-mech/pick/1"
 
 
+def test_bundled_kit_is_discoverable_through_the_core_cli():
+    info = call("capabilities")
+    kit = info["kit"]
+    assert kit["version"] == info["versions"]["os-mech"]
+    assert kit["python"] == "os_mech.kit"
+    assert kit["capabilities"] == ["os-mech", "kit", "capabilities"]
+    tools = call(*kit["capabilities"][1:])
+    assert tools == call("kit", "capabilities")
+    assert set(kit["tasks"]) <= set(tools["operations"])
+    assert tools["kit_version"] == kit["version"]
+    assert "name: os-mech-kit" in call(*kit["guide"][1:])["text"]
+    assert call(*kit["example"][1:])["op"] == "fastener_group"
+    assert call("kit", "run", "-", stdin=b"{}", code=2)["status"] == "error"
+
+
+def test_bundled_kit_is_lazy_and_compatible_with_existing_imports():
+    subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import sys, os_mech; os_mech.capabilities(); "
+            "assert 'os_mech_kit' not in sys.modules; "
+            "kit = os_mech.kit; import os_mech.kit, os_mech_kit; "
+            "assert kit is os_mech.kit and kit.run is os_mech_kit.run; "
+            "assert kit.example('thermal_gap')['op'] == 'thermal_gap'; "
+            "assert 'OCP' not in sys.modules",
+        ],
+        check=True,
+    )
+
+
 def test_step_does_not_pollute_stdout_or_replace_an_existing_file(tmp_path):
     output = tmp_path / "零件.step"
     result = call("run", PLATE, "--requirements", SHAFT, "--step", output)

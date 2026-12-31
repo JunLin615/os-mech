@@ -19,10 +19,10 @@ If the branch moved, keep the evidence with the revision that actually ran.
 
 | Job | Checks |
 | --- | --- |
-| Linux, Python 3.14 | Frozen development environment, separate core and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
+| Linux, Python 3.14 | Frozen development environment, combined engine and kit tests, Ruff lint and formatting. This job also runs alone for `focus`. |
 | Six optomechanical designs, Linux 3.14 | [Rebuild real assemblies and negative controls](../benchmarks/optomech/README.md), compare STEP and optical evidence, and test optional NumPy inputs. This job runs only for `flight`. |
 | Ten machine designs, Linux 3.14 | [Rebuild seven originals and three follow-ups](../benchmarks/machines/README.md), verify BOM, STEP, required contacts and operating faults. This job runs only for `flight`. |
-| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds two wheels and tests both installed CLIs in a fresh environment. |
+| Linux 3.11, Windows 3.14, macOS 3.13 | Each runs both test suites, replays original fixtures, builds one wheel and tests both installed CLIs in a fresh environment. |
 
 The sample covers both ends of the supported Python range. A passing run says nothing
 about untested combinations. For a local wheel check, from a checkout with uv installed run
@@ -38,7 +38,7 @@ both insertion paths and STEP exports. It also checks a clipped shell, a wall
 rule, cold and incremental batch results, and a posed observation round trip.
 It reads an installed guide, builds a discovered feature recipe, checks a workflow
 and imports the plate from STEP to measure its volume and recheck its clearance.
-Only then does it install the matching kit. It reads the skill, guides and all
+It checks that both kit command forms agree, then reads the skill, guides and all
 operation examples, checks one fastener, a two-bolt fixture and an obstructed
 machining operation using only the installed kit inputs.
 It needs package access or a warm uv cache and leaves no release artifacts.
@@ -63,7 +63,7 @@ The [traced baffle](../examples/double_gauss/README.md) should clear 33 rays at
 
 ```sh
 uv sync --frozen --python 3.14
-uv run --no-sync python -I -B benchmarks/machines/flight.py --kit-source --out out/machines
+uv run --no-sync python -I -B benchmarks/machines/flight.py --out out/machines
 ```
 
 Use a new output directory. To limit the run, add `--case carriage --case interlock`.
@@ -76,7 +76,7 @@ The [case guide](../benchmarks/machines/README.md) identifies these controls.
 From a checkout with the frozen development environment, select a fresh output directory.
 
 ```sh
-uv run --no-sync python -I -B benchmarks/optomech/flight.py --kit-source --out out/optomech
+uv run --no-sync python -I -B benchmarks/optomech/flight.py --out out/optomech
 ```
 
 The default run works offline using frozen optical records. Add `--case zoom`

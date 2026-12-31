@@ -8,21 +8,20 @@ that failure and detect the difference on a second set of launches.
 
 Use Python 3.14 and the frozen environment from the repository root. Use a
 new output directory for each run. The default flight runs offline with OS
-Mech, its matching kit and the native CAD kernel.
+Mech, its bundled kit and the native CAD kernel.
 
 ```sh
 uv sync --frozen --python 3.14
-uv run --no-sync python -I -B benchmarks/optomech/flight.py --kit-source --out out/optomech
+uv run --no-sync python -I -B benchmarks/optomech/flight.py --out out/optomech
 ```
 
 Repeat `--case NAME` for a subset. The manual [flight job](../../docs/flight.md)
-runs all six. Ordinary unit tests do not rebuild these assemblies. With the
-two mechanical wheels installed, omit `--kit-source` and use that environment's
-Python. The benchmark inputs live in this checkout, outside the runtime wheels.
+runs all six. Ordinary unit tests do not rebuild these assemblies. The benchmark
+inputs live in this checkout, outside the runtime wheel.
 
 To regenerate the optical evidence, install [OS Optics 0.19.0](https://github.com/JunLin615/os-optics/tree/a5ef9ea938875a3db76cdcf3a80159d675c8d7ae)
 and the [OS Optics Kit revision with finite export](https://github.com/JunLin615/os-optics-kit/tree/52eb01d075333a0960b1884186779f939d26621c)
-alongside the two mechanical packages in a separate environment. Match the
+alongside OS Mech in a separate environment. Match the
 commits when building wheels. The original optical kit with the same development
 version predates this exporter.
 

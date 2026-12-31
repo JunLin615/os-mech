@@ -81,24 +81,29 @@ def test_unpack_rejects_bad_hash_links_collisions_and_relocation(tmp_path):
             build.unpack(source, folder)
 
 
-def test_kit_preserves_metadata_and_refuses_another_package(tmp_path):
-    filename = "os_mech_kit-1.0"
+def test_bundled_wheel_preserves_metadata_and_refuses_unrelated_packages(tmp_path):
+    filename = "os_mech-1.0"
     wheel = tmp_path / f"{filename}-py3-none-any.whl"
     meta = filename + ".dist-info"
     with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("os_mech_kit/__main__.py", "")
+        archive.writestr("os_mech/__main__.py", "")
         archive.writestr(f"{meta}/licenses/LICENSE", "Test text")
-        archive.writestr(f"{meta}/METADATA", "Name: os-mech-kit\nVersion: 1.0\n")
+        archive.writestr(f"{meta}/METADATA", "Name: os-mech\nVersion: 1.0\n")
         archive.writestr(f"{meta}/WHEEL", "Tag: py3-none-any\nRoot-Is-Purelib: true\n")
     dest = tmp_path / "vendor"
-    source = build.unpack(wheel, dest, module="os_mech_kit")
+    with pytest.raises(ValueError, match="Inconsistent CLI"):
+        build.unpack(wheel, dest, module="os_mech")
+    with zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr("os_mech_kit/__main__.py", "")
+    source = build.unpack(wheel, dest, module="os_mech")
+    assert (dest / "os_mech_kit" / "__main__.py").is_file()
     assert source["version"] == "1.0" and source["sha256"] == build.digest(wheel)
     assert (dest / meta / "licenses" / "LICENSE").read_bytes() == b"Test text"
     with zipfile.ZipFile(wheel, "a") as archive:
-        archive.writestr("os_mech/__init__.py", "")
+        archive.writestr("other_module/__init__.py", "")
     with pytest.raises(ValueError, match="Unexpected"):
-        build.unpack(wheel, tmp_path / "other", module="os_mech_kit")
-    assert not (tmp_path / "other" / "os_mech").exists()
+        build.unpack(wheel, tmp_path / "other", module="os_mech")
+    assert not (tmp_path / "other" / "other_module").exists()
 
 
 def test_reproducible_payload_and_verifier(tmp_path):

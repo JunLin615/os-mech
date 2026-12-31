@@ -7,6 +7,10 @@ local geometry. This interface has no network, model, editor or display state.
 
 ```text
 os-mech capabilities
+os-mech kit capabilities
+os-mech kit guide skill
+os-mech kit example OPERATION [--out NEW_FILE]
+os-mech kit run FILE_OR_STDIN
 os-mech describe FEATURE_OR_TASK
 os-mech example FEATURE_OR_TASK_OR_JSON [--out NEW_FILE]
 os-mech guide TOPIC
