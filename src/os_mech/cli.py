@@ -46,7 +46,11 @@ def _overrides(items: list[str], option: str = "--set") -> dict:
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:
-    parser = _Parser(prog="os-mech", description="Headless mechanical design and verification")
+    parser = _Parser(
+        prog="os-mech",
+        description="Headless mechanical design and verification",
+        epilog="Read the bundled agent skill with 'os-mech kit guide skill'.",
+    )
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("capabilities", help="List operations, units, versions and kit commands")
     actions.add_parser("kit", help="Use the bundled hardware and manufacturing tools")
@@ -548,7 +552,12 @@ def _write_step(report: dict, path: Path, data: bytes) -> None:
 def main(argv: list[str] | None = None) -> int:
     try:
         args = sys.argv[1:] if argv is None else argv
-        if args and args[0] == "kit":
+        if not args:
+            raise _UsageError(
+                "Choose an action. Run 'os-mech capabilities' to discover tools "
+                "or 'os-mech kit guide skill' for the bundled hardware and manufacturing skill."
+            )
+        if args[0] == "kit":
             from os_mech_kit.cli import main as kit_main
 
             return kit_main(args[1:], prog="os-mech kit")

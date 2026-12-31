@@ -44,6 +44,18 @@ def test_bundled_kit_is_discoverable_through_the_core_cli():
     assert call("kit", "run", "-", stdin=b"{}", code=2)["status"] == "error"
 
 
+@pytest.mark.parametrize("args", [[], ["kit"]])
+def test_help_and_missing_action_point_to_the_bundled_skill(args):
+    output = subprocess.check_output([sys.executable, "-m", "os_mech", *args, "--help"])
+    assert b"os-mech kit guide skill" in output
+    if args:
+        assert b"os-mech kit example fastener_group --out fixture.json" in output
+        assert b"os-mech kit run fixture.json" in output
+    message = call(*args, code=2)["error"]["message"]
+    assert "os-mech kit guide skill" in message
+    assert "capabilities" in message
+
+
 def test_bundled_kit_is_lazy_and_compatible_with_existing_imports():
     subprocess.run(
         [
