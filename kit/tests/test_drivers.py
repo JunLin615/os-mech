@@ -7,9 +7,9 @@ import sys
 from copy import deepcopy
 
 import pytest
-from os_mech import Assembly, Frame, ModelError, build, check_tool, loads
 
 import os_mech_kit as kit
+from os_mech import Assembly, Frame, ModelError, build, check_tool, loads
 from os_mech_kit.cli import main
 
 

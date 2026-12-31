@@ -6,9 +6,9 @@ from decimal import Decimal
 from fractions import Fraction
 
 import pytest
-from os_mech import ModelError, build
 
 import os_mech_kit as kit
+from os_mech import ModelError, build
 
 np = pytest.importorskip("numpy")
 

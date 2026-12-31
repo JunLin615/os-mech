@@ -3,9 +3,9 @@
 import json
 
 import pytest
-from os_mech import ModelError, loads
 
 import os_mech_kit as kit
+from os_mech import ModelError, loads
 from os_mech_kit.cli import main
 
 

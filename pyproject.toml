@@ -53,6 +53,7 @@ testpaths = ["tests", "kit/tests"]
 addopts = "--import-mode=importlib"
 
 [tool.ruff]
+src = ["src", "kit/src"]
 target-version = "py311"
 line-length = 100
 

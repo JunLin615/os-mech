@@ -6,7 +6,6 @@ import json
 import math
 
 from os_mech import Frame, catalog
-
 from os_mech_kit import annotate, cut_hole, mass
 
 
