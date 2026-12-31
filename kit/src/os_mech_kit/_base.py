@@ -9,7 +9,7 @@ from typing import NoReturn
 from os_mech import Frame, ModelError, engine
 from os_mech.model import finite_number, normalize_numbers
 
-VERSION = "0.1.0.dev0"
+VERSION = "0.1.0"
 
 
 def invalid(path: str, message: str, code: str = "invalid_value") -> NoReturn:

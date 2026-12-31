@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "os-mech"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Headless mechanical CAD for AI agents, powered by Open CASCADE"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"

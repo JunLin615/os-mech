@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "os-mech-kit"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Headless hardware, machining and drawing helpers for OS Mech agents"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
@@ -12,7 +12,7 @@ license = "MIT"
 license-files = ["LICENSE", "NOTICE.md"]
 authors = [{name = "OpenSci"}]
 keywords = ["cad", "mechanical-design", "opensci", "agents", "fasteners"]
-dependencies = ["os-mech>=0.1.0.dev0,<0.2"]
+dependencies = ["os-mech>=0.1.0,<0.2"]
 
 [project.scripts]
 os-mech-kit = "os_mech_kit.cli:main"
